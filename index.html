@@ -197,7 +197,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div class="scroll"><table id="posts"></table></div>
     <div style="margin-top:8px"><button class="btn" id="chEdit">채널·목표 수정</button> <span class="hint">채널 이름을 누르면 새 탭으로 열립니다.</span></div>
     <div id="chEditor" hidden style="margin-top:10px">
-      <p class="hint">한 줄에 하나씩: <b>묶음 | 이름 | 목표 | 주소 | 크롬 프로필</b> (묶음은 네이버·카페·기타 중 하나, 주소·프로필은 비워도 됩니다. 프로필은 <b>Default</b>, <b>Profile 6</b> 처럼 적고, 적어 두면 노트북에서 그 프로필 창으로 열립니다)</p>
+      <p class="hint">한 줄에 하나씩: <b>묶음 | 이름 | 목표 | 주소 | 크롬 프로필 | 주제</b> (묶음은 네이버·카페·기타 중 하나, 주소·프로필·주제는 비워도 됩니다. 주제는 이름 옆에 작게 붙습니다. 프로필은 <b>Default</b>, <b>Profile 6</b> 처럼 적고, 적어 두면 노트북에서 그 프로필 창으로 열립니다)</p>
       <textarea id="chText" style="min-height:220px;font-family:Consolas,monospace;font-size:13px"></textarea>
       <button class="btn pri" id="chSave">저장</button>
     </div>
@@ -276,10 +276,10 @@ const CATCOLOR=Object.fromEntries(CATS);
 const GROUPCOLOR={"네이버":"#E3F1DC","카페":"#FDE9D4","기타":"#DCE8FA"};
 const DEFAULT_CHANNELS=[
  {g:"네이버",n:"네블1",goal:0,url:"https://blog.naver.com/zhihanmom"},
- {g:"네이버",n:"네블2",goal:1,url:"https://blog.naver.com/hotstarissue"},
- {g:"네이버",n:"네블3",goal:5,url:"https://blog.naver.com/parkgolf365guide"},
- {g:"네이버",n:"네블4",goal:5,url:"https://blog.naver.com/bokji24guide"},
- {g:"네이버",n:"네블5",goal:1,url:"https://blog.naver.com/dkdtodn_"},
+ {g:"네이버",n:"네블2",t:"이슈",goal:1,url:"https://blog.naver.com/hotstarissue"},
+ {g:"네이버",n:"네블3",t:"골프",goal:5,url:"https://blog.naver.com/parkgolf365guide"},
+ {g:"네이버",n:"네블4",t:"정보24",goal:5,url:"https://blog.naver.com/bokji24guide"},
+ {g:"네이버",n:"네블5",t:"마미",goal:1,url:"https://blog.naver.com/dkdtodn_"},
  {g:"카페",n:"트로트 카페",goal:1,url:"https://cafe.naver.com/hotstarissue"},
  {g:"카페",n:"복지나라 카페",goal:5,url:"https://cafe.naver.com/welfarenara24"},
  {g:"기타",n:"클립",goal:5,url:""},{g:"기타",n:"이지데이",goal:5,url:""},
@@ -354,6 +354,7 @@ function renderRoutines(){
 $("#routineAdd").onclick=()=>{ const v=$("#routineNew").value.trim(); if(!v) return; saveSet("routines",[...(S["routines"]||[]),v],0); $("#routineNew").value=""; renderRoutines(); };
 
 const channels=()=>S["channels"]||DEFAULT_CHANNELS;
+const topicOf=c=>c.t!=null?c.t:((DEFAULT_CHANNELS.find(d=>d.n===c.n)||{}).t||"");   // 주제(이름 옆 작은 글씨)
 const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 function renderPosts(){
   const ch=channels(), cnt=D["posts"]||{};
@@ -362,7 +363,7 @@ function renderPosts(){
     const n=+cnt[c.n]||0; tot+=n; goal+=+c.goal||0; const off=!(+c.goal);
     const viaProf=c.url&&c.prof&&!MOBILE;   // 노트북에 깔아 둔 도우미(recordopen://)가 그 크롬 프로필로 연다
     const name=c.url?`<a href="${esc(viaProf?"recordopen://open?p="+encodeURIComponent(c.prof)+"&u="+encodeURIComponent(c.url):c.url)}" ${viaProf?"":'target="_blank" rel="noopener"'} title="${esc(c.prof||"")}">${esc(c.n)}</a>`:esc(c.n);
-    return `<tr class="${off?"off":""}" style="background:${GROUPCOLOR[c.g]||"#fff"}"><td>${esc(c.g)}</td><td class="l">${name}</td>
+    return `<tr class="${off?"off":""}" style="background:${GROUPCOLOR[c.g]||"#fff"}"><td>${esc(c.g)}</td><td class="l">${name}${topicOf(c)?` <span class="hint">${esc(topicOf(c))}</span>`:""}</td>
       <td><input class="num" type="number" min="0" data-i="${i}" value="${n}"></td><td><button class="plus" data-i="${i}">+1</button></td>
       <td>${n>=(+c.goal||0)&&!off?"✅ ":""}${+c.goal||0}</td></tr>`;}).join("");
   $("#postSum").textContent=`합계 ${tot} / 목표 ${goal}`;
@@ -370,12 +371,12 @@ function renderPosts(){
   $$("#posts .num").forEach(e=>e.onchange=()=>{ set(e.dataset.i,e.value); renderPosts(); });
   $$("#posts .plus").forEach(e=>e.onclick=()=>{ set(e.dataset.i,(+(D["posts"]||{})[ch[e.dataset.i].n]||0)+1); renderPosts(); });
 }
-$("#chEdit").onclick=()=>{ $("#chEditor").hidden=!$("#chEditor").hidden; $("#chText").value=channels().map(c=>[c.g,c.n,c.goal,c.url||"",c.prof||""].join(" | ").replace(/[ |]+$/,"")).join("\n"); };
+$("#chEdit").onclick=()=>{ $("#chEditor").hidden=!$("#chEditor").hidden; $("#chText").value=channels().map(c=>[c.g,c.n,c.goal,c.url||"",c.prof||"",topicOf(c)].join(" | ").replace(/[ |]+$/,"")).join("\n"); };
 $("#chSave").onclick=()=>{
   const out=[]; for(const ln of lines($("#chText").value)){ const p=ln.split("|").map(x=>x.trim());
     if(p.length<3||!GROUPCOLOR[p[0]]||!p[1]||isNaN(+p[2])){ alert("이 줄을 읽지 못했습니다:\n"+ln); return; }
     if(p[4]&&!/^(Default|Profile \d+)$/.test(p[4])){ alert("크롬 프로필은 Default 또는 Profile 6 처럼 적어 주세요:\n"+ln); return; }
-    out.push({g:p[0],n:p[1],goal:+p[2],url:p[3]||"",prof:p[4]||""}); }
+    out.push({g:p[0],n:p[1],goal:+p[2],url:p[3]||"",prof:p[4]||"",t:p[5]||""}); }
   saveSet("channels",out,0); $("#chEditor").hidden=true; renderPosts();
 };
 
