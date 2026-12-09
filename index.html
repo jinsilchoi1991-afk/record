@@ -404,17 +404,18 @@ $("#carryMove").onclick=()=>{
   saveDay("review.next",[...cur,...add].join("\n"),0); renderReview(); alert(add.length+"개를 오늘 복기 4번 칸에 넣었습니다.");
 };
 
+const todoList=()=>{ const l=[...(D["todos"]||[])]; while(l.length<3) l.push({t:"",s:""}); return l; };
 function renderTodos(){
-  const list=D["todos"]||[];
+  const list=todoList();
   $("#todos").innerHTML=list.map((t,i)=>`<div class="row"><input type="text" data-i="${i}" value="${esc(t.t)}" placeholder="할 일">
     <select data-i="${i}">${STATUS.map(s=>`<option ${s===(t.s||"")?"selected":""}>${s}</option>`).join("")}</select><button class="x" data-i="${i}">×</button></div>`).join("")
     ||'<p class="hint">아직 없습니다.</p>';
-  const cur=()=>[...(D["todos"]||[])].map(x=>({...x}));
+  const cur=()=>todoList().map(x=>({...x}));
   $$("#todos input").forEach(e=>e.oninput=()=>{const l=cur(); l[e.dataset.i].t=e.value; saveDay("todos",l);});
   $$("#todos select").forEach(e=>e.onchange=()=>{const l=cur(); l[e.dataset.i].s=e.value; saveDay("todos",l,0);});
   $$("#todos .x").forEach(e=>e.onclick=()=>{const l=cur(); l.splice(e.dataset.i,1); saveDay("todos",l,0); renderTodos();});
 }
-$("#todoAdd").onclick=()=>{ saveDay("todos",[...(D["todos"]||[]),{t:"",s:""}],0); renderTodos(); const a=$$("#todos input"); a[a.length-1].focus(); };
+$("#todoAdd").onclick=()=>{ saveDay("todos",[...todoList(),{t:"",s:""}],0); renderTodos(); const a=$$("#todos input"); a[a.length-1].focus(); };
 
 function renderRoutines(){
   const list=S["routines"]||[], st=D["routine"]||{};
