@@ -292,7 +292,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div class="hd"><h2>하루 복기</h2>
       <div class="acts"><span class="hint" id="copyMsg"></span><button class="btn pri" id="copyBtn">월부닷컴용 복사</button></div></div>
     <div class="grid2">
-      <div><b>1. 오늘의 실행</b><textarea data-k="review.exec"></textarea></div>
+      <div><b>1. 오늘의 실행</b><div class="hint" id="execAuto" style="margin:4px 0"></div><textarea data-k="review.exec"></textarea></div>
       <div><b>2. 잘한 점</b><textarea data-k="review.good"></textarea></div>
       <div><b>3. 아쉬운 점</b><textarea data-k="review.bad"></textarea></div>
       <div><b>4. 내일 해볼 것</b> <span class="hint">한 줄에 하나 → 내일 체크 목록</span><textarea data-k="review.next"></textarea></div>
@@ -431,6 +431,8 @@ const dflt=c=>DEFAULT_CHANNELS.find(d=>d.n===c.n)||{};
 const profOf=c=>c.prof!=null?c.prof:(dflt(c).prof||""), urlOf=c=>c.url||dflt(c).url||"";   // 저장해 둔 채널 목록에 없으면 기본값
 const topicOf=c=>c.t!=null?c.t:((DEFAULT_CHANNELS.find(d=>d.n===c.n)||{}).t||"");   // 주제(이름 옆 작은 글씨)
 const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+/* 오늘의 실행 맨 위에 자동으로 붙는 줄: 그날 쓴 글 합계와 목표 */
+const postLine=()=>{ const cnt=D["posts"]||{}; let t=0,g=0; channels().forEach(c=>{ t+=+cnt[c.n]||0; g+=+c.goal||0; }); return `오늘 쓴 글 ${t}개 / 목표 ${g}개`; };
 function renderPosts(){
   const ch=channels(), cnt=D["posts"]||{};
   let tot=0,goal=0;
@@ -442,6 +444,7 @@ function renderPosts(){
       <td><input class="num" type="number" min="0" data-i="${i}" value="${n}"></td><td><button class="plus" data-i="${i}">+1</button></td>
       <td>${n>=(+c.goal||0)&&!off?"✅ ":""}${+c.goal||0}</td></tr>`;}).join("");
   $("#postSum").textContent=`합계 ${tot} / 목표 ${goal}`;
+  $("#execAuto").textContent=postLine()+" (자동 · 복사할 때 맨 위에 들어갑니다)";
   const set=(i,v)=>{ const p={...(D["posts"]||{})}; p[ch[i].n]=Math.max(0,+v||0); saveDay("posts",p,300); };
   $$("#posts .num").forEach(e=>e.onchange=()=>{ set(e.dataset.i,e.value); renderPosts(); });
   $$("#posts .plus").forEach(e=>e.onclick=()=>{ set(e.dataset.i,(+(D["posts"]||{})[ch[e.dataset.i].n]||0)+1); renderPosts(); });
@@ -487,7 +490,7 @@ function renderReview(){
 }
 $("#copyBtn").onclick=async()=>{
   const parts=[["1. 오늘의 실행","review.exec"],["2. 잘한 점","review.good"],["3. 아쉬운 점","review.bad"],["4. 내일 해볼 것","review.next"],["5. 동료들에게 공유할 꿀팁","review.tip"],["6. 확언","review.affirm"]]
-    .map(([h,k])=>[h,String(D[k]||"").trim()]).filter(([,v])=>v);
+    .map(([h,k])=>[h,((k==="review.exec"?postLine()+"\n":"")+String(D[k]||"")).trim()]).filter(([,v])=>v);
   if(!parts.length){ $("#copyMsg").textContent="적은 내용이 없습니다."; return; }
   const text=parts.map(([h,v])=>h+"\n"+v).join("\n\n");
   const html=parts.map(([h,v])=>`<p><b>${esc(h)}</b></p>`+v.split("\n").map(l=>`<p>${esc(l)||"<br>"}</p>`).join("")).join("<p><br></p>");
