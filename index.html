@@ -158,7 +158,7 @@ svg text{font-size:11px;fill:#656f85}
 .dvdonut .lg i{width:11px;height:11px;border-radius:3px;flex:none}.dvdonut .lg span{flex:1}.dvdonut .lg b{font-weight:600;font-variant-numeric:tabular-nums}.dvdonut .lg em{font-style:normal;color:var(--sub);min-width:3em;text-align:right;font-variant-numeric:tabular-nums}
 .dvreport iframe{width:100%;height:1400px;border:1px solid var(--soft);border-radius:12px;background:#fff}
 /* 승인사이트 */
-.wsacct{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:22px 0 8px;padding-left:10px;border-left:4px solid var(--ac,var(--blue))}.wsacct b{font-size:15.5px}.wsacct span{font-size:12.5px;color:var(--sub)}
+.wsacct{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:22px 0 8px;padding-left:10px;border-left:4px solid var(--ac,var(--blue))}.wsacct b{font-size:15.5px}.wsacct span{font-size:12.5px;color:var(--sub)}.wsacct .wsopen{margin-left:auto;font-size:13px;padding:5px 10px}
 .wsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .ws{background:#fff;border:1px solid var(--soft);border-radius:14px;padding:14px;min-width:0}.ws.warn{border-color:#f0b9b3}
 .ws h4{font-size:15px;font-weight:700;margin:0;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}.ws h4 span{font-weight:400;font-size:12px;color:var(--sub)}.ws h4 em{margin-left:auto;font-style:normal;font-size:11px;font-weight:600;background:var(--bg2);color:var(--ink2);border-radius:5px;padding:1px 7px}
@@ -899,7 +899,7 @@ function drawSites(v,host){
   host.appendChild(mk("p","dvnote",`${v.live?"지금":esc(v.saved)+" 저장"} 현황 · 발행상태 ${esc(v.basis||"-")} 기준 · 글 만들기·예약 발행은 노트북의 '내 사이트 관리' 프로그램에서 합니다.`));
   host.appendChild(mk("div","dvcards",cards.map(dvCard).join("")));
   for(const g of v.groups){
-    const n=g.sites.reduce((a,s)=>a+(s.sched||0),0), h=mk("div","wsacct",g.owner?`<b>${esc(g.no)} ${esc(g.owner)}</b><span>${esc(g.id||"")}${g.chrome?" · 크롬 "+esc(g.chrome):""}</span><span>사이트 ${g.sites.length}곳 · 예약글 ${n}개</span>`:`<b>소속 없음</b><span>애드센스 계정에 안 넣은 사이트 ${g.sites.length}곳</span>`);
+    const n=g.sites.reduce((a,s)=>a+(s.sched||0),0), h=mk("div","wsacct",g.owner?`<b>${esc(g.no)} ${esc(g.owner)}</b><span>${esc(g.id||"")}${g.chrome?" · 크롬 "+esc(g.chrome):""}</span><span>사이트 ${g.sites.length}곳 · 예약글 ${n}개</span>${g.dir&&!MOBILE?`<a class="btn wsopen" href="recordopen://open?p=${encodeURIComponent(g.dir)}">크롬 '${esc(g.chrome||g.dir)}' 프로필 열기</a>`:""}`:`<b>소속 없음</b><span>애드센스 계정에 안 넣은 사이트 ${g.sites.length}곳</span>`);
     if(g.color) h.style.setProperty("--ac",g.color); host.appendChild(h); host.appendChild(mk("div","wsgrid",g.sites.map(wsSite).join("")));
   }
   const c=v.cost||{};
