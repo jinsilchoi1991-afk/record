@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>기록</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
 <style>
 :root{--line:#e3e5ea;--ink:#1f2430;--sub:#6b7280;--bg:#f6f7f9;--card:#fff;--navy:#2c2460;--ok:#1a7f4b}
 *{box-sizing:border-box}
@@ -76,6 +77,14 @@ td a:hover{text-decoration:underline}
 .mnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}.mnav h2{margin:0;min-width:110px;text-align:center}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:6px}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 svg text{font-size:11px;fill:#6b7280}
+#snap .cols{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:10px}
+#snap h3{font-size:17px;margin:22px 0 8px}#snap .cap{color:var(--sub);font-size:13px;margin:4px 0 10px}
+#snap .alert{border-radius:10px;padding:10px 14px;margin:8px 0;font-size:14px}#snap .alert p{margin:2px 0}
+#snap .alert.error{background:#fdecea;color:#8a1f17}#snap .alert.warning{background:#fff6dd;color:#7a5600}#snap .alert.info{background:#e8f1fd;color:#1c4e89}#snap .alert.success{background:#e6f5ec;color:#14633a}
+#snap details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:10px 0;background:#fff}#snap summary{cursor:pointer;font-weight:600}
+#snap .pick{font-size:13px;color:var(--sub);margin:6px 0}#snap .plot{background:#fff;border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow:hidden}
+#snap table{background:#fff}#snap iframe{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}
+#snap .metric{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}#snap .metric b{display:block;font-size:20px}
 @media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){.grid2,.tt,.goalrow{grid-template-columns:1fr}.date{margin-left:0;width:100%}h1{width:100%}}
 </style>
@@ -92,12 +101,10 @@ svg text{font-size:11px;fill:#6b7280}
 <div id="app" hidden>
 <header>
   <nav class="groups">
-    <a href="https://2k7bc3rtknxgh6embw35vf.streamlit.app/">데이터</a>
-    <a id="gReview" class="on">복기</a>
-    <a href="https://2k7bc3rtknxgh6embw35vf.streamlit.app/">승인</a>
-    <a id="gIncome">수입결산</a>
+    <a id="gData">데이터</a><a id="gReview">복기</a><a id="gSites">승인</a><a id="gIncome">수입결산</a>
   </nav>
-  <div class="seg" id="segReview"><button id="vPlan" class="on">계획</button><button id="vReview">복기</button><button id="vMonth">이번 달</button></div>
+  <div class="seg" id="segData" hidden><button data-snap="today">오늘 요약</button><button data-snap="net">순수익</button><button data-snap="invalid">무효관리</button><button data-snap="push">푸시 수익</button><button data-snap="campaign">캠페인</button></div>
+  <div class="seg" id="segReview"><button id="vPlan" class="on">계획</button><button id="vReview">복기</button><button id="vMonth">이번 달</button><button id="vGoal">목표</button></div>
   <div class="date" id="dateBar">
     <button id="dPrev">◀</button><input type="date" id="dPick"><button id="dNext">▶</button><button id="dToday">오늘</button>
     <span id="save"></span>
@@ -169,6 +176,7 @@ svg text{font-size:11px;fill:#6b7280}
     </div>
   </div>
 </section>
+<section id="snap" hidden><p class="hint" id="snapAt"></p><div id="snapHead"></div><div id="snapBody"></div></section>
 <section id="month" hidden>
   <div class="card">
     <div class="mnav"><button class="btn" id="mPrev">◀</button><h2 id="mTitle"></h2><button class="btn" id="mNext">▶</button><span class="hint" id="mSum"></span></div>
@@ -389,60 +397,85 @@ function renderIncome(){
   $("#inYears").innerHTML=tbl(IN.years); $("#inClients").innerHTML=tbl(IN.clients.filter(r=>r[0]));
 }
 $("#inReload").onclick=loadIncome;
-function group(g){ const inc=g==="income"; $("#income").hidden=!inc; $("#segReview").hidden=inc; $("#dateBar").hidden=inc;
-  $("#gIncome").classList.toggle("on",inc); $("#gReview").classList.toggle("on",!inc);
-  if(inc){ $("#plan").hidden=true; $("#review").hidden=true; $("#month").hidden=true; location.hash="income"; if(!IN) loadIncome(); } else view("plan"); }
-$("#gIncome").onclick=()=>group("income"); $("#gReview").onclick=()=>group("review");
-
-/* ── 이번 달: 달력 + 그래프 ── */
-let mon=null;   // "YYYY-MM"
-const GCOL={"네이버":"#7BB661","카페":"#F2A65A","기타":"#6C9BE0"};
-async function loadMonth(){
-  if(!mon) mon=day.slice(0,7);
-  const [y,m]=mon.split("-").map(Number), last=new Date(y,m,0).getDate();
-  $("#mTitle").textContent=`${y}년 ${m}월`;
-  const {data,error}=await sb.from("day_fields").select("day,key,value").gte("day",`${mon}-01`).lte("day",`${mon}-${pad(last)}`).in("key",["posts","time"]);
-  if(error){ fail(error); return; }
-  const ch=channels(), grp=Object.fromEntries(ch.map(c=>[c.n,c.g])), goal=ch.reduce((a,c)=>a+(+c.goal||0),0);
-  const days=[...Array(last)].map((_,i)=>({d:i+1,iso:`${mon}-${pad(i+1)}`,g:{"네이버":0,"카페":0,"기타":0},posts:0,side:0}));
-  (data||[]).forEach(r=>{ const x=days[+r.day.slice(8)-1];
-    if(r.key==="posts") Object.entries(r.value||{}).forEach(([n,v])=>{ v=+v||0; x.posts+=v; x.g[grp[n]||"기타"]+=v; });
-    else Object.values(r.value||{}).forEach(v=>{ if(String(v.c||"").startsWith("부업")) x.side+=0.5; }); });
-  let net={}; try{ net=await (await fetch("net_daily.json?"+Date.now())).json(); }catch(e){}
-  days.forEach(x=>x.net=net[x.iso]);
-  const tp=days.reduce((a,x)=>a+x.posts,0), ts=days.reduce((a,x)=>a+x.side,0), tn=days.reduce((a,x)=>a+(x.net||0),0);
-  const sw=n=>(n<0?"−":"+")+Math.abs(Math.round(n)).toLocaleString("ko-KR");
-  $("#mSum").textContent=`글 ${tp}개 · 부업 ${ts}시간 · 순수익 ${sw(tn)}원 · 하루 글 목표 ${goal}개`;
-  const first=new Date(y,m-1,1).getDay(), today=iso(new Date());
-  $("#cal").innerHTML=["일","월","화","수","목","금","토"].map(w=>`<div class="hd">${w}</div>`).join("")+"<div class='d blank'></div>".repeat(first)
-    +days.map(x=>`<div class="d ${x.posts>=goal&&goal?"hit":x.posts?"part":""} ${x.iso===today?"today":""}" data-d="${x.iso}"><b>${x.d}</b>${x.posts?`<span>✍ ${x.posts}</span>`:""}${x.side?`<span>⏱ ${x.side}h</span>`:""}${x.net!=null?`<span style="font-weight:700;color:${x.net<0?"#c0392b":"#1a7f4b"}">${sw(x.net)}</span>`:""}</div>`).join("");
-  $$("#cal .d[data-d]").forEach(e=>e.onclick=()=>{ day=e.dataset.d; view("plan"); loadAll(); });
-  // 그래프(SVG 막대)
-  const W=520,H=190,L=26,R=30,B=20,T=8,bw=(W-L-R)/last;
-  const axis=(max,right)=>[0,.5,1].map(f=>{const yy=H-B-(H-B-T)*f; return `<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#eceef1"/><text x="${right?W-R+4:L-4}" y="${yy+4}" text-anchor="${right?"start":"end"}">${+(max*f).toFixed(1)}</text>`}).join("");
-  const xl=days.filter(x=>x.d===1||x.d%5===0).map(x=>`<text x="${L+bw*(x.d-.5)}" y="${H-5}" text-anchor="middle">${x.d}</text>`).join("");
-  const pm=Math.max(goal,...days.map(x=>x.posts),1), py=v=>(H-B-T)*v/pm;
-  $("#chPosts").innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%">${axis(pm)}${xl}`+days.map(x=>{ let y0=H-B; return ["네이버","카페","기타"].map(g=>{const h=py(x.g[g]); y0-=h; return h?`<rect x="${L+bw*(x.d-1)+1}" y="${y0}" width="${Math.max(bw-2,1)}" height="${h}" fill="${GCOL[g]}"><title>${x.d}일 ${g} ${x.g[g]}</title></rect>`:""}).join(""); }).join("")
-    +(goal?`<line x1="${L}" x2="${W-R}" y1="${H-B-py(goal)}" y2="${H-B-py(goal)}" stroke="#c0392b" stroke-dasharray="4 3"/>`:"")+"</svg>";
-  const sm=Math.max(...days.map(x=>x.side),1), cm=Math.max(ts,1); let acc=0;
-  const pts=days.map(x=>{acc+=x.side; return `${L+bw*(x.d-.5)},${H-B-(H-B-T)*acc/cm}`}).join(" ");
-  $("#chSide").innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%">${axis(sm)}${axis(cm,true)}${xl}`+days.map(x=>{const h=(H-B-T)*x.side/sm; return h?`<rect x="${L+bw*(x.d-1)+1}" y="${H-B-h}" width="${Math.max(bw-2,1)}" height="${h}" fill="#6C9BE0"><title>${x.d}일 ${x.side}시간</title></rect>`:""}).join("")
-    +`<polyline points="${pts}" fill="none" stroke="#2c2460" stroke-width="2"/></svg>`;
+/* ── 대시보드에서 떠 온 화면(데이터·승인·목표) 그리기 ── */
+const SNAP={}; let plotly=null, cssDone=false;
+const needPlotly=()=>plotly||(plotly=new Promise((ok,no)=>{const t=document.createElement("script"); t.src="https://cdn.plot.ly/plotly-2.35.2.min.js"; t.onload=ok; t.onerror=no; document.head.appendChild(t);}));
+async function getSnap(k){
+  if(SNAP[k]) return SNAP[k];
+  let v=null;
+  try{ const {data,error}=await sb.from("snapshots").select("value").eq("key",k).maybeSingle(); if(!error&&data) v=data.value; }catch(e){}
+  if(!v){ const r=await fetch(`data/${k}.json?`+Date.now()); if(r.ok) v=await r.json(); }
+  return SNAP[k]=v;
 }
-const mShift=n=>{ const [y,m]=mon.split("-").map(Number), d=new Date(y,m-1+n,1); mon=`${d.getFullYear()}-${pad(d.getMonth()+1)}`; loadMonth(); };
-$("#mPrev").onclick=()=>mShift(-1); $("#mNext").onclick=()=>mShift(1);
+function drawBlocks(list,host){
+  for(const b of list||[]){
+    let e=document.createElement("div");
+    if(b.t==="md"){ e.innerHTML=/^\s*</.test(b.v)?b.v:marked.parse(b.v); }
+    else if(b.t==="cap"){ e.className="cap"; e.innerHTML=marked.parseInline(b.v); }
+    else if(b.t==="h"){ e=document.createElement("h3"); e.textContent=b.v; }
+    else if(b.t==="alert"){ e.className="alert "+b.kind; e.innerHTML=marked.parse(b.v); }
+    else if(b.t==="pick"){ e.className="pick"; e.textContent=`${b.label}: ${b.v}`; }
+    else if(b.t==="link"){ e.innerHTML=`<a class="btn" href="${esc(b.url)}">${esc(b.label)}</a>`; }
+    else if(b.t==="metric"){ e.className="metric"; e.innerHTML=`<span class="cap">${esc(b.label)}</span><b>${esc(b.v)}</b>${b.delta?`<span class="cap">${esc(b.delta)}</span>`:""}`; }
+    else if(b.t==="table"){ e.className="scroll"; e.innerHTML="<table><tr>"+b.cols.map(c=>`<th>${esc(c)}</th>`).join("")+"</tr>"+b.rows.map(r=>"<tr>"+r.map(c=>`<td>${esc(c)}</td>`).join("")+"</tr>").join("")+"</table>"+(b.more?`<p class="cap">외 ${b.more}줄</p>`:""); }
+    else if(b.t==="frame"){ e=document.createElement("iframe"); e.srcdoc=b.html; e.style.height=Math.min(b.h||600,1400)+"px"; }
+    else if(b.t==="cols"){ e.className="cols"; b.c.forEach(c=>{const d=document.createElement("div"); drawBlocks(c,d); e.appendChild(d);}); }
+    else if(b.t==="exp"){ e=document.createElement("details"); e.innerHTML=`<summary>${esc(b.label)}</summary>`; const d=document.createElement("div"); e.appendChild(d);
+      e.addEventListener("toggle",()=>{ if(e.open&&!d.childNodes.length) drawBlocks(b.c,d); }); }
+    else if(b.t==="tabs"){ b.c.forEach(t=>{const h=document.createElement("h3"); h.textContent=t.label; e.appendChild(h); drawBlocks(t.c,e);}); }
+    else if(b.t==="group"){ drawBlocks(b.c,e); }
+    else if(b.t==="plot"){ e.className="plot"; const L={...(b.spec.layout||{})}; L.autosize=true; L.font={...(L.font||{}),family:'"Pretendard","Malgun Gothic",sans-serif'};
+      L.paper_bgcolor="#fff"; L.plot_bgcolor="#fff"; if(!L.margin) L.margin={l:48,r:20,t:L.title?48:24,b:40}; e.style.height=(L.height||380)+"px";
+      needPlotly().then(()=>Plotly.newPlot(e,b.spec.data,L,{responsive:true,displayModeBar:false})).catch(()=>{e.textContent="그래프를 불러오지 못했습니다.";}); }
+    else continue;
+    host.appendChild(e);
+  }
+}
+async function showSnap(k){
+  hideAll(); $("#snap").hidden=false; $("#snapBody").innerHTML='<p class="hint">불러오는 중…</p>'; $("#snapHead").innerHTML=""; location.hash=k;
+  $$("#segData button").forEach(x=>x.classList.toggle("on",x.dataset.snap===k));
+  try{
+    const head=await getSnap("head"), v=await getSnap(k);
+    if(!v){ $("#snapBody").innerHTML='<p class="hint">아직 떠 온 데이터가 없습니다.</p>'; return; }
+    if(head&&!cssDone){ const st=head.c.find(b=>b.t==="md"&&b.v.includes("<style")); if(st){ const d=document.createElement("div"); d.innerHTML=st.v; document.body.appendChild(d); } cssDone=true; }
+    $("#snapAt").textContent="대시보드 기준 "+(v.at||"")+" · 하루 한 번 갱신";
+    if(head&&k==="today") drawBlocks(head.c.filter(b=>b.t==="alert"),$("#snapHead"));
+    $("#snapBody").innerHTML=""; drawBlocks(v.c.filter(b=>!(k==="goal"&&(b.t==="cols"||b.t==="link"))),$("#snapBody"));
+  }catch(e){ console.error(e); $("#snapBody").innerHTML='<p class="hint">불러오지 못했습니다.</p>'; }
+}
+$$("#segData button").forEach(b=>b.onclick=()=>showSnap(b.dataset.snap));
+
+/* ── 큰 분류 ── */
+const SECS=["plan","review","month","income","snap"];
+function hideAll(){ SECS.forEach(x=>$("#"+x).hidden=true); }
+function group(g,sub){
+  ["Data","Review","Sites","Income"].forEach(n=>$("#g"+n).classList.toggle("on",n.toLowerCase()===g));
+  $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#dateBar").hidden=g!=="review";
+  if(g==="data") showSnap(sub||"today");
+  else if(g==="sites") showSnap("sites");
+  else if(g==="income"){ hideAll(); $("#income").hidden=false; location.hash="income"; if(!IN) loadIncome(); }
+  else view(sub||"plan");
+}
+$("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income");
 
 /* ── 화면 전환·날짜 ── */
-function view(v){ $("#plan").hidden=v!=="plan"; $("#review").hidden=v!=="review"; $("#month").hidden=v!=="month"; $("#dateBar").hidden=v==="month";
-  $("#vPlan").classList.toggle("on",v==="plan"); $("#vReview").classList.toggle("on",v==="review"); $("#vMonth").classList.toggle("on",v==="month"); location.hash=v;
-  if(v==="month"){ mon=null; loadMonth(); } }
-$("#vMonth").onclick=()=>view("month"); $("#vPlan").onclick=()=>view("plan"); $("#vReview").onclick=()=>view("review");
+function view(v){
+  ["Plan","Review","Month","Goal"].forEach(n=>$("#v"+n).classList.toggle("on",n.toLowerCase()===v));
+  $("#dateBar").hidden=v==="month"||v==="goal";
+  if(v==="goal"){ showSnap("goal"); return; }
+  hideAll(); $("#"+v).hidden=false; location.hash=v;
+  if(v==="month"){ mon=null; loadMonth(); }
+}
+$("#vGoal").onclick=()=>view("goal"); $("#vMonth").onclick=()=>view("month"); $("#vPlan").onclick=()=>view("plan"); $("#vReview").onclick=()=>view("review");
 function go(d){ if(pending&&!confirm("아직 저장 중인 칸이 있습니다. 그래도 날짜를 바꿀까요?")) { $("#dPick").value=day; return; } day=d; loadAll(); }
 $("#dPrev").onclick=()=>go(shift(day,-1)); $("#dNext").onclick=()=>go(shift(day,1)); $("#dToday").onclick=()=>go(iso(new Date()));
 $("#dPick").onchange=e=>e.target.value&&go(e.target.value);
 
 /* ── 로그인 ── */
-async function start(session){ uid=session.user.id; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); if(location.hash==="#income") group("income"); else view(location.hash==="#review"?"review":"plan"); await loadAll(); }
+async function start(session){ uid=session.user.id; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); const h=location.hash.slice(1);
+  if(["today","net","invalid","push","campaign"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income");
+  else group("review",["review","month","goal"].includes(h)?h:"plan");
+  await loadAll(); }
 $("#lbtn").onclick=async()=>{ $("#lerr").textContent=""; const {data,error}=await sb.auth.signInWithPassword({email:$("#lemail").value.trim(),password:$("#lpw").value});
   if(error){ $("#lerr").textContent="로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요."; return; } start(data.session); };
 $("#lpw").onkeydown=e=>{ if(e.key==="Enter") $("#lbtn").click(); };
