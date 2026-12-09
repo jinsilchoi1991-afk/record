@@ -275,14 +275,14 @@ const CATS=[["투자","#F4CCCC"],["가족","#D9EAD3"],["업무","#FFF2CC"],["부
 const CATCOLOR=Object.fromEntries(CATS);
 const GROUPCOLOR={"네이버":"#E3F1DC","카페":"#FDE9D4","기타":"#DCE8FA"};
 const DEFAULT_CHANNELS=[
- {g:"네이버",n:"네블1",goal:0,url:"https://blog.naver.com/zhihanmom"},
- {g:"네이버",n:"네블2",t:"이슈",goal:1,url:"https://blog.naver.com/hotstarissue"},
- {g:"네이버",n:"네블3",t:"골프",goal:5,url:"https://blog.naver.com/parkgolf365guide"},
- {g:"네이버",n:"네블4",t:"정보24",goal:5,url:"https://blog.naver.com/bokji24guide"},
- {g:"네이버",n:"네블5",t:"마미",goal:1,url:"https://blog.naver.com/dkdtodn_"},
- {g:"카페",n:"트로트 카페",goal:1,url:"https://cafe.naver.com/hotstarissue"},
- {g:"카페",n:"복지나라 카페",goal:5,url:"https://cafe.naver.com/welfarenara24"},
- {g:"기타",n:"클립",goal:5,url:""},{g:"기타",n:"이지데이",goal:5,url:""},
+ {g:"네이버",n:"네블1",prof:"Default",goal:0,url:"https://blog.naver.com/zhihanmom"},
+ {g:"네이버",n:"네블2",prof:"Profile 6",t:"이슈",goal:1,url:"https://blog.naver.com/hotstarissue"},
+ {g:"네이버",n:"네블3",prof:"Profile 7",t:"골프",goal:5,url:"https://blog.naver.com/parkgolf365guide"},
+ {g:"네이버",n:"네블4",prof:"Profile 13",t:"정보24",goal:5,url:"https://blog.naver.com/bokji24guide"},
+ {g:"네이버",n:"네블5",prof:"Profile 14",t:"마미",goal:1,url:"https://blog.naver.com/dkdtodn_"},
+ {g:"카페",n:"트로트 카페",prof:"Profile 6",goal:1,url:"https://cafe.naver.com/hotstarissue"},
+ {g:"카페",n:"복지나라 카페",prof:"Profile 7",goal:5,url:"https://cafe.naver.com/welfarenara24"},
+ {g:"기타",n:"클립",prof:"Profile 13",goal:5,url:"https://blog.naver.com/bokji24guide"},{g:"기타",n:"이지데이",goal:5,url:""},
  {g:"기타",n:"당근",goal:5,url:""},{g:"기타",n:"티스토리",goal:5,url:""}];
 const STATUS=["","완료","일부","연기","못함"];
 
@@ -354,6 +354,8 @@ function renderRoutines(){
 $("#routineAdd").onclick=()=>{ const v=$("#routineNew").value.trim(); if(!v) return; saveSet("routines",[...(S["routines"]||[]),v],0); $("#routineNew").value=""; renderRoutines(); };
 
 const channels=()=>S["channels"]||DEFAULT_CHANNELS;
+const dflt=c=>DEFAULT_CHANNELS.find(d=>d.n===c.n)||{};
+const profOf=c=>c.prof!=null?c.prof:(dflt(c).prof||""), urlOf=c=>c.url||dflt(c).url||"";   // 저장해 둔 채널 목록에 없으면 기본값
 const topicOf=c=>c.t!=null?c.t:((DEFAULT_CHANNELS.find(d=>d.n===c.n)||{}).t||"");   // 주제(이름 옆 작은 글씨)
 const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 function renderPosts(){
@@ -361,8 +363,8 @@ function renderPosts(){
   let tot=0,goal=0;
   $("#posts").innerHTML="<tr><th>묶음</th><th>채널</th><th>오늘</th><th></th><th>목표</th></tr>"+ch.map((c,i)=>{
     const n=+cnt[c.n]||0; tot+=n; goal+=+c.goal||0; const off=!(+c.goal);
-    const viaProf=c.url&&c.prof&&!MOBILE;   // 노트북에 깔아 둔 도우미(recordopen://)가 그 크롬 프로필로 연다
-    const name=c.url?`<a href="${esc(viaProf?"recordopen://open?p="+encodeURIComponent(c.prof)+"&u="+encodeURIComponent(c.url):c.url)}" ${viaProf?"":'target="_blank" rel="noopener"'} title="${esc(c.prof||"")}">${esc(c.n)}</a>`:esc(c.n);
+    const url=urlOf(c), prof=profOf(c), viaProf=url&&prof&&!MOBILE;   // 노트북에 깔아 둔 도우미(recordopen://)가 그 크롬 프로필로 연다
+    const name=url?`<a href="${esc(viaProf?"recordopen://open?p="+encodeURIComponent(prof)+"&u="+encodeURIComponent(url):url)}" ${viaProf?"":'target="_blank" rel="noopener"'} title="${esc(prof)}">${esc(c.n)}</a>`:esc(c.n);
     return `<tr class="${off?"off":""}" style="background:${GROUPCOLOR[c.g]||"#fff"}"><td>${esc(c.g)}</td><td class="l">${name}${topicOf(c)?` <span class="hint">${esc(topicOf(c))}</span>`:""}</td>
       <td><input class="num" type="number" min="0" data-i="${i}" value="${n}"></td><td><button class="plus" data-i="${i}">+1</button></td>
       <td>${n>=(+c.goal||0)&&!off?"✅ ":""}${+c.goal||0}</td></tr>`;}).join("");
@@ -371,7 +373,7 @@ function renderPosts(){
   $$("#posts .num").forEach(e=>e.onchange=()=>{ set(e.dataset.i,e.value); renderPosts(); });
   $$("#posts .plus").forEach(e=>e.onclick=()=>{ set(e.dataset.i,(+(D["posts"]||{})[ch[e.dataset.i].n]||0)+1); renderPosts(); });
 }
-$("#chEdit").onclick=()=>{ $("#chEditor").hidden=!$("#chEditor").hidden; $("#chText").value=channels().map(c=>[c.g,c.n,c.goal,c.url||"",c.prof||"",topicOf(c)].join(" | ").replace(/[ |]+$/,"")).join("\n"); };
+$("#chEdit").onclick=()=>{ $("#chEditor").hidden=!$("#chEditor").hidden; $("#chText").value=channels().map(c=>[c.g,c.n,c.goal,urlOf(c),profOf(c),topicOf(c)].join(" | ").replace(/[ |]+$/,"")).join("\n"); };
 $("#chSave").onclick=()=>{
   const out=[]; for(const ln of lines($("#chText").value)){ const p=ln.split("|").map(x=>x.trim());
     if(p.length<3||!GROUPCOLOR[p[0]]||!p[1]||isNaN(+p[2])){ alert("이 줄을 읽지 못했습니다:\n"+ln); return; }
