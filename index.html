@@ -684,7 +684,8 @@ function drawBlocks(list,host){
     else if(b.t==="tabs"){ b.c.forEach(t=>{const h=document.createElement("h3"); h.textContent=t.label; e.appendChild(h); drawBlocks(t.c,e);}); }
     else if(b.t==="group"){ drawBlocks(b.c,e); }
     else if(b.t==="plot"){ e.className="plot"; const L={...(b.spec.layout||{})}; L.autosize=true; L.font={...(L.font||{}),family:'"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif'};
-      L.paper_bgcolor="#fff"; L.plot_bgcolor="#fff"; if(!L.margin) L.margin={l:48,r:20,t:L.title?48:24,b:40}; e.style.height=(L.height||380)+"px";
+      L.paper_bgcolor="#fff"; L.plot_bgcolor="#fff"; Object.keys(L).filter(k=>/^[xy]axis\d*$/.test(k)).forEach(k=>{ L[k]={...L[k],automargin:true}; }); if(!L.xaxis) L.xaxis={automargin:true}; if(!L.yaxis) L.yaxis={automargin:true};   // 축 글자가 잘리지 않게 여백을 글자 길이에 맞춘다
+      if(innerWidth<760){ L.font.size=Math.min(L.font.size||12,11); if(L.legend&&L.legend.orientation!=="h"&&(b.spec.data||[]).length>1) L.legend={...L.legend,orientation:"h",y:-0.2,x:0}; } if(!L.margin) L.margin={l:48,r:20,t:L.title?48:24,b:40}; e.style.height=(L.height||380)+"px";
       needPlotly().then(()=>Plotly.newPlot(e,b.spec.data,L,{responsive:true,displayModeBar:false})).catch(()=>{e.textContent="그래프를 불러오지 못했습니다.";}); }
     else continue;
     host.appendChild(e);
