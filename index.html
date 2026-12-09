@@ -540,8 +540,51 @@ function inFive(){
     <div class="scroll"><table><tr><th style="text-align:left">연도</th><th class="r">1~${n}월</th><th class="r">연간 합계</th></tr>${rows}</table></div></div>`;
 }
 
-function inFin(){ return inHead("재무제표")+`<div class="card"><p style="margin:0 0 6px"><b>재무제표는 아직 옮기지 못했습니다.</b></p>
-  <p class="hint" style="margin:0">기존 수입결산 앱에서도 이 탭은 "재무제표 행 구성이 변경되었습니다. 원본 시트의 항목 위치를 확인해 주세요."라는 오류로 열리지 않습니다. 재무제표가 들어 있는 시트를 알려 주시면 이 자리에 붙이겠습니다.</p></div>`; }
+/* 재무제표: 노트북이 시트(💵현종진실의 재무제표)를 읽어 올려 둔 자료를 그린다. 합계는 시트가 계산한 값 그대로다 */
+let FIN=null, finIdx=null, finBusy=false;
+const eok=v=>{ if(v==null) return "–"; const a=Math.abs(Math.round(v)), e=Math.floor(a/10000), m=a%10000; return (v<0?"−":"")+(e?e.toLocaleString("ko-KR")+"억"+(m?" ":""):"")+(m||!e?m.toLocaleString("ko-KR")+"만":"")+"원"; };
+const dlt=(a,b)=>{ if(a==null||b==null) return ""; const d=a-b; return `<span style="color:${d<0?"var(--bad)":d>0?"var(--ok)":"var(--sub)"};font-weight:600">${d>0?"+":""}${d?eok(d):"변동 없음"}</span>`; };
+async function loadFin(force){
+  if(finBusy) return; finBusy=true;
+  try{ if(force) delete SNAP.finance; FIN=await getSnap("finance"); if(FIN) finIdx=FIN.months.length-1; }catch(e){ console.error(e); }
+  finBusy=false; if(inTab==="fin") renderIncome();
+}
+function finLine(vals,color,W,H){
+  const v=vals.map(x=>x==null?0:x), mx=Math.max(...v,1), mn=Math.min(...v,0), L=8,R=8,T=10,B=18, x=i=>L+(W-L-R)*i/Math.max(v.length-1,1), y=t=>H-B-(H-B-T)*(t-mn)/(mx-mn||1);
+  const yrs=FIN.months.map((d,i)=>[d,i]).filter(([d,i])=>i===0||d.slice(0,4)!==FIN.months[i-1].slice(0,4));
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${yrs.map(([d,i])=>`<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H-B}" stroke="#e9ebef"/><text x="${x(i)+3}" y="${H-5}">${d.slice(0,4)}</text>`).join("")}
+    <polyline points="${v.map((t,i)=>`${x(i)},${y(t)}`).join(" ")}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x(finIdx)}" cy="${y(v[finIdx])}" r="5" fill="${color}" stroke="#fff" stroke-width="2"/></svg>`;
+}
+function inFin(){
+  if(!FIN){ if(!finBusy) loadFin(); return inHead("재무제표")+`<div class="card"><p class="hint" style="margin:0">${finBusy?"재무제표를 불러오고 있습니다…":"아직 올라온 재무제표 자료가 없습니다. 노트북에서 한 번 떠 올려야 합니다."}</p></div>`; }
+  const i=finIdx, p=i-1, M=FIN.months, sec=k=>FIN.sections.find(s=>s.key===k)||{values:[],items:[],name:k}, at=(s,j)=>j<0?null:s.values[j];
+  const cash=sec("cash"), non=sec("noncash"), re=sec("realestate"), debt=sec("debt"), prevLab=p>=0?M[p]:"";
+  const opt=`<select id="finMon">${M.map((d,j)=>`<option value="${j}" ${j===i?"selected":""}>${d}</option>`).reverse().join("")}</select>`;
+  const table=s=>{ const rows=s.items.map(it=>({it,a:it.values[i],b:p>=0?it.values[p]:null})), live=rows.filter(r=>(r.a||0)!==0||(r.b||0)!==0), dead=rows.length-live.length;
+    return `<div class="card"><div class="hd"><h2>${esc(s.name)}</h2><div class="acts"><b style="font-size:17px">${eok(at(s,i))}</b>${dlt(at(s,i),at(s,p))}</div></div>
+      <div class="scroll"><table><tr><th style="text-align:left">항목</th><th class="r">${esc(prevLab.slice(2))}</th><th class="r">${esc(M[i].slice(2))}</th><th class="r">증감</th></tr>
+      ${live.map(({it,a,b})=>`<tr><td class="l">${esc(it.name)}${it.counted===0?` <span class="tag warn">${it.counted_in?esc(it.counted_in)+"에 포함":"합계 제외"}</span>`:""}${i===M.length-1&&it.memo?`<br><span class="hint">${esc(it.memo)}</span>`:""}</td>
+        <td class="r">${b==null?"–":Math.round(b).toLocaleString("ko-KR")}</td><td class="r"><b>${a==null?"–":Math.round(a).toLocaleString("ko-KR")}</b></td><td class="r">${a!=null&&b!=null&&a!==b?dlt(a,b):""}</td></tr>`).join("")}</table></div>
+      <p class="hint" style="margin:8px 0 0">단위 만원${s.also&&s.also.length?` · ${esc(s.also.join("·"))} 줄도 이 합계에 들어갑니다`:""}${dead?` · 두 달 모두 비어 있는 줄 ${dead}개는 숨겼습니다`:""}</p></div>`; };
+  return inHead("재무제표",opt)+
+  (FIN.warnings.length?`<div class="note" style="background:#fff6dd;color:#7a5600">${FIN.warnings.map(esc).join("<br>")}</div>`:"")+`
+  <div class="in3">
+    <div class="card big"><div class="lab">전체 순자산</div><div class="amt">${eok(FIN.total[i])}</div><div class="hint">${p>=0?`${prevLab} 대비 <b style="color:#fff">${FIN.total[i]-FIN.total[p]>=0?"+":""}${eok(FIN.total[i]-FIN.total[p])}</b>`:""}</div></div>
+    <div class="card"><div class="lab">가용 현금 (현금자산)</div><div class="amt">${eok(at(cash,i))}</div><div class="hint">${p>=0?prevLab+" 대비 ":""}${dlt(at(cash,i),at(cash,p))}</div></div>
+    <div class="card"><div class="lab">나머지</div>
+      <div class="kv" style="margin-top:8px"><span>부동산 순자산</span><b>${eok(at(re,i))}</b></div><div class="kv"><span class="hint">전달 대비</span>${dlt(at(re,i),at(re,p))}</div>
+      <div class="kv" style="margin-top:6px"><span>비현금자산</span><b>${eok(at(non,i))}</b></div>
+      <div class="kv" style="margin-top:6px"><span>부채</span><b>${eok(at(debt,i))}</b></div><div class="kv"><span class="hint">전달 대비</span>${dlt(at(debt,i),at(debt,p))}</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>전체 순자산 흐름</h2>${finLine(FIN.total,"#2f6fed",520,180)}</div>
+    <div class="card"><h2>가용 현금 흐름</h2>${finLine(cash.values,"#1f845a",520,180)}</div>
+  </div>
+  ${FIN.sections.map(table).join("")}
+  ${FIN.notes.length?`<div class="card"><h2>시트 메모</h2>${FIN.notes.map(n=>`<p style="margin:2px 0">${esc(n)}</p>`).join("")}</div>`:""}
+  <p class="hint">시트에서 읽은 시각 ${esc(FIN.at)} · 합계는 시트가 계산한 값 그대로입니다 · 매일 아침 자동으로 다시 읽습니다 · <a href="${esc(FIN.sheet)}" target="_blank" rel="noopener" style="color:inherit">재무제표 시트 열기</a></p>`;
+}
 
 function renderIncome(){
   if(!IN) return;
@@ -549,7 +592,8 @@ function renderIncome(){
   const keep=document.activeElement&&document.activeElement.id==="inQ", pos=keep?document.activeElement.selectionStart:0;
   $("#inBody").innerHTML=({sum:inSum,pay:inPay,work:inWork,five:inFive,fin:inFin})[inTab]();
   if(keep&&$("#inQ")){ $("#inQ").focus(); try{ $("#inQ").setSelectionRange(pos,pos); }catch(e){} }
-  $("#inReload").onclick=loadIncome;
+  $("#inReload").onclick=()=>inTab==="fin"?loadFin(true):loadIncome();
+  if($("#finMon")) $("#finMon").onchange=e=>{ finIdx=+e.target.value; renderIncome(); };
   if($("#inMon")) $("#inMon").onchange=e=>{ inMonth=+e.target.value; renderIncome(); };
   if($("#inFilter")) $("#inFilter").onchange=e=>{ inFilter=e.target.value; renderIncome(); };
   if($("#inQ")) $("#inQ").oninput=e=>{ inQ=e.target.value; renderIncome(); };
