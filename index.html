@@ -431,8 +431,8 @@ const dflt=c=>DEFAULT_CHANNELS.find(d=>d.n===c.n)||{};
 const profOf=c=>c.prof!=null?c.prof:(dflt(c).prof||""), urlOf=c=>c.url||dflt(c).url||"";   // 저장해 둔 채널 목록에 없으면 기본값
 const topicOf=c=>c.t!=null?c.t:((DEFAULT_CHANNELS.find(d=>d.n===c.n)||{}).t||"");   // 주제(이름 옆 작은 글씨)
 const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-/* 오늘의 실행 맨 위에 자동으로 붙는 줄: 그날 쓴 글 합계와 목표 */
-const postLine=()=>{ const cnt=D["posts"]||{}; let t=0,g=0; channels().forEach(c=>{ t+=+cnt[c.n]||0; g+=+c.goal||0; }); return `오늘 쓴 글 ${t}개 / 목표 ${g}개`; };
+/* 오늘의 실행 맨 위에 자동으로 붙는 줄: 전날 쓴 글 합계와 목표(복기는 전날 것을 적는다) */
+const postLine=()=>{ const cnt=Y["posts"]||{}; let t=0,g=0; channels().forEach(c=>{ t+=+cnt[c.n]||0; g+=+c.goal||0; }); return `어제 쓴 글 ${t}개 / 목표 ${g}개`; };
 function renderPosts(){
   const ch=channels(), cnt=D["posts"]||{};
   let tot=0,goal=0;
