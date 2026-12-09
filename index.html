@@ -89,6 +89,7 @@ td a:hover{text-decoration:underline}
 .mnav{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}.mnav h2{margin:0;min-width:110px;text-align:center}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:8px}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 svg text{font-size:11px;fill:#656f85}
+.shots{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.shots figure{margin:0;display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:100%}.shots canvas{height:210px;max-width:100%;width:auto;border:1px solid var(--soft);border-radius:10px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .fact{background:var(--bg);border-radius:12px;padding:10px 12px;min-width:0}.fact span{font-size:12.5px;color:var(--sub);display:block}.fact b{font-size:19px;font-weight:700;display:block;font-variant-numeric:tabular-nums}.fact small{font-size:12px;color:var(--ink2);display:block}
 /* 데이터·목표·승인 화면 부품 */
@@ -280,8 +281,12 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <section id="review" hidden>
   <div class="card" id="factCard" hidden>
     <div class="hd"><h2>최근 실적 <span class="hint" id="factAt"></span></h2>
-      <div class="acts"><span class="hint" id="factMsg"></span><button class="btn" id="factFill">1번 칸에 넣기</button><button class="btn" id="factBlue">파란 창 복사</button><button class="btn" id="factShot">실적·순수익 복사</button></div></div>
+      <div class="acts"><span class="hint" id="factMsg"></span><button class="btn" id="factFill">1번 칸에 넣기</button></div></div>
     <div class="facts" id="facts"></div>
+  </div>
+  <div class="card" id="shotCard" hidden>
+    <div class="hd"><h2>수익인증 사진 <span class="hint" id="shotAt"></span></h2><span class="hint" id="shotMsg"></span></div>
+    <div class="shots" id="shots"></div>
   </div>
   <div class="card">
     <div class="hd"><h2>하루 복기</h2>
@@ -338,7 +343,7 @@ const sb=supabase.createClient(SB_URL,SB_KEY);
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-const CATS=[["투자","#F4CCCC"],["가족","#D9EAD3"],["업무","#FFF2CC"],["부업·블로그","#C9DAF8"],["부업·소문내기","#C9DAF8"],["수면","#FCE5CD"],["건강","#D0E0E3"],["기타","#D9D2E9"]];
+const CATS=[["투자","#F4CCCC"],["가족","#D9EAD3"],["업무","#FFF2CC"],["부업·블로그","#FFC4DD"],["부업·소문내기","#F58FBC"],["수면","#FCE5CD"],["건강","#D0E0E3"],["기타","#D9D2E9"]];
 const CATCOLOR=Object.fromEntries(CATS);
 const GROUPCOLOR={"네이버":"#E3F1DC","카페":"#FDE9D4","기타":"#DCE8FA"};
 const DEFAULT_CHANNELS=[
@@ -450,22 +455,25 @@ $("#chSave").onclick=()=>{
 };
 
 const SLOTS=[...Array(48)].map((_,i)=>`${pad(Math.floor(i/2))}:${i%2?"30":"00"}`);
+/* 기록이 없는 날은 0시~7시를 수면으로 미리 채워 보여 준다(고치면 그때부터 그날 기록으로 저장) */
+const SLEEP=Object.fromEntries(SLOTS.slice(0,14).map(s=>[s,{a:"수면",c:"수면"}]));
+const timeOf=()=>{ const t=D["time"]; return !t?SLEEP:SLOTS.slice(0,14).some(k=>t[k])?t:{...SLEEP,...t}; };
 function renderTime(){
-  const t=D["time"]||{};
+  const t=timeOf();
   const half=h=>"<table>"+h.map(s=>{const v=t[s]||{}; return `<tr style="background:${CATCOLOR[v.c]||"#fff"}"><td class="t">${s}</td>
     <td><input type="text" data-s="${s}" value="${esc(v.a||"")}"></td>
     <td class="c"><select data-s="${s}"><option></option>${CATS.map(([c])=>`<option ${c===v.c?"selected":""}>${c}</option>`).join("")}</select></td></tr>`;}).join("")+"</table>";
   $("#tt").innerHTML=half(SLOTS.slice(0,24))+half(SLOTS.slice(24));
-  const put=(s,patch,wait)=>{ const all={...(D["time"]||{})}; const v={...(all[s]||{}),...patch}; if(!v.a&&!v.c) delete all[s]; else all[s]=v; saveDay("time",all,wait); sumTime(); };
+  const put=(s,patch,wait)=>{ const all={...timeOf()}; const v={...(all[s]||{}),...patch}; if(!v.a&&!v.c) delete all[s]; else all[s]=v; saveDay("time",all,wait); sumTime(); };
   $$("#tt input").forEach(e=>{ e.oninput=()=>put(e.dataset.s,{a:e.value});
-    e.onchange=()=>{ const a=e.value.trim(), map=S["activities"]||{}, s=e.dataset.s, cur=(D["time"]||{})[s]||{};
+    e.onchange=()=>{ const a=e.value.trim(), map=S["activities"]||{}, s=e.dataset.s, cur=timeOf()[s]||{};
       if(a&&map[a]&&!cur.c){ put(s,{c:map[a]},0); const sel=e.closest("tr").querySelector("select"); sel.value=map[a]; e.closest("tr").style.background=CATCOLOR[map[a]]; } }; });
   $$("#tt select").forEach(e=>e.onchange=()=>{ const s=e.dataset.s; put(s,{c:e.value},0); e.closest("tr").style.background=CATCOLOR[e.value]||"#fff";
-    const a=((D["time"]||{})[s]||{}).a; if(a&&a.trim()&&e.value) saveSet("activities",{...(S["activities"]||{}),[a.trim()]:e.value},0); });
+    const a=(timeOf()[s]||{}).a; if(a&&a.trim()&&e.value) saveSet("activities",{...(S["activities"]||{}),[a.trim()]:e.value},0); });
   sumTime();
 }
 function sumTime(){
-  const t=D["time"]||{}, sum={}; Object.values(t).forEach(v=>{ if(v.c) sum[v.c]=(sum[v.c]||0)+0.5; });
+  const t=timeOf(), sum={}; Object.values(t).forEach(v=>{ if(v.c) sum[v.c]=(sum[v.c]||0)+0.5; });
   const side=(sum["부업·블로그"]||0)+(sum["부업·소문내기"]||0);
   $("#ttSum").innerHTML=CATS.filter(([c])=>sum[c]).map(([c,col])=>`<span class="chip" style="background:${col}">${c} ${sum[c]}시간</span>`).join("")
     +(side?`<span class="chip" style="background:#fff"><b>부업 합계 ${side}시간</b></span>`:"")||'<span class="hint">아직 기록이 없습니다.</span>';
@@ -706,17 +714,18 @@ const factMsg=t=>{ $("#factMsg").textContent=t; setTimeout(()=>$("#factMsg").tex
 $("#factFill").onclick=()=>{ if(!FACT) return; const line=factLine(), cur=String(D["review.exec"]||"");
   if(cur.includes(line)){ factMsg("이미 들어 있습니다."); return; }
   saveDay("review.exec",(cur.trim()?cur.replace(/\s+$/,"")+"\n":"")+line,0); renderReview(); factMsg("1번 칸에 넣었습니다."); };
-/* 수익인증 사진 두 장: ① 파란 창(대표 이미지) ② 흰 바탕 실적 + 순수익 구성 */
+/* 수익인증 사진: ① 파란 창(대표 이미지) ② 애드센스 실적 화면 그대로 ③ 순수익 구성 */
 const SHOT_F='"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';
+const shotMsg=t=>{ $("#shotMsg").textContent=t; setTimeout(()=>$("#shotMsg").textContent="",3000); };
 async function copyCanvas(c,name){
   const blob=await new Promise(r=>c.toBlob(r,"image/png"));
-  try{ await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]); factMsg("사진을 복사했습니다. 붙여넣기 하세요."); }
-  catch(e){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name+".png"; a.click(); factMsg("복사가 막혀 사진 파일로 내려받았습니다."); }
+  try{ await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]); shotMsg("사진을 복사했습니다. 붙여넣기 하세요."); }
+  catch(e){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name+".png"; a.click(); shotMsg("복사가 막혀 사진 파일로 내려받았습니다."); }
 }
 const shotN=n=>{ const a=Math.abs(n); return a>=1e4?(a/1e4).toFixed(2)+"만":a>=1e3?(a/1e3).toFixed(2)+"천":String(Math.round(a)); };
-const shotPct=(a,b)=>b?`(${a>=b?"":"-"}${Math.abs(Math.round((a/b-1)*100))}%)`:"";
-async function shotData(){ const s=await getSnap("shot"); if(!s||!s.now){ factMsg("실적 자료가 아직 없습니다."); return null; } try{ await document.fonts.load('700 40px "Pretendard Variable"'); }catch(e){} return s; }
-async function shotBlue(){ const s=await shotData(); if(!s) return null;
+const shotPct=(a,b)=>b?`(${a>=b?"+":"-"}${Math.abs(Math.round((a/b-1)*100))}%)`.replace("(+0%)","(0%)"):"";
+const shotFill=r=>r&&({...r,rpm:r.rpm??(r.pv?r.earn/r.pv*1000:0),cpc:r.cpc??(r.clicks?r.earn/r.clicks:0),ctr:r.ctr??(r.pv?r.clicks/r.pv*100:0)});
+function shotBlue(s){
   const c=document.createElement("canvas"), x=c.getContext("2d"), n=s.now.earn, p=s.prev?s.prev.earn:null; c.width=900; c.height=750;
   x.fillStyle="#3367c5"; x.fillRect(0,0,900,750); x.fillStyle="#fff"; x.textBaseline="alphabetic";
   x.font="500 64px "+SHOT_F; x.fillText("어제",92,200);
@@ -725,42 +734,57 @@ async function shotBlue(){ const s=await shotData(); if(!s) return null;
   if(p!=null){ const d=n-p; x.fillText(`${d>=0?"▲ +":"▼ -"}US$${Math.abs(d).toFixed(2)} ${shotPct(n,p)}`,92,540); x.fillText("vs 지난주 같은 요일",92,630); }
   c._name="수익_"+s.day; return c;
 }
-async function shotWhite(){ const s=await shotData(); if(!s) return null;
-  const t=await getSnap("today"); let net=null, parts=null, note="";
-  (function walk(l){ for(const b of l||[]){ if(b.t==="cards"){ const f=b.items.find(i=>i.label.startsWith("순수익 (광고비")); if(f) net=f; } else if((b.t==="bars"||b.t==="donut")&&!parts) parts=b.items; else if(b.t==="note"&&/^워프2:/.test(b.v)) note=b.v; else if(b.t==="cols") b.c.forEach(walk); } })(t&&t.c);
+function shotPerf(s){
+  const n=shotFill(s.now), p=shotFill(s.prev), W=1080, P=56, c=document.createElement("canvas"), x=c.getContext("2d"); c.width=W; c.height=640;
+  x.fillStyle="#fff"; x.fillRect(0,0,W,640); x.textBaseline="alphabetic";
+  x.fillStyle="#3c4043"; x.font="500 44px "+SHOT_F; x.fillText("실적",P,92);
+  x.fillStyle="#5f6368"; [70,90,110].forEach(y=>{ x.beginPath(); x.arc(W-P-8,y-6,5,0,7); x.fill(); });
+  x.font="500 31px "+SHOT_F; const sub="어제 vs. 지난주 같은 요일"; x.fillText(sub,P,172);
+  const tx=P+x.measureText(sub).width+22; x.beginPath(); x.moveTo(tx,156); x.lineTo(tx+22,156); x.lineTo(tx+11,169); x.fill();
+  const sg=d=>d<0?"-":"+", usd=(d,k)=>sg(d)+"US$"+Math.abs(d).toFixed(k);
+  const M=[["페이지뷰",shotN(n.pv),p&&[n.pv-p.pv,sg(n.pv-p.pv)+shotN(n.pv-p.pv)+" "+shotPct(n.pv,p.pv)]],
+    ["페이지 RPM","US$"+n.rpm.toFixed(2),p&&[n.rpm-p.rpm,usd(n.rpm-p.rpm,2)+" "+shotPct(n.rpm,p.rpm)]],
+    n.imp!=null?["노출수",shotN(n.imp),p&&p.imp!=null&&[n.imp-p.imp,sg(n.imp-p.imp)+shotN(n.imp-p.imp)+" "+shotPct(n.imp,p.imp)]]:null,
+    ["클릭수",shotN(n.clicks),p&&[n.clicks-p.clicks,sg(n.clicks-p.clicks)+shotN(n.clicks-p.clicks)+" "+shotPct(n.clicks,p.clicks)]],
+    ["CPC","US$"+n.cpc.toFixed(2),p&&[n.cpc-p.cpc,usd(n.cpc-p.cpc,2)+" "+shotPct(n.cpc,p.cpc)]],
+    ["페이지 CTR",n.ctr.toFixed(2)+"%",p&&[n.ctr-p.ctr,sg(n.ctr-p.ctr)+Math.abs(n.ctr-p.ctr).toFixed(2)+"pp "+shotPct(n.ctr,p.ctr)]]].filter(Boolean);
+  M.forEach((m,i)=>{ const a=P+(i%3)*((W-P*2)/3), b=262+Math.floor(i/3)*186;
+    x.fillStyle="#5f6368"; x.font="400 30px "+SHOT_F; x.fillText(m[0],a,b);
+    x.fillStyle="#202124"; x.font="400 60px "+SHOT_F; x.fillText(m[1],a,b+72);
+    if(m[2]){ x.fillStyle=m[2][0]<0?"#d93025":"#188038"; x.font="400 27px "+SHOT_F; x.fillText(m[2][1],a,b+116); } });
+  c._name="실적_"+s.day; return c;
+}
+function shotNet(s,t){
+  let net=null, parts=null;
+  (function walk(l){ for(const b of l||[]){ if(b.t==="cards"){ const f=b.items.find(i=>i.label.startsWith("순수익 (광고비")); if(f) net=f; } else if((b.t==="bars"||b.t==="donut")&&!parts) parts=b.items; else if(b.t==="cols") b.c.forEach(walk); } })(t&&t.c);
+  if(!net&&!parts) return null;
   const txt=h=>String(h||"").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&");
-  const W=1080,P=56, n=s.now, p=s.prev, rows=parts?parts.length:0, lines=note?note.split(/<br\s*\/?>/).map(txt):[];
-  const H=560+(net?230:0)+lines.length*40+(rows?rows*116+90:0)+40, c=document.createElement("canvas"), x=c.getContext("2d"); c.width=W; c.height=H;
+  const W=1080,P=56, rows=parts?parts.length:0, H=40+(net?230:0)+(rows?rows*116+80:0)+30, c=document.createElement("canvas"), x=c.getContext("2d"); c.width=W; c.height=H;
   x.fillStyle="#fff"; x.fillRect(0,0,W,H); x.textBaseline="alphabetic";
-  x.fillStyle="#3c4043"; x.font="500 40px "+SHOT_F; x.fillText("실적",P,84);
-  x.fillStyle="#5f6368"; x.font="400 28px "+SHOT_F; x.fillText("어제 vs. 지난주 같은 요일 · "+s.day,P,140);
-  const rpm=r=>r.pv?r.earn/r.pv*1000:0, cpc=r=>r.clicks?r.earn/r.clicks:0, ctr=r=>r.pv?r.clicks/r.pv*100:0;
-  const M=[["페이지뷰",shotN(n.pv),p&&[n.pv-p.pv,shotN(n.pv-p.pv)+" "+shotPct(n.pv,p.pv)]],
-    ["페이지 RPM","US$"+rpm(n).toFixed(2),p&&[rpm(n)-rpm(p),"US$"+Math.abs(rpm(n)-rpm(p)).toFixed(2)+" "+shotPct(rpm(n),rpm(p))]],
-    ["클릭수",shotN(n.clicks),p&&[n.clicks-p.clicks,shotN(n.clicks-p.clicks)+" "+shotPct(n.clicks,p.clicks)]],
-    ["CPC","US$"+cpc(n).toFixed(2),p&&[cpc(n)-cpc(p),"US$"+Math.abs(cpc(n)-cpc(p)).toFixed(2)+" "+shotPct(cpc(n),cpc(p))]],
-    ["페이지 CTR",ctr(n).toFixed(2)+"%",p&&[ctr(n)-ctr(p),Math.abs(ctr(n)-ctr(p)).toFixed(2)+"pp "+shotPct(ctr(n),ctr(p))]]];
-  M.forEach((m,i)=>{ const a=P+(i%3)*((W-P*2)/3), b=220+Math.floor(i/3)*170;
-    x.fillStyle="#5f6368"; x.font="400 28px "+SHOT_F; x.fillText(m[0],a,b);
-    x.fillStyle="#202124"; x.font="400 54px "+SHOT_F; x.fillText(m[1],a,b+66);
-    if(m[2]){ x.fillStyle=m[2][0]<0?"#d93025":"#188038"; x.font="400 25px "+SHOT_F; x.fillText((m[2][0]<0?"-":"+")+m[2][1],a,b+106); } });
-  let y=560; const rr=(a,b,w,h,r)=>{ x.beginPath(); if(x.roundRect) x.roundRect(a,b,w,h,r); else x.rect(a,b,w,h); };
+  let y=40; const rr=(a,b,w,h,r)=>{ x.beginPath(); if(x.roundRect) x.roundRect(a,b,w,h,r); else x.rect(a,b,w,h); };
   if(net){ const neg=/^[−-]/.test(net.value.trim()), col=neg?"#d93f3f":"#0f9d58";
     rr(P,y,W-P*2,190,22); x.fillStyle="#f7f8f9"; x.fill(); rr(P,y,9,190,5); x.fillStyle=col; x.fill();
     x.fillStyle="#656f85"; x.font="500 28px "+SHOT_F; x.fillText(net.label,P+38,y+54);
     x.fillStyle="#091227"; x.font="700 60px "+SHOT_F; x.fillText(net.value,P+38,y+124);
     x.fillStyle="#48546e"; x.font="400 25px "+SHOT_F; let sub=txt(net.sub); while(x.measureText(sub).width>W-P*2-76&&sub.length>4) sub=sub.slice(0,-2); x.fillText(sub,P+38,y+166); y+=230; }
-  x.fillStyle="#656f85"; x.font="400 25px "+SHOT_F; lines.forEach(l=>{ x.fillText(l,P,y+10); y+=40; });
-  if(rows){ y+=30; const L=380, R=W-P-10, vs=parts.map(i=>i.v), lo=Math.min(0,...vs), hi=Math.max(0,...vs), sp=(hi-lo)||1, zx=L+(0-lo)/sp*(R-L);
-    parts.forEach((i,k)=>{ const b=y+k*116, w=Math.abs(i.v)/sp*(R-L), sg=i.v<0?"−":"+", t=i.text||`${sg}$${Math.abs(i.v).toFixed(2)}${i.krw!=null?` · ${sg}₩${Math.round(Math.abs(i.krw)).toLocaleString()}`:""}`;
+  if(rows){ const L=380, R=W-P-10, vs=parts.map(i=>i.v), lo=Math.min(0,...vs), hi=Math.max(0,...vs), sp=(hi-lo)||1, zx=L+(0-lo)/sp*(R-L);
+    parts.forEach((i,k)=>{ const b=y+k*116, w=Math.abs(i.v)/sp*(R-L), g=i.v<0?"−":"+", tt=i.text||`${g}$${Math.abs(i.v).toFixed(2)}${i.krw!=null?` · ${g}₩${Math.round(Math.abs(i.krw)).toLocaleString()}`:""}`;
       x.textAlign="right"; x.fillStyle="#48546e"; x.font="500 28px "+SHOT_F; x.fillText(i.label,L-28,b+36);
-      x.fillStyle=i.v<0?"#c0392b":"#1e8449"; x.font="600 26px "+SHOT_F; x.fillText(t,L-28,b+76); x.textAlign="left";
+      x.fillStyle=i.v<0?"#c0392b":"#1e8449"; x.font="600 26px "+SHOT_F; x.fillText(tt,L-28,b+76); x.textAlign="left";
       x.fillStyle="#eef0f3"; x.fillRect(L,b+52,R-L,1); x.fillStyle=i.color; x.fillRect(i.v<0?zx-w:zx,b+14,Math.max(w,3),76); });
     x.fillStyle="#8b93a3"; x.fillRect(zx-1,y,3,rows*116); x.font="400 24px "+SHOT_F; x.textAlign="center"; x.fillText("달러",(L+R)/2,y+rows*116+44); x.textAlign="left"; }
-  c._name="실적_"+s.day; return c;
+  c._name="순수익_"+s.day; return c;
 }
-$("#factBlue").onclick=async()=>{ const c=await shotBlue(); if(c) await copyCanvas(c,c._name); };
-$("#factShot").onclick=async()=>{ const c=await shotWhite(); if(c) await copyCanvas(c,c._name); };
+async function renderShots(){
+  try{
+    const s=await getSnap("shot"); if(!s||!s.now) return;
+    try{ await document.fonts.load('700 40px "Pretendard Variable"'); await document.fonts.load('400 40px "Pretendard Variable"'); }catch(e){}
+    const list=[["파란 창",shotBlue(s)],["애드센스 실적",shotPerf(s)],["순수익",shotNet(s,await getSnap("today"))]].filter(x=>x[1]);
+    const host=$("#shots"); host.innerHTML="";
+    list.forEach(([name,c])=>{ const f=document.createElement("figure"), b=document.createElement("button"); b.className="btn"; b.textContent=name+" 복사"; b.onclick=()=>copyCanvas(c,c._name); f.append(c,b); host.appendChild(f); });
+    $("#shotAt").textContent="기준일 "+s.day+" · 계정A 애드센스"; $("#shotCard").hidden=false;
+  }catch(e){ console.error(e); }
+}
 /* ── 데이터·목표·승인 화면: 내보낸 자료(카드·표·그래프)를 이 화면의 부품으로 그린다 ── */
 const SNAP={}, SW={}; let plotly=null;
 const FONT='"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';
@@ -964,7 +988,7 @@ $("#dPick").onchange=e=>e.target.value&&go(e.target.value);
 async function start(session){ uid=session.user.id; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); const h=location.hash.slice(1);
   if(["today","net","invalid","push","campaign"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income");
   else group("review",["review","month","goal"].includes(h)?h:"plan");
-  await loadAll(); loadFacts(); }
+  await loadAll(); loadFacts(); renderShots(); }
 $("#lbtn").onclick=async()=>{ $("#lerr").textContent=""; const {data,error}=await sb.auth.signInWithPassword({email:$("#lemail").value.trim(),password:$("#lpw").value});
   if(error){ $("#lerr").textContent="로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요."; return; } start(data.session); };
 $("#lpw").onkeydown=e=>{ if(e.key==="Enter") $("#lbtn").click(); };
