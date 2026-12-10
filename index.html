@@ -263,7 +263,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   <div class="card">
     <h2>오늘 쓴 글 <span class="hint" id="postSum"></span></h2>
     <div class="scroll"><table id="posts"></table></div>
-    <div style="margin-top:8px"><button class="btn" id="chEdit">채널·목표 수정</button> <span class="hint">채널 이름을 누르면 새 탭으로 열립니다.</span></div>
+    <div style="margin-top:8px"><button class="btn" id="chEdit">채널·목표 수정</button> <span class="hint">채널 이름을 누르면 새 탭으로 열립니다.</span> <label class="hint" id="profOptWrap"><input type="checkbox" id="profOpt"> 이 컴퓨터에서는 정해 둔 크롬 프로필로 열기</label></div>
     <div id="chEditor" hidden style="margin-top:10px">
       <p class="hint">한 줄에 하나씩: <b>묶음 | 이름 | 목표 | 주소 | 크롬 프로필 | 주제</b> (묶음은 네이버·카페·기타 중 하나, 주소·프로필·주제는 비워도 됩니다. 주제는 이름 옆에 작게 붙습니다. 프로필은 <b>Default</b>, <b>Profile 6</b> 처럼 적고, 적어 두면 노트북에서 그 프로필 창으로 열립니다)</p>
       <textarea id="chText" style="min-height:220px;font-family:Consolas,monospace;font-size:13px"></textarea>
@@ -431,6 +431,9 @@ const dflt=c=>DEFAULT_CHANNELS.find(d=>d.n===c.n)||{};
 const profOf=c=>c.prof!=null?c.prof:(dflt(c).prof||""), urlOf=c=>c.url||dflt(c).url||"";   // 저장해 둔 채널 목록에 없으면 기본값
 const topicOf=c=>c.t!=null?c.t:((DEFAULT_CHANNELS.find(d=>d.n===c.n)||{}).t||"");   // 주제(이름 옆 작은 글씨)
 const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+/* 크롬 프로필로 열기(recordopen://)는 도우미를 등록한 컴퓨터에서만 된다(scripts/register_recordopen.ps1). 이 브라우저에서 켰을 때만 쓰고, 기본은 그냥 새 탭 */
+const PROF_KEY="recordopen_on"; if(/[?&]recordopen=1/.test(location.search)) try{localStorage.setItem(PROF_KEY,"1")}catch(e){}
+const useProf=()=>{ try{ return !MOBILE&&localStorage.getItem(PROF_KEY)==="1"; }catch(e){ return false; } };
 /* 오늘의 실행 맨 위에 자동으로 붙는 줄: 전날 쓴 글 합계와 목표(복기는 전날 것을 적는다) */
 const postLine=()=>{ const cnt=Y["posts"]||{}; let t=0,g=0; channels().forEach(c=>{ t+=+cnt[c.n]||0; g+=+c.goal||0; }); return `어제 쓴 글 ${t}개 / 목표 ${g}개`; };
 function renderPosts(){
@@ -438,12 +441,13 @@ function renderPosts(){
   let tot=0,goal=0;
   $("#posts").innerHTML="<tr><th>묶음</th><th>채널</th><th>오늘</th><th></th><th>목표</th></tr>"+ch.map((c,i)=>{
     const n=+cnt[c.n]||0; tot+=n; goal+=+c.goal||0; const off=!(+c.goal);
-    const url=urlOf(c), prof=profOf(c), viaProf=url&&prof&&!MOBILE;   // 노트북에 깔아 둔 도우미(recordopen://)가 그 크롬 프로필로 연다
+    const url=urlOf(c), prof=profOf(c), viaProf=url&&prof&&useProf();   // 도우미(recordopen://)를 켠 컴퓨터에서만 그 크롬 프로필로 연다
     const name=url?`<a href="${esc(viaProf?"recordopen://open?p="+encodeURIComponent(prof)+"&u="+encodeURIComponent(url):url)}" ${viaProf?"":'target="_blank" rel="noopener"'} title="${esc(prof)}">${esc(c.n)}</a>`:esc(c.n);
     return `<tr class="${off?"off":""}" style="background:${GROUPCOLOR[c.g]||"#fff"}"><td>${esc(c.g)}</td><td class="l">${name}${topicOf(c)?` <span class="hint">${esc(topicOf(c))}</span>`:""}</td>
       <td><input class="num" type="number" min="0" data-i="${i}" value="${n}"></td><td><button class="plus" data-i="${i}">+1</button></td>
       <td>${n>=(+c.goal||0)&&!off?"✅ ":""}${+c.goal||0}</td></tr>`;}).join("");
   $("#postSum").textContent=`합계 ${tot} / 목표 ${goal}`;
+  const po=$("#profOpt"); if(po){ $("#profOptWrap").hidden=MOBILE; po.checked=useProf(); po.onchange=()=>{ try{ po.checked?localStorage.setItem(PROF_KEY,"1"):localStorage.removeItem(PROF_KEY); }catch(e){} renderPosts(); }; }
   $("#execAuto").textContent=postLine()+" (자동 · 복사할 때 맨 위에 들어갑니다)";
   const set=(i,v)=>{ const p={...(D["posts"]||{})}; p[ch[i].n]=Math.max(0,+v||0); saveDay("posts",p,300); };
   $$("#posts .num").forEach(e=>e.onchange=()=>{ set(e.dataset.i,e.value); renderPosts(); });
@@ -902,7 +906,7 @@ function drawSites(v,host){
   host.appendChild(mk("p","dvnote",`${v.live?"지금":esc(v.saved)+" 저장"} 현황 · 발행상태 ${esc(v.basis||"-")} 기준 · 글 만들기·예약 발행은 노트북의 '내 사이트 관리' 프로그램에서 합니다.`));
   host.appendChild(mk("div","dvcards",cards.map(dvCard).join("")));
   for(const g of v.groups){
-    const n=g.sites.reduce((a,s)=>a+(s.sched||0),0), h=mk("div","wsacct",g.owner?`<b>${esc(g.no)} ${esc(g.owner)}</b><span>${esc(g.id||"")}${g.chrome?" · 크롬 "+esc(g.chrome):""}</span><span>사이트 ${g.sites.length}곳 · 예약글 ${n}개</span>${g.dir&&!MOBILE?`<a class="btn wsopen" href="recordopen://open?p=${encodeURIComponent(g.dir)}">크롬 '${esc(g.chrome||g.dir)}' 프로필 열기</a>`:""}`:`<b>소속 없음</b><span>애드센스 계정에 안 넣은 사이트 ${g.sites.length}곳</span>`);
+    const n=g.sites.reduce((a,s)=>a+(s.sched||0),0), h=mk("div","wsacct",g.owner?`<b>${esc(g.no)} ${esc(g.owner)}</b><span>${esc(g.id||"")}${g.chrome?" · 크롬 "+esc(g.chrome):""}</span><span>사이트 ${g.sites.length}곳 · 예약글 ${n}개</span>${g.dir&&useProf()?`<a class="btn wsopen" href="recordopen://open?p=${encodeURIComponent(g.dir)}">크롬 '${esc(g.chrome||g.dir)}' 프로필 열기</a>`:""}`:`<b>소속 없음</b><span>애드센스 계정에 안 넣은 사이트 ${g.sites.length}곳</span>`);
     if(g.color) h.style.setProperty("--ac",g.color); host.appendChild(h); host.appendChild(mk("div","wsgrid",g.sites.map(wsSite).join("")));
   }
   const c=v.cost||{};
