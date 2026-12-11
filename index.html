@@ -497,9 +497,16 @@ $("#copyBtn").onclick=async()=>{
     .map(([h,k])=>[h,((k==="review.exec"?postLine()+"\n":"")+String(D[k]||"")).trim()]).filter(([,v])=>v);
   if(!parts.length){ $("#copyMsg").textContent="적은 내용이 없습니다."; return; }
   const text=parts.map(([h,v])=>h+"\n"+v).join("\n\n");
-  const html=parts.map(([h,v])=>`<p><b>${esc(h)}</b></p>`+v.split("\n").map(l=>`<p>${esc(l)||"<br>"}</p>`).join("")).join("<p><br></p>");
-  try{ await navigator.clipboard.write([new ClipboardItem({"text/plain":new Blob([text],{type:"text/plain"}),"text/html":new Blob([html],{type:"text/html"})})]); }
-  catch(e){ await navigator.clipboard.writeText(text); }
+  const html=parts.map(([h,v])=>`<p><strong style="font-weight:bold">${esc(h)}</strong></p>`+v.split("\n").map(l=>`<p>${esc(l)||"<br>"}</p>`).join("")).join("<p><br></p>");
+  /* 폰에서는 서식 있는 클립보드 쓰기가 글자만 남기는 일이 있어, 화면 밖에 그려 놓고 '선택해서 복사'를 먼저 한다(굵기·빈 줄이 같이 간다) */
+  let ok=false;
+  try{ const box=document.createElement("div"); box.contentEditable="true"; box.innerHTML=html;
+    box.style.cssText="position:fixed;left:-9999px;top:0;width:600px;background:#fff;color:#000;font-size:16px;white-space:normal";
+    document.body.appendChild(box); const r=document.createRange(); r.selectNodeContents(box);
+    const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); ok=document.execCommand("copy"); sel.removeAllRanges(); box.remove(); }catch(e){}
+  if(!ok){
+    try{ await navigator.clipboard.write([new ClipboardItem({"text/plain":new Blob([text],{type:"text/plain"}),"text/html":new Blob([html],{type:"text/html"})})]); }
+    catch(e){ await navigator.clipboard.writeText(text); } }
   $("#copyMsg").textContent="복사했습니다."; setTimeout(()=>$("#copyMsg").textContent="",2500);
 };
 
