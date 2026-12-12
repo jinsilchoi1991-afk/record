@@ -147,7 +147,7 @@ svg text{font-size:11px;fill:#656f85}
 .dvbanner{background:var(--navy);color:#fff;border-radius:16px;padding:16px 18px;margin:6px 0 12px}.dvbanner .hd{display:flex;justify-content:space-between;font-size:13px;opacity:.85;margin-bottom:10px;gap:8px;flex-wrap:wrap}
 .dvbanner .cs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px}.dvbanner .cs span{font-size:12px;opacity:.8}.dvbanner .cs b{display:block;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.dvbanner .cs small{font-size:11.5px;opacity:.8;line-height:1.4;display:block}
 .dvbars{background:#fff;border:1px solid var(--soft);border-radius:14px;padding:14px 16px;margin:8px 0 12px}
-.dvbars .r{margin:0 0 13px}.dvbars .r:last-child{margin:0}.dvbars .t{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;flex-wrap:wrap}.dvbars .t b{font-variant-numeric:tabular-nums;font-weight:600}#tt td.t{cursor:pointer;user-select:none}#tt tr.sel td.t{background:#091227;color:#fff}.dvbars .t b small{font-weight:400;font-size:11.5px;opacity:.85}
+.dvbars .r{margin:0 0 13px}.dvbars .r:last-child{margin:0}.dvbars .t{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;flex-wrap:wrap}.dvbars .t b{font-variant-numeric:tabular-nums;font-weight:600}#tt td.t{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}#ttBar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:50;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);background:#091227;color:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:13px}#ttBar[hidden]{display:none}#ttBar button{border:0;border-radius:8px;padding:7px 11px;font:inherit;background:#fff;color:#091227;cursor:pointer}#tt tr.sel td.t{background:#091227;color:#fff}.dvbars .t b small{font-weight:400;font-size:11.5px;opacity:.85}
 .dvbars .pos{color:var(--good)}.dvbars .neg{color:var(--bad)}
 .dvbars .tr{position:relative;height:14px;background:var(--bg);border-radius:4px;margin-top:6px}.dvbars .tr i{position:absolute;top:0;bottom:0;border-radius:3px}.dvbars .tr u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--mute);margin-left:-1px}
 .dvdonut{display:flex;gap:22px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--soft);border-radius:14px;padding:16px;margin:8px 0 12px}
@@ -272,7 +272,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   </div>
   <div class="card">
     <h2>시간표 (30분)</h2>
-    <div class="hint" id="ttSelMsg" style="min-height:18px;margin:2px 0 6px"></div><div class="tt" id="tt"></div>
+    <div class="hint" id="ttSelMsg" style="min-height:18px;margin:2px 0 6px"></div><div id="ttBar" hidden><span id="ttBarN"></span><button data-a="copy">복사</button><button data-a="paste">붙여넣기</button><button data-a="del">지우기</button><button data-a="undo">되돌리기</button><button data-a="esc">풀기</button></div><div class="tt" id="tt"></div>
     <div class="sum" id="ttSum"></div>
     <p class="hint">활동을 적으면 전에 고른 분류가 자동으로 들어갑니다. 처음 적는 활동은 분류를 한 번 골라 주세요.</p>
   </div>
@@ -476,7 +476,8 @@ let ttSel=new Set(), ttLast=null, ttDrag=null, ttSkipClick=false;
 /* 되돌리기(Ctrl+Z): 한 번에 바꾸는 동작(붙여넣기·지우기·분류 고르기) 직전의 시간표를 쌓아 둔다 */
 let ttUndo=[]; const ttKeep=()=>{ ttUndo.push({day,t:JSON.parse(JSON.stringify(timeOf()))}); if(ttUndo.length>50) ttUndo.shift(); };
 function ttMark(){ $$("#tt tr").forEach(tr=>{ const t=tr.querySelector("td.t"); tr.classList.toggle("sel",!!t&&ttSel.has(t.dataset.t)); });
-  $("#ttSelMsg").textContent=ttSel.size?`${ttSel.size}칸 고름 · Ctrl+C 복사 · Ctrl+V 붙여넣기 · Delete 지우기 · Ctrl+Z 되돌리기 · Esc 풀기`:"엑셀처럼: 끌어서 여러 칸 고르기 · Ctrl+C/V · Delete · Ctrl+Z · Enter 는 아래 칸"; }
+  $("#ttBar").hidden=!ttSel.size; $("#ttBarN").textContent=ttSel.size+"칸";
+  $("#ttSelMsg").textContent=ttSel.size?`${ttSel.size}칸 고름 · Ctrl+C 복사 · Ctrl+V 붙여넣기 · Delete 지우기 · Ctrl+Z 되돌리기 · Esc 풀기`:(MOBILE?"왼쪽 시간을 누른 채 위아래로 끌면 여러 칸이 골라집니다":"엑셀처럼: 끌어서 여러 칸 고르기 · Ctrl+C/V · Delete · Ctrl+Z · Enter 는 아래 칸"); }
 document.addEventListener("mouseup",()=>{ if(ttDrag){ ttSkipClick=ttDrag.moved; ttDrag=null; setTimeout(()=>ttSkipClick=false,0); } });
 function renderTime(){
   const t=timeOf();
@@ -533,8 +534,8 @@ function ttClear(){ const all={...timeOf()}, early=SLOTS.slice(0,14); ttSel.forE
   ttKeep(); saveDay("time",all,0); ttSel=new Set(); ttLast=null; renderTime(); }
 const ttInField=ev=>/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||"");
 /* 고른 칸 복사(Ctrl+C)·잘라내기(Ctrl+X): 줄마다 "활동(탭)분류" */
-const ttCopy=ev=>{ if(!ttSel.size||ttInField(ev)) return false; const t=timeOf();
-  ev.clipboardData.setData("text/plain",SLOTS.filter(s=>ttSel.has(s)).map(s=>{ const v=t[s]||{}; return (v.a||"")+"\t"+(v.c||""); }).join("\n")); ev.preventDefault(); return true; };
+const ttText=()=>{ const t=timeOf(); return SLOTS.filter(s=>ttSel.has(s)).map(s=>{ const v=t[s]||{}; return (v.a||"")+"\t"+(v.c||""); }).join("\n"); };
+const ttCopy=ev=>{ if(!ttSel.size||ttInField(ev)) return false; ev.clipboardData.setData("text/plain",ttText()); ev.preventDefault(); return true; };
 document.addEventListener("copy",ev=>{ if(ttCopy(ev)) $("#ttSelMsg").textContent=`${ttSel.size}칸 복사했습니다 · 붙일 칸을 고르고 Ctrl+V`; });
 document.addEventListener("cut",ev=>{ if(ttCopy(ev)) ttClear(); });
 document.addEventListener("paste",ev=>{ if(!ttSel.size||/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||"")) return; ev.preventDefault(); ttFill((ev.clipboardData||window.clipboardData).getData("text")); });
@@ -544,8 +545,25 @@ document.addEventListener("keydown",ev=>{ if(!ttSel.size) return;
   ttClear(); });
 document.addEventListener("keydown",ev=>{ if(!(ev.ctrlKey||ev.metaKey)||ev.key.toLowerCase()!=="z"||ev.shiftKey) return;
   const el=ev.target||{}; if(el.tagName==="TEXTAREA"||(el.tagName==="INPUT"&&!(el.closest&&el.closest("#tt")))) return;   // 다른 글 칸은 브라우저 되돌리기 그대로
-  while(ttUndo.length&&ttUndo[ttUndo.length-1].day!==day) ttUndo.pop(); const u=ttUndo.pop(); if(!u) return;
-  ev.preventDefault(); saveDay("time",u.t,0); ttSel=new Set(); ttLast=null; renderTime(); });
+  if(ttBack()) ev.preventDefault(); });
+function ttBack(){ while(ttUndo.length&&ttUndo[ttUndo.length-1].day!==day) ttUndo.pop(); const u=ttUndo.pop(); if(!u) return false;
+  saveDay("time",u.t,0); ttSel=new Set(); ttLast=null; renderTime(); return true; }
+/* 폰에는 키보드가 없어서 고른 칸이 있으면 화면 아래에 단추 막대를 띄운다. 폰은 클립보드를 못 읽는 경우가 있어 복사한 내용을 따로 기억해 둔다 */
+let ttClip="";
+window.addEventListener("hashchange",()=>{ if(ttSel.size){ ttSel=new Set(); ttLast=null; ttMark(); } });   // 다른 화면으로 가면 고른 것을 푼다
+$("#ttBar").onclick=async ev=>{ const a=(ev.target.dataset||{}).a; if(!a) return;
+  if(a==="copy"){ ttClip=ttText(); try{ await navigator.clipboard.writeText(ttClip); }catch(e){} const n=ttSel.size; ttSel=new Set(); ttLast=null; ttMark(); $("#ttSelMsg").textContent=n+"칸 복사했습니다 · 붙일 칸을 고르고 붙여넣기"; }
+  else if(a==="paste"){ let t=""; try{ t=await navigator.clipboard.readText(); }catch(e){} t=t||ttClip; if(!t){ alert("붙여넣을 내용이 없습니다. 먼저 칸을 골라 복사해 주세요."); return; } ttFill(t); }
+  else if(a==="del") ttClear();
+  else if(a==="undo"){ if(!ttBack()) alert("되돌릴 것이 없습니다."); }
+  else{ ttSel=new Set(); ttLast=null; ttMark(); } };
+/* 터치: 왼쪽 시간 칸을 누른 채 끌면 그 사이가 골라진다(다른 곳을 끌면 평소처럼 화면이 움직인다) */
+const ttRowAt=(x,y)=>{ const el=document.elementFromPoint(x,y), tr=el&&el.closest&&el.closest("#tt tr"), td=tr&&tr.querySelector("td.t"); return td?SLOTS.indexOf(td.dataset.t):-1; };
+$("#tt").addEventListener("touchstart",ev=>{ const td=ev.target.closest&&ev.target.closest("td.t"); if(!td||ev.touches.length!==1) return; ttDrag={a:SLOTS.indexOf(td.dataset.t),moved:false,base:new Set(),touch:true}; },{passive:true});
+$("#tt").addEventListener("touchmove",ev=>{ if(!ttDrag||!ttDrag.touch) return; ev.preventDefault(); const p=ev.touches[0], i=ttRowAt(p.clientX,p.clientY); if(i<0||(i===ttDrag.a&&!ttDrag.moved)) return;
+  ttDrag.moved=true; ttSel=new Set(ttDrag.base); for(let k=Math.min(ttDrag.a,i);k<=Math.max(ttDrag.a,i);k++) ttSel.add(SLOTS[k]); ttLast=ttDrag.a; ttMark(); },{passive:false});
+const ttTouchEnd=()=>{ if(ttDrag&&ttDrag.touch){ if(ttDrag.moved){ ttSkipClick=true; setTimeout(()=>ttSkipClick=false,500); } ttDrag=null; } };
+$("#tt").addEventListener("touchend",ttTouchEnd); $("#tt").addEventListener("touchcancel",ttTouchEnd);
 function sumTime(){
   const t=timeOf(), sum={}; Object.values(t).forEach(v=>{ if(v.c) sum[v.c]=(sum[v.c]||0)+0.5; });
   const side=(sum["부업·블로그"]||0)+(sum["부업·소문내기"]||0);
