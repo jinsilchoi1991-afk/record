@@ -244,9 +244,9 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <main>
 <section id="plan">
   <div class="card carry" id="carryCard">
-    <h2>어제 적은 "내일 해볼 것"</h2>
+    <h2>어제 복기에 적은 "내일 해볼 것"</h2>
     <div id="carry"></div>
-    <div style="margin-top:8px"><button class="btn" id="carryMove">못 한 것 오늘 "내일 해볼 것"으로 넘기기</button></div>
+    <div style="margin-top:8px"><button class="btn" id="carryMove">못 한 것 내일 날짜의 "내일 해볼 것"으로 넘기기</button></div>
   </div>
   <div class="grid2">
     <div class="card">
@@ -295,7 +295,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
       <div><b>1. 오늘의 실행</b><div class="hint" id="execAuto" style="margin:4px 0"></div><textarea data-k="review.exec"></textarea></div>
       <div><b>2. 잘한 점</b><textarea data-k="review.good"></textarea></div>
       <div><b>3. 아쉬운 점</b><textarea data-k="review.bad"></textarea></div>
-      <div><b>4. 내일 해볼 것</b> <span class="hint">한 줄에 하나 → 내일 체크 목록</span><textarea data-k="review.next"></textarea></div>
+      <div><b>4. 내일 해볼 것</b> <span class="hint">한 줄에 하나 → 이 날짜 계획의 체크 목록</span><textarea data-k="review.next"></textarea></div>
     </div>
     <div style="margin-top:12px"><b>5. 동료들에게 공유할 꿀팁</b><textarea data-k="review.tip"></textarea></div>
     <div class="goalrow" style="margin-top:12px">
@@ -391,17 +391,22 @@ async function loadAll(){
 function render(){ renderCarry(); renderTodos(); renderRoutines(); renderPosts(); renderTime(); renderReview(); }
 const lines=s=>String(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
 
+/* 복기는 다음 날 적는다(12/12 에 12/11 복기). 그래서 그날 복기의 "내일 해볼 것"이 곧 그날 계획이다 */
 function renderCarry(){
-  const items=lines(Y["review.next"]), st=D["carry"]||{};
+  const items=lines(D["review.next"]), st=D["carry"]||{};
   $("#carry").innerHTML=items.length?items.map((t,i)=>`<label><input type="checkbox" data-i="${i}" ${st[t]?"checked":""}><span class="${st[t]?"done":""}">${esc(t)}</span></label>`).join("")
-    :'<span class="hint">어제 복기의 4번 칸이 비어 있습니다.</span>';
+    :'<span class="hint">이 날짜 복기의 4번 칸(내일 해볼 것)이 비어 있습니다.</span>';
   $("#carryMove").hidden=!items.length;
   $$("#carry input").forEach(c=>c.onchange=()=>{ const s={...(D["carry"]||{})}; s[items[c.dataset.i]]=c.checked; saveDay("carry",s,0); renderCarry(); });
 }
-$("#carryMove").onclick=()=>{
-  const st=D["carry"]||{}, left=lines(Y["review.next"]).filter(t=>!st[t]), cur=lines(D["review.next"]);
-  const add=left.filter(t=>!cur.includes(t)); if(!add.length){ alert("넘길 것이 없습니다."); return; }
-  saveDay("review.next",[...cur,...add].join("\n"),0); renderReview(); alert(add.length+"개를 오늘 복기 4번 칸에 넣었습니다.");
+$("#carryMove").onclick=async()=>{
+  const st=D["carry"]||{}, left=lines(D["review.next"]).filter(t=>!st[t]), nd=shift(day,1);
+  try{
+    const cur=lines((await loadDay(nd))["review.next"]), add=left.filter(t=>!cur.includes(t));
+    if(!add.length){ alert("넘길 것이 없습니다."); return; }
+    const {error}=await sb.from("day_fields").upsert({user_id:uid,day:nd,key:"review.next",value:[...cur,...add].join("\n"),updated_at:new Date().toISOString()},{onConflict:"user_id,day,key"});
+    if(error) throw error; alert(add.length+"개를 "+nd+" 복기 4번 칸에 넣었습니다.");
+  }catch(e){ fail(e); alert("넘기지 못했습니다."); }
 };
 
 const todoList=()=>{ const l=[...(D["todos"]||[])]; while(l.length<3) l.push({t:"",s:""}); return l; };
@@ -488,7 +493,7 @@ function sumTime(){
 }
 
 function renderReview(){
-  $$("[data-k]").forEach(e=>{ e.value=D[e.dataset.k]||""; e.oninput=()=>saveDay(e.dataset.k,e.value); });
+  $$("[data-k]").forEach(e=>{ e.value=D[e.dataset.k]||""; e.oninput=()=>{ saveDay(e.dataset.k,e.value); if(e.dataset.k==="review.next") renderCarry(); }; });
   $$("[data-s]").forEach(e=>{ if(e.tagName!=="TEXTAREA"||!e.dataset.s.startsWith("goal.")) return; e.value=S[e.dataset.s]||""; e.oninput=()=>saveSet(e.dataset.s,e.value); });
   $("#affirm").placeholder=Y["review.affirm"]||"";
 }
