@@ -147,7 +147,7 @@ svg text{font-size:11px;fill:#656f85}
 .dvbanner{background:var(--navy);color:#fff;border-radius:16px;padding:16px 18px;margin:6px 0 12px}.dvbanner .hd{display:flex;justify-content:space-between;font-size:13px;opacity:.85;margin-bottom:10px;gap:8px;flex-wrap:wrap}
 .dvbanner .cs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px}.dvbanner .cs span{font-size:12px;opacity:.8}.dvbanner .cs b{display:block;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}.dvbanner .cs small{font-size:11.5px;opacity:.8;line-height:1.4;display:block}
 .dvbars{background:#fff;border:1px solid var(--soft);border-radius:14px;padding:14px 16px;margin:8px 0 12px}
-.dvbars .r{margin:0 0 13px}.dvbars .r:last-child{margin:0}.dvbars .t{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;flex-wrap:wrap}.dvbars .t b{font-variant-numeric:tabular-nums;font-weight:600}.dvbars .t b small{font-weight:400;font-size:11.5px;opacity:.85}
+.dvbars .r{margin:0 0 13px}.dvbars .r:last-child{margin:0}.dvbars .t{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;flex-wrap:wrap}.dvbars .t b{font-variant-numeric:tabular-nums;font-weight:600}#tt td.t{cursor:pointer;user-select:none}#tt tr.sel td.t{background:#091227;color:#fff}.dvbars .t b small{font-weight:400;font-size:11.5px;opacity:.85}
 .dvbars .pos{color:var(--good)}.dvbars .neg{color:var(--bad)}
 .dvbars .tr{position:relative;height:14px;background:var(--bg);border-radius:4px;margin-top:6px}.dvbars .tr i{position:absolute;top:0;bottom:0;border-radius:3px}.dvbars .tr u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--mute);margin-left:-1px}
 .dvdonut{display:flex;gap:22px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--soft);border-radius:14px;padding:16px;margin:8px 0 12px}
@@ -272,7 +272,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   </div>
   <div class="card">
     <h2>시간표 (30분)</h2>
-    <div class="tt" id="tt"></div>
+    <div class="hint" id="ttSelMsg" style="min-height:18px;margin:2px 0 6px"></div><div class="tt" id="tt"></div>
     <div class="sum" id="ttSum"></div>
     <p class="hint">활동을 적으면 전에 고른 분류가 자동으로 들어갑니다. 처음 적는 활동은 분류를 한 번 골라 주세요.</p>
   </div>
@@ -471,9 +471,11 @@ const SLOTS=[...Array(48)].map((_,i)=>`${pad(Math.floor(i/2))}:${i%2?"30":"00"}`
 /* 기록이 없는 날은 0시~7시를 수면으로 미리 채워 보여 준다(고치면 그때부터 그날 기록으로 저장) */
 const SLEEP=Object.fromEntries(SLOTS.slice(0,14).map(s=>[s,{a:"수면",c:"수면"}]));
 const timeOf=()=>{ const t=D["time"]; return !t?SLEEP:SLOTS.slice(0,14).some(k=>t[k])?t:{...SLEEP,...t}; };
+/* 여러 칸 고르기: 왼쪽 시간을 누르면 그 칸이 골라지고(Shift+클릭 = 구간), 고른 뒤 붙여넣으면 고른 칸 전부에 들어간다 */
+let ttSel=new Set(), ttLast=null;
 function renderTime(){
   const t=timeOf();
-  const half=h=>"<table>"+h.map(s=>{const v=t[s]||{}; return `<tr style="background:${CATCOLOR[v.c]||"#fff"}"><td class="t">${s}</td>
+  const half=h=>"<table>"+h.map(s=>{const v=t[s]||{}; return `<tr class="${ttSel.has(s)?"sel":""}" style="background:${CATCOLOR[v.c]||"#fff"}"><td class="t" data-t="${s}" title="눌러서 고르기 · Shift+클릭은 구간">${s}</td>
     <td><input type="text" data-s="${s}" value="${esc(v.a||"")}"></td>
     <td class="c"><select data-s="${s}"><option></option>${CATS.map(([c])=>`<option ${c===v.c?"selected":""}>${c}</option>`).join("")}</select></td></tr>`;}).join("")+"</table>";
   $("#tt").innerHTML=half(SLOTS.slice(0,24))+half(SLOTS.slice(24));
@@ -485,16 +487,28 @@ function renderTime(){
   $$("#tt input").forEach(e=>{
     e.oncopy=ev=>{ const v=timeOf()[e.dataset.s]||{}, whole=e.selectionStart===0&&e.selectionEnd===e.value.length;
       if(!whole||!e.value||!v.c) return; ev.clipboardData.setData("text/plain",e.value+"\t"+v.c); ev.preventDefault(); };
-    e.onpaste=ev=>{ const raw=(ev.clipboardData||window.clipboardData).getData("text")||""; if(!/[\t\n]/.test(raw)) return;
+    e.onpaste=ev=>{ const raw=(ev.clipboardData||window.clipboardData).getData("text")||""; if(ttSel.size){ ev.preventDefault(); ttFill(raw); return; } if(!/[\t\n]/.test(raw)) return;
       const rows=raw.split(/\r?\n/).filter(l=>l.trim()); if(!rows.length) return; ev.preventDefault();
       const all={...timeOf()}, map={...(S["activities"]||{})}, names=CATS.map(([c])=>c); let i=SLOTS.indexOf(e.dataset.s), learned=false;
       for(const ln of rows){ if(i>=SLOTS.length) break; const [a0,c0]=ln.split("\t"), a=(a0||"").trim(), c=names.includes((c0||"").trim())?c0.trim():(map[a]||"");
         if(a||c){ all[SLOTS[i]]={a,c}; if(a&&c&&map[a]!==c){ map[a]=c; learned=true; } } i++; }
       saveDay("time",all,0); if(learned) saveSet("activities",map,0); renderTime(); }; });
+  $$("#tt td.t").forEach(td=>td.onclick=ev=>{ const s=td.dataset.t, i=SLOTS.indexOf(s);
+    if(ev.shiftKey&&ttLast!=null){ const [x,y]=[Math.min(ttLast,i),Math.max(ttLast,i)]; for(let k=x;k<=y;k++) ttSel.add(SLOTS[k]); }
+    else{ if(ttSel.has(s)) ttSel.delete(s); else ttSel.add(s); ttLast=i; }
+    $$("#tt tr").forEach(tr=>{ const t=tr.querySelector("td.t"); tr.classList.toggle("sel",!!t&&ttSel.has(t.dataset.t)); });
+    $("#ttSelMsg").textContent=ttSel.size?`${ttSel.size}칸 고름 · 붙여넣기(Ctrl+V)하면 전부에 들어갑니다 · Esc 로 풀기`:""; });
+  $("#ttSelMsg").textContent=ttSel.size?`${ttSel.size}칸 고름 · 붙여넣기(Ctrl+V)하면 전부에 들어갑니다 · Esc 로 풀기`:"";
   $$("#tt select").forEach(e=>e.onchange=()=>{ const s=e.dataset.s; put(s,{c:e.value},0); e.closest("tr").style.background=CATCOLOR[e.value]||"#fff";
     const a=(timeOf()[s]||{}).a; if(a&&a.trim()&&e.value) saveSet("activities",{...(S["activities"]||{}),[a.trim()]:e.value},0); });
   sumTime();
 }
+function ttFill(raw){ const ln=String(raw||"").split(/\r?\n/).find(l=>l.trim()); if(!ln||!ttSel.size) return;
+  const [a0,c0]=ln.split("\t"), a=(a0||"").trim(), map={...(S["activities"]||{})}, names=CATS.map(([c])=>c), c=names.includes((c0||"").trim())?c0.trim():(map[a]||"");
+  const all={...timeOf()}; ttSel.forEach(s=>{ all[s]={a,c}; }); saveDay("time",all,0);
+  if(a&&c&&map[a]!==c){ map[a]=c; saveSet("activities",map,0); } ttSel=new Set(); ttLast=null; renderTime(); }
+document.addEventListener("paste",ev=>{ if(!ttSel.size||/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||"")) return; ev.preventDefault(); ttFill((ev.clipboardData||window.clipboardData).getData("text")); });
+document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&ttSel.size){ ttSel=new Set(); ttLast=null; renderTime(); } });
 function sumTime(){
   const t=timeOf(), sum={}; Object.values(t).forEach(v=>{ if(v.c) sum[v.c]=(sum[v.c]||0)+0.5; });
   const side=(sum["부업·블로그"]||0)+(sum["부업·소문내기"]||0);
