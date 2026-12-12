@@ -481,6 +481,16 @@ function renderTime(){
   $$("#tt input").forEach(e=>{ e.oninput=()=>put(e.dataset.s,{a:e.value});
     e.onchange=()=>{ const a=e.value.trim(), map=S["activities"]||{}, s=e.dataset.s, cur=timeOf()[s]||{};
       if(a&&map[a]&&!cur.c){ put(s,{c:map[a]},0); const sel=e.closest("tr").querySelector("select"); sel.value=map[a]; e.closest("tr").style.background=CATCOLOR[map[a]]; } }; });
+  /* 활동 칸 복사·붙여넣기는 분류까지 같이 간다: 복사하면 "활동(탭)분류", 여러 줄을 붙이면 아래 칸으로 차례로 들어간다 */
+  $$("#tt input").forEach(e=>{
+    e.oncopy=ev=>{ const v=timeOf()[e.dataset.s]||{}, whole=e.selectionStart===0&&e.selectionEnd===e.value.length;
+      if(!whole||!e.value||!v.c) return; ev.clipboardData.setData("text/plain",e.value+"\t"+v.c); ev.preventDefault(); };
+    e.onpaste=ev=>{ const raw=(ev.clipboardData||window.clipboardData).getData("text")||""; if(!/[\t\n]/.test(raw)) return;
+      const rows=raw.split(/\r?\n/).filter(l=>l.trim()); if(!rows.length) return; ev.preventDefault();
+      const all={...timeOf()}, map={...(S["activities"]||{})}, names=CATS.map(([c])=>c); let i=SLOTS.indexOf(e.dataset.s), learned=false;
+      for(const ln of rows){ if(i>=SLOTS.length) break; const [a0,c0]=ln.split("\t"), a=(a0||"").trim(), c=names.includes((c0||"").trim())?c0.trim():(map[a]||"");
+        if(a||c){ all[SLOTS[i]]={a,c}; if(a&&c&&map[a]!==c){ map[a]=c; learned=true; } } i++; }
+      saveDay("time",all,0); if(learned) saveSet("activities",map,0); renderTime(); }; });
   $$("#tt select").forEach(e=>e.onchange=()=>{ const s=e.dataset.s; put(s,{c:e.value},0); e.closest("tr").style.background=CATCOLOR[e.value]||"#fff";
     const a=(timeOf()[s]||{}).a; if(a&&a.trim()&&e.value) saveSet("activities",{...(S["activities"]||{}),[a.trim()]:e.value},0); });
   sumTime();
