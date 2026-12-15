@@ -127,7 +127,7 @@ svg text{font-size:11px;fill:#656f85}
 .dvt th:first-child{background:var(--bg)}.dvt tbody tr:last-child td{border-bottom:0}
 .dvt tfoot td{font-weight:700;border-top:1px solid var(--soft);border-bottom:0;background:var(--bg)}.dvt tfoot td:first-child{background:var(--bg)}
 .dvt tr.row-sub td{font-weight:500;color:var(--ink2)}
-.dvt td.good{color:var(--good);font-weight:600}.dvt td.warning{color:var(--warn);font-weight:600}.dvt td.critical{color:var(--bad);font-weight:600}
+.dvt td.good{color:var(--good);font-weight:600}.dvt td.warning{color:var(--warn);font-weight:600}.dvt td.critical{color:var(--bad);font-weight:600}.dvt td.mut{color:var(--sub);font-size:12px}
 .dvt tr.row-new td{background:#fffaea}.dvt tr.row-new td:first-child{background:#fffaea}
 .dvt .new-tag,.dvt .b-tag{display:inline-block;font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;margin-left:6px;background:#fff0c2;color:#8a6100;white-space:nowrap}.dvt .b-tag{background:#e3ecfd;color:#2456b8}
 .dvt.wrap td{white-space:normal;text-align:left}.dvt.wrap th{text-align:left}
@@ -233,7 +233,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <span id="save"></span>
   </div>
   <div class="sub" id="subBar">
-    <div class="seg" id="segData" hidden><button data-snap="today">오늘 요약</button><button data-snap="net">순수익</button><button data-snap="invalid">무효관리</button><button data-snap="push">푸시 수익</button><button data-snap="campaign">캠페인</button></div>
+    <div class="seg" id="segData" hidden><button data-snap="today">오늘 요약</button><button data-snap="net">순수익</button><button data-snap="invalid">무효관리</button><button data-snap="push">푸시 수익</button><button data-snap="campaign">캠페인</button><button data-snap="organic">오가닉</button></div>
     <div class="seg" id="segReview"><button id="vPlan" class="on">계획</button><button id="vReview">복기</button><button id="vMonth">이번 달</button><button id="vGoal">목표</button></div>
     <div class="seg" id="segIncome" hidden><button data-in="sum" class="on">수입요약</button><button data-in="pay">입금확인</button><button data-in="work">업무내역</button><button data-in="five">5년비교</button><button data-in="fin">재무제표</button></div>
     <div class="date" id="dateBar">
@@ -1014,6 +1014,8 @@ async function showSnap(k){
     $("#snapAt").textContent=(v.at||"")+" 기준 · 매일 아침 자동 갱신";
     if(head&&head.v===2&&k==="today") draw(head.c,$("#snapHead"));
     body.innerHTML=""; if(k==="sites") drawSites(v,body); else draw(v.c,body);
+    if(k==="today"){ const o=await getSnap("organic"); if(o&&o.v===2&&o.summary){ const box=mk("div"); draw(o.summary,box); const first=body.querySelector(".dvcards"); if(first) first.after(box); else body.prepend(box); } }
+    if(k==="organic") $("#snapAt").textContent=(v.at||"")+" 기준 · 숫자를 읽는 대로 갱신";
   }catch(e){ console.error(e); $("#snapBody").innerHTML='<p class="hint">불러오지 못했습니다.</p>'; }
 }
 $$("#segData button").forEach(b=>b.onclick=()=>showSnap(b.dataset.snap));
@@ -1085,7 +1087,7 @@ $("#dPick").onchange=e=>e.target.value&&go(e.target.value);
 
 /* ── 로그인 ── */
 async function start(session){ uid=session.user.id; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); const h=location.hash.slice(1);
-  if(["today","net","invalid","push","campaign"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income");
+  if(["today","net","invalid","push","campaign","organic"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income");
   else group("review",["review","month","goal"].includes(h)?h:"plan");
   await loadAll(); loadFacts(); renderShots(); }
 $("#lbtn").onclick=async()=>{ $("#lerr").textContent=""; const {data,error}=await sb.auth.signInWithPassword({email:$("#lemail").value.trim(),password:$("#lpw").value});
