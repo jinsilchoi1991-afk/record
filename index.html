@@ -87,6 +87,7 @@ td a:hover{text-decoration:underline}
 .cal .d.hit{background:#E3F1DC}.cal .d.part{background:#FFF7DD}.cal .d.today{outline:2px solid var(--navy)}.cal .d.blank{border:0;background:none;cursor:default}
 .cal .d b{display:block;font-size:13px;color:var(--sub);font-weight:600}.cal .d span{display:block;white-space:nowrap;font-variant-numeric:tabular-nums}
 .ci{width:13px;height:13px;vertical-align:-2px;margin-right:3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cal .d{position:relative}.cal .hab{position:absolute;right:6px;bottom:5px;line-height:1;color:var(--navy)}.cal .hab .ci{width:17px;height:17px;margin:0 0 0 4px}
 .cal .n1{font-weight:700}.cal .n2{display:none!important;font-weight:700}
 .mnav{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}.mnav h2{margin:0;min-width:110px;text-align:center}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:8px}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
@@ -209,6 +210,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   .grid2,.tt,.goalrow,.in3,.in2,.works{grid-template-columns:minmax(0,1fr)}
   .date{margin-left:0;width:100%}.date input{flex:1}
   .cal{gap:3px}.cal .d{min-height:56px;padding:4px 3px;border-radius:8px;font-size:11px;text-align:center}.cal .d b{font-size:12px}
+  .cal .n2 .ci{display:none}.cal .hab{position:static;display:block;margin-top:2px}.cal .hab .ci{width:13px;height:13px;margin:0 1px}
   .cal .ci{width:10px;height:10px;margin-right:1px;vertical-align:-1px}
   .cal .n1{display:none!important}.cal .n2{display:block!important;font-size:11px;letter-spacing:-.03em}
   .mnav .hint{width:100%}
@@ -322,7 +324,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   <div class="card">
     <div class="mnav"><button class="btn" id="mPrev">◀</button><h2 id="mTitle"></h2><button class="btn" id="mNext">▶</button><span class="hint" id="mSum"></span></div>
     <div class="cal" id="cal"></div>
-    <div class="legend"><span><i style="background:#E3F1DC"></i>글 목표 달성</span><span><i style="background:#FFF7DD"></i>일부</span><span><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 7v10"/></svg>그날 순수익(원, 광고비 차감) · <svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>쓴 글 수 · <svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>부업 시간</span><span>날짜를 누르면 그날 기록으로 갑니다</span></div>
+    <div class="legend"><span><i style="background:#E3F1DC"></i>글 목표 달성</span><span><i style="background:#FFF7DD"></i>일부</span><span><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 7v10"/></svg>그날 순수익(원, 광고비 차감) · <svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>쓴 글 수 · <svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>부업 시간 · <svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13"/></svg>독서 · <svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M12 9v5M12 9c-3 .5-4.5 3-6 6M12 9c3 .5 4.5 3 6 6M12 15c-3 1-5.5 2.5-8 5h16c-2.5-2.5-5-4-8-5"/></svg>요가</span><span>날짜를 누르면 그날 기록으로 갑니다</span></div>
   </div>
   <div class="grid2">
     <div class="card"><h2>날짜별 쓴 글</h2><div id="chPosts"></div>
@@ -1043,18 +1045,20 @@ async function loadMonth(){
   if(!mon) mon=day.slice(0,7);
   const [y,m]=mon.split("-").map(Number), last=new Date(y,m,0).getDate();
   $("#mTitle").textContent=`${y}년 ${m}월`;
-  const {data,error}=await sb.from("day_fields").select("day,key,value").gte("day",`${mon}-01`).lte("day",`${mon}-${pad(last)}`).in("key",["posts","time"]);
+  const {data,error}=await sb.from("day_fields").select("day,key,value").gte("day",`${mon}-01`).lte("day",`${mon}-${pad(last)}`).in("key",["posts","time","routine"]);
   if(error){ fail(error); return; }
   const ch=channels(), grp=Object.fromEntries(ch.map(c=>[c.n,c.g])), goal=ch.reduce((a,c)=>a+(+c.goal||0),0);
-  const days=[...Array(last)].map((_,i)=>({d:i+1,iso:`${mon}-${pad(i+1)}`,g:{"네이버":0,"카페":0,"기타":0},posts:0,side:0}));
+  const days=[...Array(last)].map((_,i)=>({d:i+1,iso:`${mon}-${pad(i+1)}`,g:{"네이버":0,"카페":0,"기타":0},posts:0,side:0,book:false,yoga:false}));
+  const hab=(x,n)=>{ if(/독서|책 ?읽/.test(n)) x.book=true; if(/요가/.test(n)) x.yoga=true; };   // 루틴 체크 또는 시간표 활동 이름
   (data||[]).forEach(r=>{ const x=days[+r.day.slice(8)-1];
     if(r.key==="posts") Object.entries(r.value||{}).forEach(([n,v])=>{ v=+v||0; x.posts+=v; x.g[grp[n]||"기타"]+=v; });
-    else Object.values(r.value||{}).forEach(v=>{ if(String(v.c||"").startsWith("부업")) x.side+=0.5; }); });
+    else if(r.key==="routine") Object.entries(r.value||{}).forEach(([n,v])=>{ if(v) hab(x,n); });
+    else Object.values(r.value||{}).forEach(v=>{ hab(x,String(v.a||"")); if(String(v.c||"").startsWith("부업")) x.side+=0.5; }); });
   let net={}; try{ net=(await getSnap("net_daily"))||{}; }catch(e){}
   days.forEach(x=>x.net=net[x.iso]);
   const tp=days.reduce((a,x)=>a+x.posts,0), ts=days.reduce((a,x)=>a+x.side,0), tn=days.reduce((a,x)=>a+(x.net||0),0);
   const ci=d=>`<svg class="ci" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const CI={pen:ci('<path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/>'),
+  const CI={book:ci('<path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 6v13M12 6v13M21 6v13"/>'),yoga:ci('<circle cx="12" cy="4.5" r="2"/><path d="M12 9v5M12 9c-3 .5-4.5 3-6 6M12 9c3 .5 4.5 3 6 6M12 15c-3 1-5.5 2.5-8 5h16c-2.5-2.5-5-4-8-5"/>'),pen:ci('<path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/>'),
     clock:ci('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'),
     coin:ci('<circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 7v10"/>')};
   const sw=n=>(n<0?"−":"+")+Math.abs(Math.round(n)).toLocaleString("ko-KR");
@@ -1062,7 +1066,7 @@ async function loadMonth(){
   $("#mSum").textContent=`글 ${tp}개 · 부업 ${ts}시간 · 순수익 ${sw(tn)}원 · 하루 글 목표 ${goal}개`;
   const first=new Date(y,m-1,1).getDay(), today=iso(new Date());
   $("#cal").innerHTML=["일","월","화","수","목","금","토"].map(w=>`<div class="hd">${w}</div>`).join("")+"<div class='d blank'></div>".repeat(first)
-    +days.map(x=>`<div class="d ${x.posts>=goal&&goal?"hit":x.posts?"part":""} ${x.iso===today?"today":""}" data-d="${x.iso}"><b>${x.d}</b>${x.net!=null?`<span class="n1" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sw(x.net)}</span><span class="n2" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sh(x.net)}</span>`:""}${x.posts?`<span>${CI.pen}${x.posts}</span>`:""}${x.side?`<span>${CI.clock}${x.side}h</span>`:""}</div>`).join("");
+    +days.map(x=>`<div class="d ${x.posts>=goal&&goal?"hit":x.posts?"part":""} ${x.iso===today?"today":""}" data-d="${x.iso}"><b>${x.d}</b>${x.net!=null?`<span class="n1" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sw(x.net)}</span><span class="n2" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sh(x.net)}</span>`:""}${x.posts?`<span>${CI.pen}${x.posts}</span>`:""}${x.side?`<span>${CI.clock}${x.side}h</span>`:""}${x.book||x.yoga?`<em class="hab">${x.book?CI.book:""}${x.yoga?CI.yoga:""}</em>`:""}</div>`).join("");
   $$("#cal .d[data-d]").forEach(e=>e.onclick=()=>{ day=e.dataset.d; view("plan"); loadAll(); });
   // 그래프(SVG 막대)
   const W=520,H=190,L=26,R=30,B=20,T=8,bw=(W-L-R)/last;
