@@ -233,7 +233,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <header>
   <div class="top">
     <nav class="groups">
-      <a id="gData">데이터</a><a id="gReview">복기</a><a id="gSites">승인</a><a id="gIncome">수입결산</a>
+      <a id="gData">데이터</a><a id="gReview">복기</a><a id="gSites">승인</a><a id="gIncome">수입결산</a><a id="gIdea">아이디어</a>
     </nav>
     <span id="save"></span>
   </div>
@@ -332,6 +332,10 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div class="card"><h2>날짜별 부업 시간</h2><div id="chSide"></div>
       <div class="legend"><span><i style="background:#6C9BE0"></i>그날 시간</span><span><i style="background:#2c2460"></i>이번 달 누적(오른쪽 눈금)</span></div></div>
   </div>
+</section>
+<section id="idea" hidden>
+  <p class="hint">가게를 만든다 → 사람을 모은다 → 단골을 만든다. '지금 상황'과 '나의 생각'은 눌러서 고치면 저장됩니다.</p>
+  <div id="ideaBody"></div>
 </section>
 <section id="income" hidden>
   <div id="inBody"><p class="hint">시트에서 수입을 불러오고 있습니다…</p></div>
@@ -1028,17 +1032,38 @@ async function showSnap(k){
 $$("#segData button").forEach(b=>b.onclick=()=>showSnap(b.dataset.snap));
 
 /* ── 큰 분류 ── */
-const SECS=["plan","review","month","income","snap"];
+const SECS=["plan","review","month","income","snap","idea"];
 function hideAll(){ SECS.forEach(x=>$("#"+x).hidden=true); }
 function group(g,sub){
-  ["Data","Review","Sites","Income"].forEach(n=>$("#g"+n).classList.toggle("on",n.toLowerCase()===g));
-  $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#dateBar").hidden=g!=="review"; $("#subBar").hidden=g==="sites";
+  ["Data","Review","Sites","Income","Idea"].forEach(n=>$("#g"+n).classList.toggle("on",n.toLowerCase()===g));
+  $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#dateBar").hidden=g!=="review"; $("#subBar").hidden=g==="sites"||g==="idea";
   if(g==="data") showSnap(sub||"today");
   else if(g==="sites") showSnap("sites");
   else if(g==="income"){ hideAll(); $("#income").hidden=false; location.hash="income"; if(!IN) loadIncome(); else renderIncome(); }
+  else if(g==="idea"){ hideAll(); $("#idea").hidden=false; location.hash="idea"; loadIdeas(); }
   else view(sub||"plan");
 }
-$("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income");
+$("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income"); $("#gIdea").onclick=()=>group("idea");
+
+/* ── 아이디어: 새 시도 하나에 박스 하나. 내용은 공개 페이지에 두지 않고 day_fields(2000-01-01, ideas)에 둔다 ── */
+const IDEA_DAY="2000-01-01";
+let IDEAS=[];
+async function loadIdeas(){
+  const {data,error}=await sb.from("day_fields").select("value").eq("day",IDEA_DAY).eq("key","ideas");
+  if(error){ $("#ideaBody").innerHTML='<p class="hint">불러오지 못했습니다.</p>'; return; }
+  IDEAS=(data&&data[0]&&data[0].value)||[]; renderIdeas();
+}
+function renderIdeas(){
+  const text=v=>esc(v).replace(/\n/g,"<br>");
+  const area=(x,i,k,t)=>`<h3>${t}</h3><textarea data-i="${i}" data-k="${k}" rows="3" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--soft);border-radius:8px">${esc(x[k])}</textarea>`;
+  $("#ideaBody").innerHTML=IDEAS.length?IDEAS.map((x,i)=>`<div class="card"><h2>${esc(x.title)}</h2>${area(x,i,"now","지금 상황")}${area(x,i,"me","나의 생각")}
+    <h3>AI 에이전트의 판단</h3><p><b>종합:</b> ${text(x.verdict)}</p>${(x.ai||[]).map(a=>`<p><b>${esc(a.who)}:</b> ${text(a.text)}</p>`).join("")}
+    <h3>가게, 손님, 단골</h3><p>${text(x.funnel)}</p>
+    <h3>수익화 가능성</h3><p>${text(x.money)}</p>
+    <h3>다음에 확인할 것</h3><p>${text(x.next)}</p></div>`).join(""):'<p class="hint">아직 적은 아이디어가 없습니다.</p>';
+  $$("#ideaBody textarea").forEach(e=>e.onchange=()=>{ IDEAS[e.dataset.i][e.dataset.k]=e.value; const v=IDEAS;
+    queue("ideas",()=>sb.from("day_fields").upsert({user_id:uid,day:IDEA_DAY,key:"ideas",value:v,updated_at:new Date().toISOString()},{onConflict:"user_id,day,key"}),0); });
+}
 
 /* ── 이번 달: 달력 + 그래프 ── */
 let mon=null;   // "YYYY-MM"
@@ -1100,7 +1125,7 @@ $("#dPick").onchange=e=>e.target.value&&go(e.target.value);
 
 /* ── 로그인 ── */
 async function start(session){ uid=session.user.id; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); const h=location.hash.slice(1);
-  if(["today","net","invalid","push","campaign","organic"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income");
+  if(["today","net","invalid","push","campaign","organic"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income"); else if(h==="idea") group("idea");
   else group("review",["review","month","goal"].includes(h)?h:"plan");
   await loadAll(); loadFacts(); renderShots(); }
 $("#lbtn").onclick=async()=>{ $("#lerr").textContent=""; const {data,error}=await sb.auth.signInWithPassword({email:$("#lemail").value.trim(),password:$("#lpw").value});
