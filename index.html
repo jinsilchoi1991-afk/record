@@ -222,7 +222,14 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 .isq{aspect-ratio:1/1;display:flex;flex-direction:column;gap:6px;margin:0;overflow:hidden}
 .isq h2{margin:0;font-size:16px}.isq p{margin:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .isq .iv{font-weight:700}.isq button{margin-top:auto}
-@media(max-width:760px){.igrid{grid-template-columns:1fr 1fr;gap:8px}.isq h2{font-size:14px}.isq p{font-size:12px}.isq .im{-webkit-line-clamp:1}}
+@media(max-width:760px){.igrid{grid-template-columns:1fr 1fr;gap:8px}.isq{padding:10px}.isq h2{font-size:14px}.isq p{font-size:12px}.isq .im{-webkit-line-clamp:1}}
+.ih{margin:16px 0 8px}.igrid{min-height:70px}.itop{display:flex;justify-content:space-between;align-items:center}
+.itag{color:#fff;border-radius:8px;padding:1px 8px;font-size:12px;white-space:nowrap}.grip{cursor:grab;touch-action:none;user-select:none;font-size:22px;padding:0 6px;color:#888}
+.isq .idue{color:#C0392B;font-weight:700;font-size:13px}.isq.drag{opacity:.6;pointer-events:none}.isq{user-select:none}.isq>*{flex-shrink:0}
+@media(max-width:760px){.isq .im{display:none}}
+.ig{border-radius:6px;padding:2px 8px;font-size:14px}.ig.due{background:#FDE2E1}.ig.later{background:#E3EEFB}.ig.drop{background:#ECECEF}
+.ichips{display:flex;flex-wrap:wrap;gap:4px}.ichip{border-radius:5px;padding:1px 7px;font-size:12px;white-space:nowrap}.ichip.d{background:#FDE2E1;color:#A32D22;font-weight:700}
+.ichip.y{background:#FFF2CC}.ichip.g{background:#DDF0D5}.ichip.n{background:#ECECEF}.itable{width:100%}.itable tr[data-open]{cursor:pointer}
 </style>
 </head>
 <body>
@@ -1058,28 +1065,76 @@ async function loadIdeas(){
   if(error){ $("#ideaBody").innerHTML='<p class="hint">불러오지 못했습니다.</p>'; return; }
   IDEAS=(data&&data[0]&&data[0].value)||[]; renderIdeas();
 }
+let ideaView="board";   // board(네모 박스) 또는 table(표)
 let ideaOpen=null;   // 자세히 보는 아이디어 번호(없으면 네모 목록)
+const IGROUPS=[["due","기한 있음"],["later","나중에, 시간 날 때"],["drop","버림"]];
+const ICATS={"본업":"#378ADD","애드센스":"#5E9E42","방문요양":"#E0802E","":"#B5B5BD"};
+const icat=x=>x.cat in ICATS?x.cat:"";
+const itag=x=>`<span class="itag" style="background:${ICATS[icat(x)]}">${icat(x)||"분야 미정"}</span>`;
+function saveIdeas(){ const v=IDEAS;
+  queue("ideas",()=>sb.from("day_fields").upsert({user_id:uid,day:IDEA_DAY,key:"ideas",value:v,updated_at:new Date().toISOString()},{onConflict:"user_id,day,key"}),0); }
+/* 손잡이를 잡고 끌면 순서와 묶음이 바뀐다(마우스, 손가락 모두) */
+function dragIdea(ev){
+  ev.preventDefault();
+  const card=ev.target.closest(".isq"); card.classList.add("drag");
+  const move=e=>{
+    const el=document.elementFromPoint(e.clientX,e.clientY); if(!el) return;
+    const over=el.closest(".isq"), grid=el.closest(".igrid");
+    if(over&&over!==card){ const after=[...over.parentNode.children].indexOf(over)>[...over.parentNode.children].indexOf(card)||over.parentNode!==card.parentNode&&e.clientX>over.getBoundingClientRect().left+over.offsetWidth/2;
+      over.parentNode.insertBefore(card,after?over.nextSibling:over); }
+    else if(!over&&grid&&grid!==card.parentNode) grid.appendChild(card);
+    if(e.clientY<60) window.scrollBy(0,-12); else if(e.clientY>innerHeight-60) window.scrollBy(0,12);
+  };
+  const up=()=>{
+    removeEventListener("pointermove",move); removeEventListener("pointerup",up); removeEventListener("pointercancel",up);
+    const next=[]; $$("#ideaBody .igrid").forEach(g=>g.querySelectorAll(".isq").forEach(c=>{ const x=IDEAS[c.dataset.i]; x.group=g.dataset.g; next.push(x); }));
+    if(next.length===IDEAS.length){ IDEAS=next; saveIdeas(); }
+    renderIdeas();
+  };
+  addEventListener("pointermove",move); addEventListener("pointerup",up); addEventListener("pointercancel",up);
+}
 function renderIdeas(){
   const text=v=>esc(v).replace(/\n/g,"<br>");
   const box=$("#ideaBody");
   if(!IDEAS.length){ box.innerHTML='<p class="hint">아직 적은 아이디어가 없습니다.</p>'; return; }
   if(ideaOpen==null||!IDEAS[ideaOpen]){
-    box.innerHTML='<div class="igrid">'+IDEAS.map((x,i)=>`<div class="card isq"><h2>${esc(x.title)}</h2>
-      <p class="iv">${esc(String(x.verdict||"").split(".")[0])}</p><p class="im"><b>나</b> ${esc(x.me)}</p><p class="hint">수익화 ${esc(x.money)}</p>
-      <button class="btn pri" data-open="${i}">자세히보기</button></div>`).join("")+'</div>';
+    const grp=x=>IGROUPS.some(g=>g[0]===x.group)?x.group:"later";
+    const word=v=>esc(String(v||"").split(".")[0]);
+    const chip=(t,c)=>t?`<span class="ichip ${c}">${t}</span>`:"";
+    const vc=x=>String(x.verdict||"").startsWith("조건부")?"y":String(x.verdict||"").startsWith("해 볼")?"g":"n";
+    const vw=x=>vc(x)==="y"?"조건부":vc(x)==="g"?"해 볼 만함":"버림 동의";
+    const head=([g,name],n)=>`<h3 class="ih"><span class="ig ${g}">${name}</span> <span class="hint">${n}</span></h3>`;
+    const tabs=`<div class="seg" style="margin-bottom:8px"><button data-v="board"${ideaView==="board"?' class="on"':""}>보드</button><button data-v="table"${ideaView==="table"?' class="on"':""}>표</button></div>`;
+    const legend=Object.keys(ICATS).filter(k=>k).map(k=>itag({cat:k})).join(" ");
+    let body;
+    if(ideaView==="table"){
+      body=`<p class="hint">줄을 누르면 자세히 보입니다. 순서는 '보드'에서 바꿉니다. ${legend}</p><div class="scroll"><table class="itable"><tr><th>우선</th><th class="l">아이디어</th><th>분야</th><th>구분</th><th>기한</th><th>판단</th><th>수익화</th></tr>`+
+        IDEAS.map((x,i)=>`<tr data-open="${i}"><td>${i+1}</td><td class="l">${esc(x.title.replace(/^\d+\. /,""))}</td><td>${itag(x)}</td><td>${(IGROUPS.find(g=>g[0]===grp(x))||[])[1]}</td><td>${esc(x.due||"")}</td><td>${chip(vw(x),vc(x))}</td><td>${esc(x.money)}</td></tr>`).join("")+'</table></div>';
+    }else{
+      body=`<p class="hint">⠿ 를 잡고 끌면 순서와 묶음이 바뀝니다. 앞에 있을수록 우선입니다. ${legend}</p>`+
+        IGROUPS.map(gr=>{ const list=IDEAS.map((x,i)=>[x,i]).filter(([x])=>grp(x)===gr[0]);
+          return head(gr,list.length)+`<div class="igrid" data-g="${gr[0]}">`+list.map(([x,i])=>`<div class="card isq" data-i="${i}" style="border-top:6px solid ${ICATS[icat(x)]}">
+            <div class="itop">${itag(x)}<span class="grip" title="끌어서 옮기기">⠿</span></div><h2>${esc(x.title.replace(/^\d+\. /,""))}</h2>
+            <div class="ichips">${x.due?chip("기한 "+esc(x.due),"d"):""}${chip(vw(x),vc(x))}</div><p class="hint">수익화 ${word(x.money)}</p>
+            <button class="btn pri" data-open="${i}">자세히보기</button></div>`).join("")+'</div>'; }).join("");
+    }
+    box.innerHTML=tabs+body;
+    $$("#ideaBody [data-v]").forEach(e=>e.onclick=()=>{ ideaView=e.dataset.v; renderIdeas(); });
     $$("#ideaBody [data-open]").forEach(e=>e.onclick=()=>{ ideaOpen=+e.dataset.open; renderIdeas(); window.scrollTo(0,0); });
+    $$("#ideaBody .grip").forEach(e=>e.onpointerdown=dragIdea);
     return;
   }
   const i=ideaOpen, x=IDEAS[i];
   const area=(k,t)=>`<h3>${t}</h3><textarea data-k="${k}" rows="4" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--soft);border-radius:8px">${esc(x[k])}</textarea>`;
-  box.innerHTML=`<button class="btn" id="ideaBack">◀ 목록으로</button><div class="card" style="margin-top:10px"><h2>${esc(x.title)}</h2>${area("now","지금 상황")}${area("me","나의 생각")}
+  box.innerHTML=`<button class="btn" id="ideaBack">◀ 목록으로</button><div class="card" style="margin-top:10px"><h2>${esc(x.title)}</h2><p><label>분야 <select data-k="cat">${Object.keys(ICATS).map(k=>`<option value="${k}"${icat(x)===k?" selected":""}>${k||"분야 미정"}</option>`).join("")}</select></label>
+    <label>구분 <select data-k="group">${IGROUPS.map(([g,n])=>`<option value="${g}"${(x.group||"later")===g?" selected":""}>${n}</option>`).join("")}</select></label>
+    <label>기한 <input data-k="due" value="${esc(x.due||"")}" placeholder="없음" style="width:8em"></label></p>${area("now","지금 상황")}${area("me","나의 생각")}
     <h3>AI 에이전트의 판단</h3><p><b>종합:</b> ${text(x.verdict)}</p>${(x.ai||[]).map(a=>`<p><b>${esc(a.who)}:</b> ${text(a.text)}</p>`).join("")}
     <h3>가게, 손님, 단골</h3><p>${text(x.funnel)}</p>
     <h3>수익화 가능성</h3><p>${text(x.money)}</p>
     <h3>다음에 확인할 것</h3><p>${text(x.next)}</p></div>`;
   $("#ideaBack").onclick=()=>{ ideaOpen=null; renderIdeas(); };
-  $$("#ideaBody textarea").forEach(e=>e.onchange=()=>{ x[e.dataset.k]=e.value; const v=IDEAS;
-    queue("ideas",()=>sb.from("day_fields").upsert({user_id:uid,day:IDEA_DAY,key:"ideas",value:v,updated_at:new Date().toISOString()},{onConflict:"user_id,day,key"}),0); });
+  $$("#ideaBody textarea,#ideaBody select,#ideaBody input").forEach(e=>e.onchange=()=>{ x[e.dataset.k]=e.value; saveIdeas(); });
 }
 
 /* ── 이번 달: 달력 + 그래프 ── */
