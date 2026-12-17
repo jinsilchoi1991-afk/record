@@ -224,7 +224,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 .isq .iv{font-weight:700}.isq button{margin-top:auto}
 @media(max-width:760px){.igrid{grid-template-columns:1fr 1fr;gap:8px}.isq{padding:10px}.isq h2{font-size:14px}.isq p{font-size:12px}.isq .im{-webkit-line-clamp:1}}
 .ih{margin:16px 0 8px}.igrid{min-height:70px}.itop{display:flex;justify-content:space-between;align-items:center}
-.itag{color:#fff;border-radius:8px;padding:1px 8px;font-size:12px;white-space:nowrap}.grip{cursor:grab;touch-action:none;user-select:none;font-size:22px;padding:0 6px;color:#888}
+.itag{color:#222;border-radius:8px;padding:1px 8px;font-size:12px;white-space:nowrap}.grip{cursor:grab;touch-action:none;user-select:none;font-size:22px;padding:0 6px;color:#888}
 .isq .idue{color:#C0392B;font-weight:700;font-size:13px}.isq.drag{opacity:.6;pointer-events:none}.isq{user-select:none}.isq>*{flex-shrink:0}
 @media(max-width:760px){.isq .im{display:none}}
 .ig{border-radius:6px;padding:2px 8px;font-size:14px}.ig.due{background:#FDE2E1}.ig.later{background:#E3EEFB}.ig.drop{background:#ECECEF}
@@ -1068,7 +1068,7 @@ async function loadIdeas(){
 let ideaView="board";   // board(네모 박스) 또는 table(표)
 let ideaOpen=null;   // 자세히 보는 아이디어 번호(없으면 네모 목록)
 const IGROUPS=[["due","기한 있음"],["later","나중에, 시간 날 때"],["drop","버림"]];
-const ICATS={"본업":"#378ADD","애드센스":"#5E9E42","방문요양":"#E0802E","":"#B5B5BD"};
+const ICATS={"본업":"#F5CE3E","애드센스":"#F8C3D3","방문요양":"#8FCB7E","소문내기":"#E94F8A","":"#D5D5DB"};
 const icat=x=>x.cat in ICATS?x.cat:"";
 const itag=x=>`<span class="itag" style="background:${ICATS[icat(x)]}">${icat(x)||"분야 미정"}</span>`;
 function saveIdeas(){ const v=IDEAS;
