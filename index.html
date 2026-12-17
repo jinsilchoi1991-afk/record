@@ -218,6 +218,11 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   .pay{flex-wrap:wrap}.pay .p1{flex-basis:calc(100% - 90px)}.pay .p2{margin-left:auto}
   th,td{padding:6px 5px;font-size:13.5px}
 }
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.isq{aspect-ratio:1/1;display:flex;flex-direction:column;gap:6px;margin:0;overflow:hidden}
+.isq h2{margin:0;font-size:16px}.isq p{margin:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.isq .iv{font-weight:700}.isq button{margin-top:auto}
+@media(max-width:760px){.igrid{grid-template-columns:1fr 1fr;gap:8px}.isq h2{font-size:14px}.isq p{font-size:12px}.isq .im{-webkit-line-clamp:1}}
 </style>
 </head>
 <body>
@@ -1040,7 +1045,7 @@ function group(g,sub){
   if(g==="data") showSnap(sub||"today");
   else if(g==="sites") showSnap("sites");
   else if(g==="income"){ hideAll(); $("#income").hidden=false; location.hash="income"; if(!IN) loadIncome(); else renderIncome(); }
-  else if(g==="idea"){ hideAll(); $("#idea").hidden=false; location.hash="idea"; loadIdeas(); }
+  else if(g==="idea"){ hideAll(); $("#idea").hidden=false; location.hash="idea"; ideaOpen=null; loadIdeas(); }
   else view(sub||"plan");
 }
 $("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income"); $("#gIdea").onclick=()=>group("idea");
@@ -1053,15 +1058,27 @@ async function loadIdeas(){
   if(error){ $("#ideaBody").innerHTML='<p class="hint">불러오지 못했습니다.</p>'; return; }
   IDEAS=(data&&data[0]&&data[0].value)||[]; renderIdeas();
 }
+let ideaOpen=null;   // 자세히 보는 아이디어 번호(없으면 네모 목록)
 function renderIdeas(){
   const text=v=>esc(v).replace(/\n/g,"<br>");
-  const area=(x,i,k,t)=>`<h3>${t}</h3><textarea data-i="${i}" data-k="${k}" rows="3" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--soft);border-radius:8px">${esc(x[k])}</textarea>`;
-  $("#ideaBody").innerHTML=IDEAS.length?IDEAS.map((x,i)=>`<div class="card"><h2>${esc(x.title)}</h2>${area(x,i,"now","지금 상황")}${area(x,i,"me","나의 생각")}
+  const box=$("#ideaBody");
+  if(!IDEAS.length){ box.innerHTML='<p class="hint">아직 적은 아이디어가 없습니다.</p>'; return; }
+  if(ideaOpen==null||!IDEAS[ideaOpen]){
+    box.innerHTML='<div class="igrid">'+IDEAS.map((x,i)=>`<div class="card isq"><h2>${esc(x.title)}</h2>
+      <p class="iv">${esc(String(x.verdict||"").split(".")[0])}</p><p class="im"><b>나</b> ${esc(x.me)}</p><p class="hint">수익화 ${esc(x.money)}</p>
+      <button class="btn pri" data-open="${i}">자세히보기</button></div>`).join("")+'</div>';
+    $$("#ideaBody [data-open]").forEach(e=>e.onclick=()=>{ ideaOpen=+e.dataset.open; renderIdeas(); window.scrollTo(0,0); });
+    return;
+  }
+  const i=ideaOpen, x=IDEAS[i];
+  const area=(k,t)=>`<h3>${t}</h3><textarea data-k="${k}" rows="4" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--soft);border-radius:8px">${esc(x[k])}</textarea>`;
+  box.innerHTML=`<button class="btn" id="ideaBack">◀ 목록으로</button><div class="card" style="margin-top:10px"><h2>${esc(x.title)}</h2>${area("now","지금 상황")}${area("me","나의 생각")}
     <h3>AI 에이전트의 판단</h3><p><b>종합:</b> ${text(x.verdict)}</p>${(x.ai||[]).map(a=>`<p><b>${esc(a.who)}:</b> ${text(a.text)}</p>`).join("")}
     <h3>가게, 손님, 단골</h3><p>${text(x.funnel)}</p>
     <h3>수익화 가능성</h3><p>${text(x.money)}</p>
-    <h3>다음에 확인할 것</h3><p>${text(x.next)}</p></div>`).join(""):'<p class="hint">아직 적은 아이디어가 없습니다.</p>';
-  $$("#ideaBody textarea").forEach(e=>e.onchange=()=>{ IDEAS[e.dataset.i][e.dataset.k]=e.value; const v=IDEAS;
+    <h3>다음에 확인할 것</h3><p>${text(x.next)}</p></div>`;
+  $("#ideaBack").onclick=()=>{ ideaOpen=null; renderIdeas(); };
+  $$("#ideaBody textarea").forEach(e=>e.onchange=()=>{ x[e.dataset.k]=e.value; const v=IDEAS;
     queue("ideas",()=>sb.from("day_fields").upsert({user_id:uid,day:IDEA_DAY,key:"ideas",value:v,updated_at:new Date().toISOString()},{onConflict:"user_id,day,key"}),0); });
 }
 
