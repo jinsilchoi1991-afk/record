@@ -718,10 +718,30 @@ function renderShelf(){
   $$("#shelf .bk").forEach(e=>e.onclick=()=>openBook(e.dataset.id));
 }
 function openBook(id,keep){ bkOpen=id; const b=books().find(x=>x.id===id); if(!keep&&b&&b.start) { rmon=b.start.slice(0,7); renderBookCal(); } renderShelf(); renderBook(); $("#bkDetail").scrollIntoView({behavior:"smooth",block:"start"}); }
+/* 본 것·느낀 것·적용할 것: 줄마다 "- " 목록. 엔터를 치면 다음 줄에 "- ", 붙여넣으면 줄마다 "- " 가 붙는다(•·* 같은 기호는 "- " 로 바꿈) */
+const BK_LIST=["saw","felt","apply"], BK_BUL="- ";
+const bkListLines=(v,paste)=>{ let ls=v.split("\n");
+  if(paste) ls=ls.filter(x=>x.replace(/^\s*[-•·*▪◦●○■□]+\s*/,"").trim());
+  return ls.map(x=>BK_BUL+x.replace(/^\s*[-•·*▪◦●○■□]+\s?/,"")).join("\n"); };
+function bkListFix(e,ev){
+  const t=ev&&ev.inputType||"";
+  if(t.startsWith("delete")) return;            // 지우는 중에는 기호를 다시 붙이지 않는다(빈 줄 지우기가 막히지 않게)
+  const paste=t==="insertFromPaste"||t==="insertFromDrop", pos=e.selectionStart, v=e.value;
+  const nv=bkListLines(v,paste); if(nv===v) return;
+  const c=paste?nv.length-(v.length-pos):bkListLines(v.slice(0,pos),false).length;   // 커서는 원래 글자 뒤 그 자리에
+  e.value=nv; const cc=Math.max(0,Math.min(nv.length,c)); e.setSelectionRange(cc,cc);
+}
+function bkListWire(e){
+  if(e.dataset.lw) return; e.dataset.lw="1";
+  e.addEventListener("focus",()=>{ if(!e.value){ e.value=BK_BUL; e.setSelectionRange(2,2); } });
+  e.addEventListener("blur",()=>{ if(e.value.trim()==="-"){ e.value=""; e.oninput&&e.oninput({}); } });
+  e.addEventListener("compositionend",()=>setTimeout(()=>e.oninput&&e.oninput({inputType:"insertText"}),0));
+}
 function renderBook(){
   const b=books().find(x=>x.id===bkOpen); $("#bkDetail").hidden=!b; if(!b) return;
   $("#bkHead").textContent=`${b.title||"제목 없음"} · ${bkPeriod(b)}`;
-  $$("[data-b]").forEach(e=>{ e.value=b[e.dataset.b]||""; e.oninput=e.onchange=()=>{
+  $$("[data-b]").forEach(e=>{ e.value=b[e.dataset.b]||""; if(BK_LIST.includes(e.dataset.b)) bkListWire(e);
+    e.oninput=e.onchange=ev=>{ if(BK_LIST.includes(e.dataset.b)){ if(ev&&ev.isComposing) return; bkListFix(e,ev); }
     const k=e.dataset.b, l=books().map(x=>x.id===bkOpen?{...x,[k]:e.value}:x); saveBooks(l);
     if(["title","author","start","end","color","img"].includes(k)){ const nb=l.find(x=>x.id===bkOpen); $("#bkHead").textContent=`${nb.title||"제목 없음"} · ${bkPeriod(nb)}`; renderBookCal(); renderShelf(); } }; });
 }
