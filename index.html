@@ -227,6 +227,25 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 .itag{color:#222;border-radius:8px;padding:1px 8px;font-size:12px;white-space:nowrap}.grip{cursor:grab;touch-action:none;user-select:none;font-size:22px;padding:0 6px;color:#888}
 .isq .idue{color:#C0392B;font-weight:700;font-size:13px}.isq.drag{opacity:.6;pointer-events:none}.isq{user-select:none}.isq>*{flex-shrink:0}
 @media(max-width:760px){.isq .im{display:none}}
+/* 독서 */
+.bkcal .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px 4px;border-top:1px solid var(--soft);padding:4px 0 8px;min-height:64px;grid-auto-rows:min-content}
+.bkcal .wh{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;font-size:13px;color:var(--sub);padding-bottom:4px}
+.bkcal .dn{font-size:13px;color:var(--sub);font-weight:600;padding:0 4px;grid-row:1}.bkcal .dn.out{color:#c9ccd3}.bkcal .dn.today{color:#fff;background:var(--navy);border-radius:999px;justify-self:start;padding:0 7px}
+.bkcal .bkbar{border-radius:7px;padding:3px 8px;height:auto;margin:0;line-height:1.4;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;color:#1a1a1a;min-width:0}
+.bkcal .bkbar.cl{border-top-left-radius:0;border-bottom-left-radius:0}.bkcal .bkbar.cr{border-top-right-radius:0;border-bottom-right-radius:0}
+.shelf{display:flex;flex-wrap:wrap;gap:22px 18px;align-items:flex-end;padding:6px 4px 0}
+.bk{width:112px;cursor:pointer;text-align:center;border:0;background:none;padding:0}
+.bk .cv{width:112px;height:160px;border-radius:3px 8px 8px 3px;box-shadow:inset 6px 0 0 rgba(0,0,0,.12),0 6px 14px rgba(15,20,30,.16);display:flex;flex-direction:column;justify-content:space-between;padding:14px 10px 10px 16px;text-align:left;overflow:hidden;background-size:cover;background-position:center;transition:transform .15s}
+.bk:hover .cv{transform:translateY(-4px)}.bk.on .cv{outline:3px solid var(--navy);outline-offset:3px}
+.bk .cv b{font-size:15px;line-height:1.25;font-weight:800;letter-spacing:-.02em}.bk .cv small{font-size:11px;opacity:.75}
+.bk .cv.img b,.bk .cv.img small{display:none}
+.bk .t{font-size:13px;font-weight:600;margin-top:8px;line-height:1.3}.bk .p{font-size:12px;color:var(--sub)}
+.bk .now{display:inline-block;background:#1f845a;color:#fff;border-radius:999px;font-size:11px;padding:0 7px;margin-top:3px}
+.ledge{height:10px;background:linear-gradient(#d9c7ad,#c4ae8f);border-radius:3px;margin:-2px 0 4px;box-shadow:0 3px 6px rgba(0,0,0,.08)}
+.bk3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px}
+.bkf{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}.bkf label{font-size:13px;color:var(--sub)}
+.bkf input{margin-top:3px}input[type=date].bi{font-size:15px;border:1px solid var(--line);border-radius:10px;padding:7px 8px;width:100%;margin-top:3px}
+@media(max-width:760px){.bk3{grid-template-columns:minmax(0,1fr)}.bkf{grid-template-columns:1fr 1fr}.bk{width:92px}.bk .cv{width:92px;height:132px}.bkcal .bkbar{font-size:11px;padding:2px 5px}.bkcal .dn{font-size:12px}}
 .ig{border-radius:6px;padding:2px 8px;font-size:14px}.ig.due{background:#FDE2E1}.ig.later{background:#E3EEFB}.ig.drop{background:#ECECEF}
 .ichips{display:flex;flex-wrap:wrap;gap:4px}.ichip{border-radius:5px;padding:1px 7px;font-size:12px;white-space:nowrap}.ichip.d{background:#FDE2E1;color:#A32D22;font-weight:700}
 .ichip.y{background:#FFF2CC}.ichip.g{background:#DDF0D5}.ichip.n{background:#ECECEF}.itable{width:100%}.itable tr[data-open]{cursor:pointer}
@@ -251,7 +270,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   </div>
   <div class="sub" id="subBar">
     <div class="seg" id="segData" hidden><button data-snap="today">오늘 요약</button><button data-snap="net">순수익</button><button data-snap="invalid">무효관리</button><button data-snap="push">푸시 수익</button><button data-snap="campaign">캠페인</button><button data-snap="organic">오가닉</button></div>
-    <div class="seg" id="segReview"><button id="vPlan" class="on">계획</button><button id="vReview">복기</button><button id="vMonth">이번 달</button><button id="vGoal">목표</button></div>
+    <div class="seg" id="segReview"><button id="vPlan" class="on">계획</button><button id="vReview">복기</button><button id="vMonth">이번 달</button><button id="vGoal">목표</button><button id="vRead">독서</button></div>
     <div class="seg" id="segIncome" hidden><button data-in="sum" class="on">수입요약</button><button data-in="pay">입금확인</button><button data-in="work">업무내역</button><button data-in="five">5년비교</button><button data-in="fin">재무제표</button></div>
     <div class="date" id="dateBar">
       <button id="dPrev" aria-label="전날">◀</button><input type="date" id="dPick"><button id="dNext" aria-label="다음 날">▶</button><button id="dToday">오늘</button>
@@ -340,6 +359,38 @@ tr.now td{background:var(--blue-soft);font-weight:700}
       <div class="legend"><span><i style="background:#6C9BE0"></i>그날 시간</span><span><i style="background:#2c2460"></i>이번 달 누적(오른쪽 눈금)</span></div></div>
   </div>
 </section>
+<section id="read" hidden>
+  <div class="card">
+    <div class="mnav"><button class="btn" id="rPrev">◀</button><h2 id="rTitle"></h2><button class="btn" id="rNext">▶</button><span class="hint" id="rSum"></span></div>
+    <div class="bkcal" id="bkcal"></div>
+    <div class="legend"><span>막대를 누르면 그 책 기록이 열립니다 · 끝난 날을 비워 두면 오늘까지 읽는 중으로 그립니다</span></div>
+  </div>
+  <div class="card">
+    <div class="hd"><h2>책장 <span class="hint" id="shelfSum"></span></h2><div class="acts"><button class="btn pri" id="bkAdd">+ 책 추가</button></div></div>
+    <div class="shelf" id="shelf"></div><div class="ledge"></div>
+  </div>
+  <div class="card" id="bkDetail" hidden>
+    <div class="hd"><h2 id="bkHead"></h2>
+      <div class="acts"><span class="hint" id="bkMsg"></span><button class="btn pri" id="bkCopy">월부닷컴용 복사</button></div></div>
+    <div class="bkf">
+      <label>책 제목<input type="text" data-b="title"></label>
+      <label>지은이<input type="text" data-b="author"></label>
+      <label>읽기 시작한 날<input type="date" class="bi" data-b="start"></label>
+      <label>다 읽은 날 <span class="hint">(읽는 중이면 비움)</span><input type="date" class="bi" data-b="end"></label>
+    </div>
+    <div class="bkf" style="grid-template-columns:1fr 3fr;margin-top:8px">
+      <label>표지 색<input type="text" data-b="color" placeholder="#C8FF1E"></label>
+      <label>표지 사진 주소 <span class="hint">(있으면 색 대신 사진, 비워도 됩니다)</span><input type="text" data-b="img" placeholder="https://…jpg"></label>
+    </div>
+    <div style="margin-top:14px"><b>읽으면서 메모</b> <span class="hint">원문 옮겨 적기·그때그때 든 생각 (복사에 들어가지 않습니다)</span><textarea data-b="memo" style="min-height:200px"></textarea></div>
+    <div class="bk3">
+      <div><b>1. 본 것</b><textarea data-b="saw" style="min-height:160px"></textarea></div>
+      <div><b>2. 느낀 것</b><textarea data-b="felt" style="min-height:160px"></textarea></div>
+      <div><b>3. 적용할 것</b><textarea data-b="apply" style="min-height:160px"></textarea></div>
+    </div>
+    <div style="margin-top:12px;text-align:right"><button class="btn" id="bkDel" style="color:var(--bad)">이 책 지우기</button></div>
+  </div>
+</section>
 <section id="idea" hidden>
   <p class="hint">가게를 만든다 → 사람을 모은다 → 단골을 만든다. '지금 상황'과 '나의 생각'은 눌러서 고치면 저장됩니다.</p>
   <div id="ideaBody"></div>
@@ -409,7 +460,7 @@ async function loadAll(){
 function oldMemo(){ return [["무효 트래픽 조치 — 계정A","invalid.a"],["무효 트래픽 조치 — 계정B","invalid.b"],["개인 생각","memo.private"],["심화반 메모","memo.class"]]
   .filter(([,k])=>String(D[k]||"").trim()).map(([t,k])=>`[${t}]\n${String(D[k]).trim()}`).join("\n\n"); }
 /* ── 그리기 ── */
-function render(){ renderCarry(); renderTodos(); renderRoutines(); renderPosts(); renderTime(); renderReview(); }
+function render(){ renderCarry(); renderTodos(); renderRoutines(); renderPosts(); renderTime(); renderReview(); if(!$("#read").hidden) renderRead(); }
 const lines=s=>String(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
 
 /* 복기는 다음 날 적는다(12/12 에 12/11 복기). 그래서 그날 복기의 "내일 해볼 것"이 곧 그날 계획이다 */
@@ -601,7 +652,11 @@ function renderReview(){
 $("#copyBtn").onclick=async()=>{
   const parts=[["1. 오늘의 실행","review.exec"],["2. 잘한 점","review.good"],["3. 아쉬운 점","review.bad"],["4. 내일 해볼 것","review.next"],["5. 동료들에게 공유할 꿀팁","review.tip"],["6. 확언","review.affirm"]]
     .map(([h,k])=>[h,((k==="review.exec"?postLine()+"\n":"")+String(D[k]||"")).trim()]).filter(([,v])=>v);
-  if(!parts.length){ $("#copyMsg").textContent="적은 내용이 없습니다."; return; }
+  copyRich(parts,"#copyMsg");
+};
+/* 굵은 제목 + 줄글을 서식 그대로 복사(월부닷컴 게시판에 붙여 넣는 용도) — 복기·독서가 같이 쓴다 */
+async function copyRich(parts,msg){
+  if(!parts.length){ $(msg).textContent="적은 내용이 없습니다."; return; }
   const text=parts.map(([h,v])=>h+"\n"+v).join("\n\n");
   const html=parts.map(([h,v])=>`<p><strong style="font-weight:bold">${esc(h)}</strong></p>`+v.split("\n").map(l=>`<p>${esc(l)||"<br>"}</p>`).join("")).join("<p><br></p>");
   /* 폰에서는 서식 있는 클립보드 쓰기가 글자만 남기는 일이 있어, 화면 밖에 그려 놓고 '선택해서 복사'를 먼저 한다(굵기·빈 줄이 같이 간다) */
@@ -613,8 +668,71 @@ $("#copyBtn").onclick=async()=>{
   if(!ok){
     try{ await navigator.clipboard.write([new ClipboardItem({"text/plain":new Blob([text],{type:"text/plain"}),"text/html":new Blob([html],{type:"text/html"})})]); }
     catch(e){ await navigator.clipboard.writeText(text); } }
-  $("#copyMsg").textContent="복사했습니다."; setTimeout(()=>$("#copyMsg").textContent="",2500);
-};
+  $(msg).textContent="복사했습니다."; setTimeout(()=>$(msg).textContent="",2500);
+}
+
+/* ── 독서: 책 목록은 설정 'books' 한 칸(배열)에 저장한다 ── */
+const BOOK_SEED=[{id:"situated",title:"시츄에이티드",author:"",start:"2026-12-18",end:"",color:"#C8FF1E",img:"",memo:"",saw:"",felt:"",apply:""}];
+const BOOK_COLORS=["#C8FF1E","#FFD166","#9AD1F5","#F7A8C4","#B8E0A8","#D7C4F2","#FFB38A","#A8E6E0"];
+let rmon=null, bkOpen=null;
+const books=()=>Array.isArray(S["books"])?S["books"]:BOOK_SEED;
+const bkEnd=b=>b.end||iso(new Date());
+const mdot=s=>s?`${+s.slice(5,7)}/${+s.slice(8,10)}`:"";
+const bkPeriod=b=>b.start?`${mdot(b.start)} ~ ${b.end?mdot(b.end):"읽는 중"}`:"날짜 미정";
+const lum=h=>{ const m=/^#?([0-9a-f]{6})$/i.exec(h||""); if(!m) return 1; const n=parseInt(m[1],16); return (.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255; };
+function saveBooks(l,wait){ saveSet("books",l,wait); }
+function renderRead(){ if(!rmon) rmon=iso(new Date()).slice(0,7); renderBookCal(); renderShelf(); renderBook(); }
+function renderBookCal(){
+  const [y,m]=rmon.split("-").map(Number), first=new Date(y,m-1,1), last=new Date(y,m,0).getDate(), today=iso(new Date());
+  $("#rTitle").textContent=`${y}년 ${m}월`;
+  const mStart=`${rmon}-01`, mEnd=`${rmon}-${pad(last)}`;
+  const inMon=books().filter(b=>b.start&&b.start<=mEnd&&bkEnd(b)>=mStart);
+  $("#rSum").textContent=inMon.length?`이번 달 ${inMon.length}권 · 다 읽은 책 ${inMon.filter(b=>b.end&&b.end<=mEnd&&b.end>=mStart).length}권`:"이번 달 기록한 책이 없습니다";
+  let html='<div class="wh">'+["일","월","화","수","목","금","토"].map(w=>`<span>${w}</span>`).join("")+"</div>";
+  const s0=new Date(first); s0.setDate(1-first.getDay());
+  for(let w=0;w<6;w++){
+    const ws=new Date(s0); ws.setDate(s0.getDate()+w*7); const wsI=iso(ws), weI=shift(wsI,6);
+    if(w>0&&wsI>mEnd) break;
+    let cells=""; for(let i=0;i<7;i++){ const d=shift(wsI,i); cells+=`<span class="dn ${d.slice(0,7)!==rmon?"out":""} ${d===today?"today":""}" style="grid-column:${i+1}">${+d.slice(8)}</span>`; }
+    let row=2, bars="";
+    inMon.filter(b=>b.start<=weI&&bkEnd(b)>=wsI).forEach(b=>{
+      const a=b.start<wsI?0:Math.round((new Date(b.start)-new Date(wsI))/864e5), e=bkEnd(b)>weI?6:Math.round((new Date(bkEnd(b))-new Date(wsI))/864e5);
+      const col=b.color||"#C8FF1E";
+      bars+=`<div class="bkbar ${b.start<wsI?"cl":""} ${bkEnd(b)>weI?"cr":""}" data-id="${esc(b.id)}" title="${esc(b.title)} ${bkPeriod(b)}" style="grid-row:${row++};grid-column:${a+1}/${e+2};background:${esc(col)};color:${lum(col)<.5?"#fff":"#1a1a1a"}">${esc(b.title||"제목 없음")}${b.end?"":" · 읽는 중"}</div>`;
+    });
+    html+=`<div class="wk">${cells}${bars}</div>`;
+  }
+  $("#bkcal").innerHTML=html;
+  $$("#bkcal .bkbar").forEach(e=>e.onclick=()=>openBook(e.dataset.id,true));
+}
+function renderShelf(){
+  const l=[...books()].sort((a,b)=>(!a.end?0:1)-(!b.end?0:1)||String(b.start||"").localeCompare(String(a.start||"")));
+  $("#shelfSum").textContent=`${l.length}권 · 다 읽은 책 ${l.filter(b=>b.end).length}권`;
+  $("#shelf").innerHTML=l.map(b=>{ const col=b.color||"#C8FF1E", dark=lum(col)<.5;
+    return `<button class="bk ${b.id===bkOpen?"on":""}" data-id="${esc(b.id)}"><div class="cv ${b.img?"img":""}" style="background-color:${esc(col)};${b.img?`background-image:url('${esc(b.img)}');`:""}color:${dark?"#fff":"#111"}"><b>${esc(b.title||"제목 없음")}</b><small>${esc(b.author)}</small></div>`
+      +`<div class="t">${esc(b.title||"제목 없음")}</div><div class="p">${bkPeriod(b)}</div>${b.end?"":'<span class="now">읽는 중</span>'}</button>`; }).join("")
+    ||'<span class="hint">아직 책이 없습니다. "+ 책 추가"를 눌러 주세요.</span>';
+  $$("#shelf .bk").forEach(e=>e.onclick=()=>openBook(e.dataset.id));
+}
+function openBook(id,keep){ bkOpen=id; const b=books().find(x=>x.id===id); if(!keep&&b&&b.start) { rmon=b.start.slice(0,7); renderBookCal(); } renderShelf(); renderBook(); $("#bkDetail").scrollIntoView({behavior:"smooth",block:"start"}); }
+function renderBook(){
+  const b=books().find(x=>x.id===bkOpen); $("#bkDetail").hidden=!b; if(!b) return;
+  $("#bkHead").textContent=`${b.title||"제목 없음"} · ${bkPeriod(b)}`;
+  $$("[data-b]").forEach(e=>{ e.value=b[e.dataset.b]||""; e.oninput=e.onchange=()=>{
+    const k=e.dataset.b, l=books().map(x=>x.id===bkOpen?{...x,[k]:e.value}:x); saveBooks(l);
+    if(["title","author","start","end","color","img"].includes(k)){ const nb=l.find(x=>x.id===bkOpen); $("#bkHead").textContent=`${nb.title||"제목 없음"} · ${bkPeriod(nb)}`; renderBookCal(); renderShelf(); } }; });
+}
+$("#bkAdd").onclick=()=>{ const t=prompt("책 제목을 적어 주세요"); if(!t||!t.trim()) return; const l=books();
+  const b={id:"b"+Date.now().toString(36),title:t.trim(),author:"",start:iso(new Date()),end:"",color:BOOK_COLORS[l.length%BOOK_COLORS.length],img:"",memo:"",saw:"",felt:"",apply:""};
+  saveBooks([...l,b],0); bkOpen=b.id; rmon=b.start.slice(0,7); renderRead(); $("#bkDetail").scrollIntoView({behavior:"smooth",block:"start"}); };
+$("#bkDel").onclick=()=>{ const b=books().find(x=>x.id===bkOpen); if(!b||!confirm(`"${b.title}" 기록을 지울까요? 메모와 1~3번 칸도 같이 지워집니다.`)) return;
+  saveBooks(books().filter(x=>x.id!==bkOpen),0); bkOpen=null; renderRead(); };
+$("#bkCopy").onclick=()=>{ const b=books().find(x=>x.id===bkOpen); if(!b) return;
+  const head=[b.title,b.author].filter(Boolean).join(" / ");
+  const parts=[["읽은 책",(head+"\n"+bkPeriod(b)).trim()],["1. 본 것",b.saw],["2. 느낀 것",b.felt],["3. 적용할 것",b.apply]].map(([h,v])=>[h,String(v||"").trim()]).filter(([,v])=>v);
+  copyRich(parts.length>1?parts:[],"#bkMsg"); };
+const rShift=n=>{ const [y,m]=rmon.split("-").map(Number), d=new Date(y,m-1+n,1); rmon=`${d.getFullYear()}-${pad(d.getMonth()+1)}`; renderBookCal(); };
+$("#rPrev").onclick=()=>rShift(-1); $("#rNext").onclick=()=>rShift(1);
 
 /* ── 수입결산: 시트에 붙인 Apps Script 웹 앱과 주고받는다 ── */
 const INCOME_API="https://script.google.com/macros/s/AKfycbw1uyky3dadGJWVFq2nLH8hsUomrxWeM8zBnoOr4Qc0oTork7c7qEP8zG4_qSNgBUCk/exec";   // 배포한 웹 앱 주소(…/exec). 비어 있으면 안내만 띄운다
@@ -1043,7 +1161,7 @@ async function showSnap(k){
 $$("#segData button").forEach(b=>b.onclick=()=>showSnap(b.dataset.snap));
 
 /* ── 큰 분류 ── */
-const SECS=["plan","review","month","income","snap","idea"];
+const SECS=["plan","review","month","read","income","snap","idea"];
 function hideAll(){ SECS.forEach(x=>$("#"+x).hidden=true); }
 function group(g,sub){
   ["Data","Review","Sites","Income","Idea"].forEach(n=>$("#g"+n).classList.toggle("on",n.toLowerCase()===g));
@@ -1183,13 +1301,14 @@ $("#mPrev").onclick=()=>mShift(-1); $("#mNext").onclick=()=>mShift(1);
 
 /* ── 화면 전환·날짜 ── */
 function view(v){
-  ["Plan","Review","Month","Goal"].forEach(n=>$("#v"+n).classList.toggle("on",n.toLowerCase()===v));
-  $("#dateBar").hidden=v==="month"||v==="goal";
+  ["Plan","Review","Month","Goal","Read"].forEach(n=>$("#v"+n).classList.toggle("on",n.toLowerCase()===v));
+  $("#dateBar").hidden=v==="month"||v==="goal"||v==="read";
   if(v==="goal"){ showSnap("goal"); return; }
   hideAll(); $("#"+v).hidden=false; location.hash=v;
   if(v==="month"){ mon=null; loadMonth(); }
+  if(v==="read") renderRead();
 }
-$("#vGoal").onclick=()=>view("goal"); $("#vMonth").onclick=()=>view("month"); $("#vPlan").onclick=()=>view("plan"); $("#vReview").onclick=()=>view("review");
+$("#vGoal").onclick=()=>view("goal"); $("#vMonth").onclick=()=>view("month"); $("#vPlan").onclick=()=>view("plan"); $("#vReview").onclick=()=>view("review"); $("#vRead").onclick=()=>view("read");
 function go(d){ if(pending&&!confirm("아직 저장 중인 칸이 있습니다. 그래도 날짜를 바꿀까요?")) { $("#dPick").value=day; return; } day=d; loadAll(); }
 $("#dPrev").onclick=()=>go(shift(day,-1)); $("#dNext").onclick=()=>go(shift(day,1)); $("#dToday").onclick=()=>go(iso(new Date()));
 $("#dPick").onchange=e=>e.target.value&&go(e.target.value);
@@ -1197,7 +1316,7 @@ $("#dPick").onchange=e=>e.target.value&&go(e.target.value);
 /* ── 로그인 ── */
 async function start(session){ uid=session.user.id; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); const h=location.hash.slice(1);
   if(["today","net","invalid","push","campaign","organic"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income"); else if(h==="idea") group("idea");
-  else group("review",["review","month","goal"].includes(h)?h:"plan");
+  else group("review",["review","month","goal","read"].includes(h)?h:"plan");
   await loadAll(); loadFacts(); renderShots(); }
 $("#lbtn").onclick=async()=>{ $("#lerr").textContent=""; const {data,error}=await sb.auth.signInWithPassword({email:$("#lemail").value.trim(),password:$("#lpw").value});
   if(error){ $("#lerr").textContent="로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요."; return; } start(data.session); };
