@@ -322,13 +322,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     </div>
   </div>
   <div class="card private">
-    <h2>복사에 들어가지 않는 칸</h2>
-    <div class="grid2">
-      <div><b>무효 트래픽 조치 — 계정A</b><textarea data-k="invalid.a"></textarea></div>
-      <div><b>무효 트래픽 조치 — 계정B</b><textarea data-k="invalid.b"></textarea></div>
-      <div><b>개인 생각</b><textarea data-k="memo.private"></textarea></div>
-      <div><b>심화반 메모</b><textarea data-k="memo.class"></textarea></div>
-    </div>
+    <h2>나의 생각 <span class="hint">복사에 들어가지 않는 칸</span></h2>
+    <textarea data-k="memo.mine" style="min-height:220px"></textarea>
   </div>
 </section>
 <section id="snap" hidden><p class="hint" id="snapAt"></p><div id="snapHead"></div><div id="snapBody"></div></section>
@@ -409,6 +404,10 @@ async function loadAll(){
   }catch(e){ fail(e); $("#save").textContent="불러오기 실패"; }
 }
 
+/* 12/18 칸 4개(무효 A·B, 개인 생각, 심화반 메모)를 "나의 생각" 하나로 합침. 옛 칸 값은 지우지 않고,
+   그날 새 칸을 한 번도 안 썼으면 옛 값을 모아 보여 준다. 고치는 순간 memo.mine 으로 저장된다 */
+function oldMemo(){ return [["무효 트래픽 조치 — 계정A","invalid.a"],["무효 트래픽 조치 — 계정B","invalid.b"],["개인 생각","memo.private"],["심화반 메모","memo.class"]]
+  .filter(([,k])=>String(D[k]||"").trim()).map(([t,k])=>`[${t}]\n${String(D[k]).trim()}`).join("\n\n"); }
 /* ── 그리기 ── */
 function render(){ renderCarry(); renderTodos(); renderRoutines(); renderPosts(); renderTime(); renderReview(); }
 const lines=s=>String(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
@@ -595,7 +594,7 @@ function sumTime(){
 }
 
 function renderReview(){
-  $$("[data-k]").forEach(e=>{ e.value=D[e.dataset.k]||""; e.oninput=()=>{ saveDay(e.dataset.k,e.value); if(e.dataset.k==="review.next") renderCarry(); }; });
+  $$("[data-k]").forEach(e=>{ e.value=(e.dataset.k==="memo.mine"&&!("memo.mine" in D))?oldMemo():(D[e.dataset.k]||""); e.oninput=()=>{ saveDay(e.dataset.k,e.value); if(e.dataset.k==="review.next") renderCarry(); }; });
   $$("[data-s]").forEach(e=>{ if(e.tagName!=="TEXTAREA"||!e.dataset.s.startsWith("goal.")) return; e.value=S[e.dataset.s]||""; e.oninput=()=>saveSet(e.dataset.s,e.value); });
   $("#affirm").placeholder=Y["review.affirm"]||"";
 }
