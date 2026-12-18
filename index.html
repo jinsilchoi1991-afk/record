@@ -238,7 +238,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 .bk .cv{width:112px;height:160px;border-radius:3px 8px 8px 3px;box-shadow:inset 6px 0 0 rgba(0,0,0,.12),0 6px 14px rgba(15,20,30,.16);display:flex;flex-direction:column;justify-content:space-between;padding:14px 10px 10px 16px;text-align:left;overflow:hidden;background-size:cover;background-position:center;transition:transform .15s}
 .bk:hover .cv{transform:translateY(-4px)}.bk.on .cv{outline:3px solid var(--navy);outline-offset:3px}
 .bk .cv b{font-size:15px;line-height:1.25;font-weight:800;letter-spacing:-.02em}.bk .cv small{font-size:11px;opacity:.75}
-.bk .cv.img b,.bk .cv.img small{display:none}
+.bk .cv.img{box-shadow:0 6px 14px rgba(15,20,30,.2);border-radius:3px}.bk .cv.img b,.bk .cv.img small{display:none}
 .bk .t{font-size:13px;font-weight:600;margin-top:8px;line-height:1.3}.bk .p{font-size:12px;color:var(--sub)}
 .bk .now{display:inline-block;background:#1f845a;color:#fff;border-radius:999px;font-size:11px;padding:0 7px;margin-top:3px}
 .ledge{height:10px;background:linear-gradient(#d9c7ad,#c4ae8f);border-radius:3px;margin:-2px 0 4px;box-shadow:0 3px 6px rgba(0,0,0,.08)}
@@ -388,6 +388,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
       <div><b>2. 느낀 것</b><textarea data-b="felt" style="min-height:160px"></textarea></div>
       <div><b>3. 적용할 것</b><textarea data-b="apply" style="min-height:160px"></textarea></div>
     </div>
+    <div style="margin-top:12px"><b>총평</b> <span class="hint">책 전체에 대한 한마디 — 복사 맨 끝에 들어갑니다</span><textarea data-b="total" style="min-height:120px"></textarea></div>
     <div style="margin-top:12px;text-align:right"><button class="btn" id="bkDel" style="color:var(--bad)">이 책 지우기</button></div>
   </div>
 </section>
@@ -672,7 +673,9 @@ async function copyRich(parts,msg){
 }
 
 /* ── 독서: 책 목록은 설정 'books' 한 칸(배열)에 저장한다 ── */
-const BOOK_SEED=[{id:"situated",title:"시츄에이티드",author:"",start:"2026-12-18",end:"",color:"#C8FF1E",img:"",memo:"",saw:"",felt:"",apply:""}];
+const BOOK_SEED=[{id:"situated",title:"시추에이티드",author:"앤절라 더크워스",start:"2026-12-18",end:"",color:"#3BD43B",img:"covers/situated.jpg",memo:"",saw:"",felt:"",apply:"",total:""}];
+const COVERS={situated:"covers/situated.jpg"};   // 사진 주소를 안 적은 책에 쓰는 기본 표지(record/covers/)
+const bkImg=b=>b.img||COVERS[b.id]||"";
 const BOOK_COLORS=["#C8FF1E","#FFD166","#9AD1F5","#F7A8C4","#B8E0A8","#D7C4F2","#FFB38A","#A8E6E0"];
 let rmon=null, bkOpen=null;
 const books=()=>Array.isArray(S["books"])?S["books"]:BOOK_SEED;
@@ -709,7 +712,7 @@ function renderShelf(){
   const l=[...books()].sort((a,b)=>(!a.end?0:1)-(!b.end?0:1)||String(b.start||"").localeCompare(String(a.start||"")));
   $("#shelfSum").textContent=`${l.length}권 · 다 읽은 책 ${l.filter(b=>b.end).length}권`;
   $("#shelf").innerHTML=l.map(b=>{ const col=b.color||"#C8FF1E", dark=lum(col)<.5;
-    return `<button class="bk ${b.id===bkOpen?"on":""}" data-id="${esc(b.id)}"><div class="cv ${b.img?"img":""}" style="background-color:${esc(col)};${b.img?`background-image:url('${esc(b.img)}');`:""}color:${dark?"#fff":"#111"}"><b>${esc(b.title||"제목 없음")}</b><small>${esc(b.author)}</small></div>`
+    return `<button class="bk ${b.id===bkOpen?"on":""}" data-id="${esc(b.id)}"><div class="cv ${bkImg(b)?"img":""}" style="background-color:${esc(col)};${bkImg(b)?`background-image:url('${esc(bkImg(b))}');`:""}color:${dark?"#fff":"#111"}"><b>${esc(b.title||"제목 없음")}</b><small>${esc(b.author)}</small></div>`
       +`<div class="t">${esc(b.title||"제목 없음")}</div><div class="p">${bkPeriod(b)}</div>${b.end?"":'<span class="now">읽는 중</span>'}</button>`; }).join("")
     ||'<span class="hint">아직 책이 없습니다. "+ 책 추가"를 눌러 주세요.</span>';
   $$("#shelf .bk").forEach(e=>e.onclick=()=>openBook(e.dataset.id));
@@ -723,13 +726,13 @@ function renderBook(){
     if(["title","author","start","end","color","img"].includes(k)){ const nb=l.find(x=>x.id===bkOpen); $("#bkHead").textContent=`${nb.title||"제목 없음"} · ${bkPeriod(nb)}`; renderBookCal(); renderShelf(); } }; });
 }
 $("#bkAdd").onclick=()=>{ const t=prompt("책 제목을 적어 주세요"); if(!t||!t.trim()) return; const l=books();
-  const b={id:"b"+Date.now().toString(36),title:t.trim(),author:"",start:iso(new Date()),end:"",color:BOOK_COLORS[l.length%BOOK_COLORS.length],img:"",memo:"",saw:"",felt:"",apply:""};
+  const b={id:"b"+Date.now().toString(36),title:t.trim(),author:"",start:iso(new Date()),end:"",color:BOOK_COLORS[l.length%BOOK_COLORS.length],img:"",memo:"",saw:"",felt:"",apply:"",total:""};
   saveBooks([...l,b],0); bkOpen=b.id; rmon=b.start.slice(0,7); renderRead(); $("#bkDetail").scrollIntoView({behavior:"smooth",block:"start"}); };
 $("#bkDel").onclick=()=>{ const b=books().find(x=>x.id===bkOpen); if(!b||!confirm(`"${b.title}" 기록을 지울까요? 메모와 1~3번 칸도 같이 지워집니다.`)) return;
   saveBooks(books().filter(x=>x.id!==bkOpen),0); bkOpen=null; renderRead(); };
 $("#bkCopy").onclick=()=>{ const b=books().find(x=>x.id===bkOpen); if(!b) return;
   const head=[b.title,b.author].filter(Boolean).join(" / ");
-  const parts=[["읽은 책",(head+"\n"+bkPeriod(b)).trim()],["1. 본 것",b.saw],["2. 느낀 것",b.felt],["3. 적용할 것",b.apply]].map(([h,v])=>[h,String(v||"").trim()]).filter(([,v])=>v);
+  const parts=[["읽은 책",(head+"\n"+bkPeriod(b)).trim()],["1. 본 것",b.saw],["2. 느낀 것",b.felt],["3. 적용할 것",b.apply],["총평",b.total]].map(([h,v])=>[h,String(v||"").trim()]).filter(([,v])=>v);
   copyRich(parts.length>1?parts:[],"#bkMsg"); };
 const rShift=n=>{ const [y,m]=rmon.split("-").map(Number), d=new Date(y,m-1+n,1); rmon=`${d.getFullYear()}-${pad(d.getMonth()+1)}`; renderBookCal(); };
 $("#rPrev").onclick=()=>rShift(-1); $("#rNext").onclick=()=>rShift(1);
