@@ -328,7 +328,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div class="hd"><h2>하루 복기</h2>
       <div class="acts"><span class="hint" id="copyMsg"></span><button class="btn pri" id="copyBtn">월부닷컴용 복사</button></div></div>
     <div class="grid2">
-      <div><b>1. 오늘의 실행</b><div class="hint" id="execAuto" style="margin:4px 0"></div><textarea data-k="review.exec"></textarea></div>
+      <div><b>1. 오늘의 실행</b><div class="hint" id="execAuto" style="margin:4px 0;white-space:pre-line"></div><textarea data-k="review.exec"></textarea></div>
       <div><b>2. 잘한 점</b><textarea data-k="review.good"></textarea></div>
       <div><b>3. 아쉬운 점</b><textarea data-k="review.bad"></textarea></div>
       <div><b>4. 내일 해볼 것</b> <span class="hint">한 줄에 하나 → 이 날짜 계획의 체크 목록</span><textarea data-k="review.next"></textarea></div>
@@ -514,7 +514,8 @@ const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const PROF_KEY="recordopen_on"; if(/[?&]recordopen=1/.test(location.search)) try{localStorage.setItem(PROF_KEY,"1")}catch(e){}
 const useProf=()=>{ try{ return !MOBILE&&localStorage.getItem(PROF_KEY)==="1"; }catch(e){ return false; } };
 /* 오늘의 실행 맨 위에 자동으로 붙는 줄: 전날 쓴 글 합계와 목표(복기는 전날 것을 적는다) */
-const postLine=()=>{ const cnt=Y["posts"]||{}; let t=0,g=0; channels().forEach(c=>{ t+=+cnt[c.n]||0; g+=+c.goal||0; }); return `어제 쓴 글 ${t}개 / 목표 ${g}개`; };
+const postLine=()=>{ const cnt=Y["posts"]||{}; let t=0,g=0; channels().forEach(c=>{ t+=+cnt[c.n]||0; g+=+c.goal||0; }); const hr={"부업·블로그":0,"부업·소문내기":0}; Object.values(Y["time"]||{}).forEach(v=>{ if(v&&v.c in hr) hr[v.c]+=0.5; });   // 시간표 한 칸 = 30분
+  return `어제 쓴 글 ${t}개 / 목표 ${g}개\n어제 투자시간: 블로그 ${hr["부업·블로그"]}시간 · 소문내기 ${hr["부업·소문내기"]}시간`; };
 function renderPosts(){
   const ch=channels(), cnt=D["posts"]||{};
   let tot=0,goal=0;
@@ -527,7 +528,7 @@ function renderPosts(){
       <td>${n>=(+c.goal||0)&&!off?"✅ ":""}${+c.goal||0}</td></tr>`;}).join("");
   $("#postSum").textContent=`합계 ${tot} / 목표 ${goal}`;
   const po=$("#profOpt"); if(po){ $("#profOptWrap").hidden=MOBILE; po.checked=useProf(); po.onchange=()=>{ try{ po.checked?localStorage.setItem(PROF_KEY,"1"):localStorage.removeItem(PROF_KEY); }catch(e){} renderPosts(); }; }
-  $("#execAuto").textContent=postLine()+" (자동 · 복사할 때 맨 위에 들어갑니다)";
+  $("#execAuto").textContent=postLine()+"\n(자동 · 복사할 때 맨 위에 들어갑니다)";
   const set=(i,v)=>{ const p={...(D["posts"]||{})}; p[ch[i].n]=Math.max(0,+v||0); saveDay("posts",p,300); };
   $$("#posts .num").forEach(e=>e.onchange=()=>{ set(e.dataset.i,e.value); renderPosts(); });
   $$("#posts .plus").forEach(e=>e.onclick=()=>{ set(e.dataset.i,(+(D["posts"]||{})[ch[e.dataset.i].n]||0)+1); renderPosts(); });
