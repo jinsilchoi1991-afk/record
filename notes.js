@@ -45,7 +45,7 @@
         ]
       },
       {
-        id: 'p_somun', user_id: userId, parent_id: null, title: '소문내기', icon: '👄', page_type: 'page', is_fav: true, sort_order: 2, props: {}, is_shared: false, share_token: null,
+        id: 'p_somun', user_id: userId, parent_id: null, title: '소문내기', icon: '📣', page_type: 'page', is_fav: true, sort_order: 2, props: {}, is_shared: false, share_token: null,
         blocks: [
           { id: 'b15', type: 'h3', style: 'blk-gray', html: '소문내기 부업 · 메타 광고 · 벤치마킹 메인 허브입니다.' }
         ]
@@ -1373,7 +1373,7 @@
                       <span class="sb">월부월백 · 강의</span>
                     </button>
                     <button class="mn-hero-box somun ${somunOn ? 'on' : ''}" data-open="p_somun">
-                      <span class="em">👄</span>
+                      <span class="em">📣</span>
                       <span class="nm">소문내기</span>
                       <span class="sb">메타 · 벤치마킹</span>
                     </button>
