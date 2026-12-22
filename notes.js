@@ -1541,7 +1541,7 @@
           add(line(p, l, i));
         });
       }
-      const gp = Object.values(state.pages).find(p => p.page_type === 'glossary');
+      const gp = pages.find(p => p.page_type === 'glossary');
       if (gp) state.glossary.forEach(g => {
         const cells = [g.ko, g.en, g.zh, g.note].filter(Boolean);
         if (cells.join(' ').toLowerCase().includes(qv)) add(line(gp, { cells, txt: cells.join(' · ') }, 'gl'));
@@ -1583,9 +1583,10 @@
       }).join('');
     }
 
-    const isSplit = pg => !!pg?.props?._split && (pg.blocks || []).some(b => b.type === 'sheet');
+    const bigSheet = b => b.type === 'sheet' && !b.small;   // small = 메모 사이에 끼는 작은 표
+    const isSplit = pg => !!pg?.props?._split && (pg.blocks || []).some(bigSheet);
     function renderEditorBlocks(pg, only) {
-      return (pg.blocks || []).filter(b => !only || (only === 'sheet') === (b.type === 'sheet')).map(b => {
+      return (pg.blocks || []).filter(b => !only || (only === 'sheet') === bigSheet(b)).map(b => {
         const handle = `<span class="mn-handle" draggable="true" data-dragblk="${esc(b.id)}" title="잡아서 순서 이동">⋮⋮</span>`;
         const del = `<button class="mn-mini" data-delblk="${esc(b.id)}" title="삭제">✕</button>`;
         const wrap = (inner, alignCenter = false) => `<div class="mn-blk" data-blkrow="${esc(b.id)}" ${alignCenter ? 'style="align-items:center"' : ''}>${handle}${inner}</div>`;
@@ -1662,7 +1663,7 @@
           </div>
           <div class="mn-share-wrap">
             <span id="mnSaveStatus" class="mn-hint" style="margin-right:4px">${esc(state.saveLabel)}</span>
-            ${pg.page_type === 'page' && (pg.blocks || []).some(b => b.type === 'sheet') ? `<button id="mnSplitBtn" class="mn-btn" title="메모와 시트 배치 바꾸기">${isSplit(pg) ? '☰ 위아래로' : '◫ 나란히'}</button>` : ''}
+            ${pg.page_type === 'page' && (pg.blocks || []).some(bigSheet) ? `<button id="mnSplitBtn" class="mn-btn" title="메모와 시트 배치 바꾸기">${isSplit(pg) ? '☰ 위아래로' : '◫ 나란히'}</button>` : ''}
             <button id="mnFavBtn" class="mn-btn" title="즐겨찾기">${pg.is_fav ? '★' : '☆'}</button>
             <button id="mnShareBtn" class="mn-btn ${pg.is_shared ? 'pri' : ''}">${pg.is_shared ? '🔗 공유 중 ▾' : '🔗 공유 ▾'}</button>
             ${pg.page_type === 'page' ? `<button id="mnDelPageBtn" class="mn-btn" style="color:var(--mn-bad)" title="페이지 삭제">삭제</button>` : ''}
@@ -1989,7 +1990,7 @@
 
       // 3) 일반 노션 페이지
       const propKeys = Object.keys(pg.props || {}).filter(k => !k.startsWith('_'));   // _ 로 시작하면 화면 설정값
-      const hasSheet = (pg.blocks || []).some(b => b.type === 'sheet'), split = isSplit(pg);
+      const hasSheet = (pg.blocks || []).some(bigSheet), split = isSplit(pg);
       return `
         <div id="mnDropZone" class="mn-page ${hasSheet ? 'mn-wide' : ''}" style="transition:background .15s">
           ${topCrumbs}
@@ -2083,7 +2084,7 @@
                       <input id="mnImportJson" type="file" accept=".json" hidden/>
                     </label>
                   </div>
-                </aside>` : `
+                </aside><div id="mnSideDim" class="mn-side-dim"></div><div class="mn-rail-gap"></div>` : `
                 <div class="mn-collapsed-rail">
                   <button id="mnSideToggle" class="mn-ico-btn" title="사이드바 펼치기">»</button>
                   <button id="mnAddChildBtn" class="mn-ico-btn" title="새 페이지 넣기">+</button>
@@ -2105,6 +2106,7 @@
       const q = sel => container.querySelector(sel);
 
       q('#mnSideToggle')?.addEventListener('click', () => { state.sideOpen = !state.sideOpen; render(); });
+      q('#mnSideDim')?.addEventListener('click', () => { state.sideOpen = false; render(); });
       q('#mnAddRootBtn')?.addEventListener('click', () => openPage(createPage(null, '새 페이지')));
       q('#mnAddChildBtn')?.addEventListener('click', () => {
         if (pg && (pg.page_type === 'page' || pg.page_type === 'database')) createPage(pg.id, '새 하위 페이지');
@@ -2501,6 +2503,15 @@
         });
       });
     }
+
+    // 창을 좁히면 목록을 접고, 넓히면 다시 편다
+    let narrow = window.innerWidth <= 780;
+    window.addEventListener('resize', () => {
+      const now = window.innerWidth <= 780;
+      if (now === narrow) return;
+      narrow = now;
+      if (state.sideOpen === now) { state.sideOpen = !now; render(); }
+    });
 
     await loadData();
     render();

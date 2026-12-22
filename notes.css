@@ -647,6 +647,10 @@
 .mn-tree-add { background: transparent; color: var(--mn-sub); border-radius: 4px; }
 .mn-tree-add:hover { background: rgba(55, 53, 47, 0.1); }
 
+/* 접힌 목록의 여는 단추: 머리줄 바로 아래에 붙어 따라온다 */
+.mn-collapsed-rail { top: calc(var(--mn-top, 47px) + 6px); }
+.mn-rail-gap, .mn-side-dim { display: none; }
+
 /* 본문 */
 .mn-main { padding: 0 0 120px; overflow: visible; background: #fff; }
 .mn-crumbs { position: sticky; top: var(--mn-top, 47px); z-index: 4; background: #fff; border-bottom: 0; margin: 0; padding: 8px 14px; min-height: 44px; font-size: 14px; }
@@ -736,8 +740,11 @@
 
 @media (max-width: 780px) {
   .mn-grid, .mn-grid.no-side { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-  .mn-collapsed-rail { padding: 4px 8px 0; }
-  .mn-side { position: static; height: auto; max-height: 55vh; border-right: 0; border-bottom: 1px solid var(--mn-soft); }
+  /* 좁은 화면: 목록은 왼쪽 제자리에서 본문 위로 덮어 뜬다(본문은 그대로), 여는 단추는 스크롤해도 따라온다 */
+  .mn-collapsed-rail { position: sticky; top: calc(var(--mn-top, 47px) + 4px); justify-self: start; width: max-content; height: 34px; box-sizing: border-box; margin: 4px 0 0 6px; padding: 3px; gap: 2px; background: #fff; border-radius: 8px; box-shadow: 0 1px 5px rgba(15, 15, 15, 0.18); z-index: 6; }
+  .mn-rail-gap { display: block; height: 34px; margin-top: 4px; }
+  .mn-side { position: fixed; left: 0; top: var(--mn-top, 47px); width: min(280px, 84vw); height: calc(100vh - var(--mn-top, 47px)); height: calc(100dvh - var(--mn-top, 47px)); max-height: none; box-sizing: border-box; border-right: 1px solid var(--mn-soft); border-bottom: 0; box-shadow: 6px 0 22px rgba(15, 15, 15, 0.16); z-index: 20; }
+  .mn-side-dim { display: block; position: fixed; inset: var(--mn-top, 47px) 0 0 0; background: rgba(15, 15, 15, 0.12); z-index: 19; }
   .mn-crumbs { position: static; padding: 6px 8px; }
   .mn-main { padding: 0 0 90px; }
   .mn-main > div > *:not(.mn-crumbs) { margin-left: 14px; margin-right: 14px; }
@@ -829,3 +836,5 @@
 @media (max-width: 780px) {
   .mn-split-r > .mn-blk.half, .mn-nosplit .mn-blocks:has(> .mn-blk.half) > .mn-blk.half { flex-basis: 100%; }
 }
+.mn-side { overflow-x: hidden; }
+.mn-side label.mn-btn { box-sizing: border-box; }

@@ -11,7 +11,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="./notes.css?v=1222g">
+<link rel="stylesheet" href="./notes.css?v=1222j">
 <style>
 :root{--bg:#f7f8f9;--bg2:#f1f2f4;--card:#fff;--line:#dddfe4;--soft:#e9ebef;--ink:#091227;--ink2:#48546e;--sub:#656f85;--mute:#9aa1ae;
   --navy:#1f2633;--blue:#2f6fed;--blue-soft:#e8f0fe;--ok:#1f845a;--bad:#c9372c;--amber:#b45309}
@@ -409,8 +409,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <p class="hint" style="text-align:center"><a href="#" id="logout" style="color:inherit">로그아웃</a></p>
 </main>
 </div>
-<script src="./sheet.js?v=1222g"></script>
-<script src="./notes.js?v=1222g"></script>
+<script src="./sheet.js?v=1222j"></script>
+<script src="./notes.js?v=1222j"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -1228,7 +1228,7 @@ $("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review")
 document.addEventListener("keydown",e=>{ if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.code==="KeyQ"&&!$("#app").hidden){ e.preventDefault(); group(grpNow==="note"?grpPrev:"note"); } });
 $("#gNote").title="Alt+Q 로 노트와 직전 화면을 오갑니다";
 /* ── 노트: notes.js(MyNotion)를 한 번만 붙인다. 아이디어·독서도 이 안으로 옮겼다 ── */
-let noteUser=null, noteOn=false, noteApi=null;
+let noteUser=null, noteOn=false, noteApi=null; addEventListener("resize",()=>$("#note").style.setProperty("--mn-top",document.querySelector("header").offsetHeight+"px"));
 function mountNote(){ if(noteOn) return; noteOn=true;
   MyNotion.mount(document.getElementById('note'), sb, noteUser).then(a=>{ noteApi=a; }).catch(e=>{ console.error(e); noteOn=false; $("#note").innerHTML='<p class="hint">노트를 불러오지 못했습니다. 새로고침해 주세요.</p>'; }); }
 
