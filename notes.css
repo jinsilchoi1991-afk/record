@@ -770,3 +770,5 @@
 .mn-sw i { display: block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.14); }
 .mn-sw.line i { width: 24px; height: 12px; border-radius: 4px; }
 .mn-sw i.none { background: linear-gradient(to top right, #fff calc(50% - 1px), #dc2626 calc(50% - 1px), #dc2626 calc(50% + 1px), #fff calc(50% + 1px)); }
+.mn-blk-body code { background: rgba(135, 131, 120, 0.15); border-radius: 4px; padding: 1px 5px; font-family: Consolas, monospace; font-size: 0.88em; }
+.mn-blk-body a { color: inherit; text-decoration: underline; text-underline-offset: 3px; opacity: 0.8; }
