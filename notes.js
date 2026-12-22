@@ -897,9 +897,9 @@
         const on = state.currentId === p.id;
         return `
           <div>
-            <div class="mn-tree-item ${on ? 'on' : ''}" style="padding-left:${8 + depth * 14}px${depth === 0 ? ';font-weight:600' : ''}" draggable="true" data-pid="${esc(p.id)}">
-              <button class="mn-tree-exp" data-exp="${esc(p.id)}">${sub.length ? (open ? '▾' : '▸') : '·'}</button>
-              ${depth === 0 ? `<span>${esc(p.icon)}</span>` : ''}
+            <div class="mn-tree-item ${on ? 'on' : ''}" style="padding-left:${6 + depth * 16}px" draggable="true" data-pid="${esc(p.id)}">
+              <button class="mn-tree-exp" data-exp="${esc(p.id)}">${sub.length ? (open ? '▾' : '▸') : ''}</button>
+              <span class="mn-tree-ico">${esc(p.icon || '📄')}</span>
               <span class="mn-tree-title">${esc(p.title)}</span>
               <button class="mn-tree-add" data-addchild="${esc(p.id)}" title="하위 페이지 추가">+</button>
             </div>
@@ -1317,7 +1317,7 @@
       // 3) 일반 노션 페이지
       const propKeys = Object.keys(pg.props || {});
       return `
-        <div id="mnDropZone" style="border-radius:12px;transition:background .15s">
+        <div id="mnDropZone" class="mn-page" style="transition:background .15s">
           ${topCrumbs}
           <div class="mn-title-row">
             <button id="mnIconBtn" class="mn-icon-btn" title="아이콘 변경">${esc(pg.icon)}</button>
@@ -1330,7 +1330,7 @@
           <div class="mn-blocks">${renderEditorBlocks(pg)}</div>
           <div class="mn-quick">
             <span class="mn-hint">+</span>
-            <input id="mnQuickIn" placeholder="/ 블록·패턴 입력 · :체크 이모지 · PDF/사진 드래그 또는 Ctrl+V"/>
+            <input id="mnQuickIn" placeholder="글을 입력하세요. 명령은 '/' · 파일은 끌어다 놓기"/>
             <button id="mnSlashBtn" class="mn-mini" title="슬래시 블록 메뉴">/</button>
             <button id="mnPatBtn" class="mn-mini" title="나만의 패턴 관리">🧩</button>
             <button id="mnQuickEmoji" class="mn-mini" title="이모지 (Alt+E)">😊</button>
@@ -1379,9 +1379,9 @@
                     </button>
                   </div>
                   <input id="mnSideSearch" class="mn-search" type="search" value="${esc(state.search)}" placeholder="🔍 페이지 빠른 검색…"/>
-                  ${favs.length ? `<div class="mn-sec-hd"><span>★ 즐겨찾기</span></div>` + favs.map(p => `<div class="mn-tree-item ${state.currentId === p.id ? 'on' : ''}" data-open="${esc(p.id)}"><span>${esc(p.icon)}</span><span class="mn-tree-title">${esc(p.title)}</span></div>`).join('') : ''}
+                  ${favs.length ? `<div class="mn-sec-hd"><span>즐겨찾기</span></div>` + favs.map(p => `<div class="mn-tree-item ${state.currentId === p.id ? 'on' : ''}" data-open="${esc(p.id)}" style="padding-left:28px"><span class="mn-tree-ico">${esc(p.icon)}</span><span class="mn-tree-title">${esc(p.title)}</span></div>`).join('') : ''}
                   <div class="mn-sec-hd" id="mnRootDrop" style="margin-top:8px">
-                    <span>개인 페이지 (드래그 이동)</span>
+                    <span title="끌어서 순서와 위치를 바꿀 수 있습니다">개인 페이지</span>
                     <button id="mnAddRootBtn" class="mn-mini" title="최상위 새 페이지">+</button>
                   </div>
                   ${renderTree(null, 0)}

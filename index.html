@@ -39,7 +39,7 @@ header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop
 .btn.pri:hover{background:#0f141d}
 .btn.soft{background:var(--blue-soft);border-color:transparent;color:#1c4fb8;font-weight:600}
 .date input{border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:14px;min-width:0}
-main{max-width:1180px;margin:0 auto;padding:16px 16px 70px}
+main{max-width:1180px;margin:0 auto;padding:16px 16px 70px}main.wide{max-width:none;padding:0}main.wide>p.hint{padding:14px 0 20px;margin:0}
 .card{background:var(--card);border:1px solid var(--soft);border-radius:16px;padding:16px 18px;margin-bottom:14px}
 .card h2{font-size:16px;font-weight:700;margin:0 0 10px;letter-spacing:-.01em}
 .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.hd h2{margin:0}.hd .acts{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -1207,11 +1207,11 @@ const SECS=["plan","review","month","read","income","snap","idea","note"];
 function hideAll(){ SECS.forEach(x=>$("#"+x).hidden=true); }
 function group(g,sub){
   ["Data","Review","Sites","Income","Note"].forEach(n=>$("#g"+n).classList.toggle("on",n.toLowerCase()===g));
-  $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#dateBar").hidden=g!=="review"; $("#subBar").hidden=g==="sites"||g==="note";
+  $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#dateBar").hidden=g!=="review"; $("#subBar").hidden=g==="sites"||g==="note"; document.querySelector("main").classList.toggle("wide",g==="note");
   if(g==="data") showSnap(sub||"today");
   else if(g==="sites") showSnap("sites");
   else if(g==="income"){ hideAll(); $("#income").hidden=false; location.hash="income"; if(!IN) loadIncome(); else renderIncome(); }
-  else if(g==="note"){ hideAll(); $("#note").hidden=false; location.hash="note"; mountNote(); }
+  else if(g==="note"){ hideAll(); $("#note").hidden=false; if(!location.hash.startsWith("#mn=")) location.hash="note"; $("#note").style.setProperty("--mn-top",document.querySelector("header").offsetHeight+"px"); mountNote(); window.scrollTo(0,0); }
   else view(sub||"plan");
 }
 $("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income"); $("#gNote").onclick=()=>group("note");
@@ -1361,7 +1361,7 @@ $("#dPick").onchange=e=>e.target.value&&go(e.target.value);
 
 /* ── 로그인 ── */
 async function start(session){ uid=session.user.id; noteUser=session.user; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); const h=location.hash.slice(1);
-  if(["today","net","invalid","push","campaign","organic"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income"); else if(["note","idea","read"].includes(h)) group("note");
+  if(["today","net","invalid","push","campaign","organic"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income"); else if(["note","idea","read"].includes(h)||h.startsWith("mn=")) group("note");
   else group("review",["review","month","goal"].includes(h)?h:"plan");
   await loadAll(); loadFacts(); renderShots(); }
 $("#lbtn").onclick=async()=>{ $("#lerr").textContent=""; const {data,error}=await sb.auth.signInWithPassword({email:$("#lemail").value.trim(),password:$("#lpw").value});
