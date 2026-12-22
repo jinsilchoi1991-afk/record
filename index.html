@@ -1018,11 +1018,12 @@ function shotPerf(s){
   c._name="실적_"+s.day; return c;
 }
 function shotNet(s,t){
-  let net=null, parts=null;
-  (function walk(l){ for(const b of l||[]){ if(b.t==="cards"){ const f=b.items.find(i=>i.label.startsWith("순수익 (광고비")); if(f) net=f; } else if((b.t==="bars"||b.t==="donut")&&!parts) parts=b.items; else if(b.t==="cols") b.c.forEach(walk); } })(t&&t.c);
+  let net=null, parts=null, blk=null;
+  (function walk(l){ for(const b of l||[]){ if(b.t==="cards"){ const f=b.items.find(i=>i.label.startsWith("순수익 (광고비")); if(f) net=f; } else if((b.t==="bars"||b.t==="donut")&&!parts){ parts=b.items; blk=b; } else if(b.t==="cols") b.c.forEach(walk); } })(t&&t.c);
+  const donut=!!(blk&&blk.t==="donut");   // 오늘 요약과 같은 모양: 광고가 적자가 아니면 도넛, 적자면 막대
   if(!net&&!parts) return null;
   const txt=h=>String(h||"").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&");
-  const W=1080,P=56, rows=parts?parts.length:0, H=40+(net?230:0)+(rows?rows*116+80:0)+30, c=document.createElement("canvas"), x=c.getContext("2d"); c.width=W; c.height=H;
+  const W=1080,P=56, rows=parts?parts.length:0, H=40+(net?230:0)+(rows?(donut?Math.max(420,rows*66+40):rows*116+80):0)+30, c=document.createElement("canvas"), x=c.getContext("2d"); c.width=W; c.height=H;
   x.fillStyle="#fff"; x.fillRect(0,0,W,H); x.textBaseline="alphabetic";
   let y=40; const rr=(a,b,w,h,r)=>{ x.beginPath(); if(x.roundRect) x.roundRect(a,b,w,h,r); else x.rect(a,b,w,h); };
   if(net){ const neg=/^[−-]/.test(net.value.trim()), col=neg?"#d93f3f":"#0f9d58";
@@ -1030,7 +1031,19 @@ function shotNet(s,t){
     x.fillStyle="#656f85"; x.font="500 28px "+SHOT_F; x.fillText(net.label,P+38,y+54);
     x.fillStyle="#091227"; x.font="700 60px "+SHOT_F; x.fillText(net.value,P+38,y+124);
     x.fillStyle="#48546e"; x.font="400 25px "+SHOT_F; let sub=txt(net.sub); while(x.measureText(sub).width>W-P*2-76&&sub.length>4) sub=sub.slice(0,-2); x.fillText(sub,P+38,y+166); y+=230; }
-  if(rows){ const L=380, R=W-P-10, vs=parts.map(i=>i.v), lo=Math.min(0,...vs), hi=Math.max(0,...vs), sp=(hi-lo)||1, zx=L+(0-lo)/sp*(R-L);
+  if(rows&&donut){ const cx=P+170, cy=y+205, ro=165, ri=106, tot=parts.reduce((a,i)=>a+Math.max(i.v,0),0)||1, ce=blk.center||[]; let a0=-Math.PI/2;
+    parts.forEach(i=>{ const a1=a0+Math.max(i.v,0)/tot*Math.PI*2; if(a1>a0){ x.beginPath(); x.moveTo(cx,cy); x.arc(cx,cy,ro,a0,a1); x.closePath(); x.fillStyle=i.color; x.fill(); } a0=a1; });
+    x.beginPath(); x.arc(cx,cy,ri,0,Math.PI*2); x.fillStyle="#fff"; x.fill();
+    x.textAlign="center"; x.fillStyle="#656f85"; x.font="500 24px "+SHOT_F; x.fillText(txt(ce[0]),cx,cy-44);
+    x.fillStyle="#091227"; x.font="700 38px "+SHOT_F; x.fillText(txt(ce[1]),cx,cy+12); x.fillStyle="#656f85"; x.font="400 22px "+SHOT_F; x.fillText(txt(ce[2]),cx,cy+50);
+    const lx=P+372, ly=cy-rows*33;
+    parts.forEach((i,k)=>{ const b=ly+k*66; x.fillStyle=i.color; rr(lx,b+18,24,24,5); x.fill();
+      x.textAlign="left"; x.fillStyle="#48546e"; x.font="500 25px "+SHOT_F; x.fillText(i.label,lx+38,b+40);
+      x.textAlign="right"; x.fillStyle="#091227"; x.font="600 26px "+SHOT_F; x.fillText("$"+i.v.toFixed(2),W-P-212,b+40);
+      x.fillStyle="#656f85"; x.font="400 23px "+SHOT_F; if(i.krw!=null) x.fillText("₩"+Math.round(i.krw).toLocaleString(),W-P-76,b+40); if(i.pct!=null) x.fillText(Math.round(i.pct)+"%",W-P,b+40);
+      if(k<rows-1){ x.fillStyle="#eef0f3"; x.fillRect(lx,b+64,W-P-lx,1); } });
+    x.textAlign="left"; }
+  else if(rows){ const L=380, R=W-P-10, vs=parts.map(i=>i.v), lo=Math.min(0,...vs), hi=Math.max(0,...vs), sp=(hi-lo)||1, zx=L+(0-lo)/sp*(R-L);
     parts.forEach((i,k)=>{ const b=y+k*116, w=Math.abs(i.v)/sp*(R-L), g=i.v<0?"−":"+", tt=i.text||`${g}$${Math.abs(i.v).toFixed(2)}${i.krw!=null?` · ${g}₩${Math.round(Math.abs(i.krw)).toLocaleString()}`:""}`;
       x.textAlign="right"; x.fillStyle="#48546e"; x.font="500 28px "+SHOT_F; x.fillText(i.label,L-28,b+36);
       x.fillStyle=i.v<0?"#c0392b":"#1e8449"; x.font="600 26px "+SHOT_F; x.fillText(tt,L-28,b+76); x.textAlign="left";
