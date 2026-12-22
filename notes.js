@@ -5,6 +5,7 @@
 (function () {
   const STORAGE_BUCKET = 'mn-files';
   const LOCAL_KEY = 'my_notion_local_v1';
+  const PLACE_KEY = 'mn_last_place';   // 이 기기에서 마지막으로 보던 자리 {id, y, side}
 
   const EMOJIS = [
     ['⭐', '별 star 중요'], ['🔥', '불 fire 핫'], ['✅', '체크 check 완료'], ['📌', '핀 pin 고정'],
@@ -312,10 +313,34 @@
       pickInitialPage();
     }
 
+    // ---------- 보던 자리(페이지·스크롤) 기억 ----------
+    let place = {}, placeReady = false, placeTimer = null;
+    try { place = JSON.parse(localStorage.getItem(PLACE_KEY)) || {}; } catch (e) {}
+    const placeSave = () => { clearTimeout(placeTimer); try { localStorage.setItem(PLACE_KEY, JSON.stringify(place)); } catch (e) {} };
+    function placeNote() {   // 노트가 화면에 있을 때만 적는다(다른 탭의 스크롤이 섞이지 않게)
+      if (!placeReady || container.hidden) return;
+      place = { id: state.currentId, y: Math.round(window.scrollY), side: container.querySelector('.mn-side')?.scrollTop || 0 };
+      clearTimeout(placeTimer);
+      placeTimer = setTimeout(placeSave, 300);
+    }
+    function resume() {   // 노트 탭으로 돌아왔을 때 보던 자리로
+      if (container.hidden) return;
+      if (state.currentId) { try { history.replaceState({ mnPageId: state.currentId }, '', '#mn=' + encodeURIComponent(state.currentId)); } catch (e) {} }
+      const same = place.id === state.currentId;
+      const side = container.querySelector('.mn-side');
+      if (side) side.scrollTop = place.side || 0;
+      window.scrollTo(0, same ? place.y || 0 : 0);
+      placeReady = true;
+    }
+    document.addEventListener('scroll', placeNote, { passive: true, capture: true });   // capture: 사이드바 스크롤도 받는다
+    window.addEventListener('pagehide', () => { placeNote(); placeSave(); });
+
     function pickInitialPage() {
       const hashId = location.hash.startsWith('#mn=') ? decodeURIComponent(location.hash.slice(4)) : null;
       if (hashId && state.pages[hashId]) {
         state.currentId = hashId;
+      } else if (place.id && state.pages[place.id]) {
+        state.currentId = place.id;
       } else {
         const first = Object.values(state.pages).find(p => p.id === 'p_adsense') || Object.values(state.pages)[0];
         state.currentId = first ? first.id : null;
@@ -961,6 +986,8 @@
     }
 
     window.addEventListener('popstate', e => {
+      // 복기 같은 다른 탭으로 옮길 때도 불린다 — 그때 상위 페이지로 바뀌면 보던 자리를 잃는다
+      if (container.hidden || !/^#(mn=|note)/.test(location.hash)) return;
       const cur = state.pages[state.currentId];
       if (cur && cur.parent_id && state.pages[cur.parent_id]) {
         openPage(cur.parent_id, { skipHistory: true });
@@ -1869,6 +1896,7 @@
       const favs = Object.values(state.pages).filter(p => p.is_fav && p.id !== 'p_adsense' && p.id !== 'p_somun');
       const adsOn = state.currentId === 'p_adsense' || (pg && isDescendant(pg.id, 'p_adsense'));
       const somunOn = state.currentId === 'p_somun' || (pg && isDescendant(pg.id, 'p_somun'));
+      const sideY = container.querySelector('.mn-side')?.scrollTop || 0;
       container.innerHTML = `
         <div class="mn-root">
           <div class="mn-wrap">
@@ -1913,7 +1941,10 @@
             </div>
           </div>
         </div>`;
+      const sideEl = container.querySelector('.mn-side');
+      if (sideEl) sideEl.scrollTop = sideY;
       bindEvents();
+      placeNote();
     }
 
     function bindEvents() {
@@ -2304,7 +2335,8 @@
 
     await loadData();
     render();
-    return { reload: loadData, openPage };
+    resume();
+    return { reload: loadData, openPage, resume, mark: () => { placeNote(); placeSave(); } };   // mark: 노트 탭을 떠나기 직전에 부른다
   }
 
   window.MyNotion = { mount, renderShared };

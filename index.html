@@ -409,7 +409,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <p class="hint" style="text-align:center"><a href="#" id="logout" style="color:inherit">로그아웃</a></p>
 </main>
 </div>
-<script src="./notes.js?v=1222d"></script>
+<script src="./notes.js?v=1222e"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -1208,20 +1208,28 @@ $$("#segData button").forEach(b=>b.onclick=()=>showSnap(b.dataset.snap));
 /* ── 큰 분류 ── */
 const SECS=["plan","review","month","read","income","snap","idea","note"];
 function hideAll(){ SECS.forEach(x=>$("#"+x).hidden=true); }
+let grpNow=null, grpPrev="review"; const grpY={}, grpSub={};   // 분류마다 보던 스크롤 위치(노트는 notes.js 가 스스로 기억)
 function group(g,sub){
+  if(grpNow==="note"&&noteApi) noteApi.mark();
+  if(grpNow&&grpNow!==g){ grpY[grpNow]=window.scrollY; grpSub[grpNow]=location.hash.slice(1); if(grpNow!=="note") grpPrev=grpNow; }
+  const back=grpNow==="note"&&g!=="note"; grpNow=g; if(back&&!sub) sub=grpSub[g];
   ["Data","Review","Sites","Income","Note"].forEach(n=>$("#g"+n).classList.toggle("on",n.toLowerCase()===g));
   $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#dateBar").hidden=g!=="review"; $("#subBar").hidden=g==="sites"||g==="note"; document.querySelector("main").classList.toggle("wide",g==="note");
   if(g==="data") showSnap(sub||"today");
   else if(g==="sites") showSnap("sites");
   else if(g==="income"){ hideAll(); $("#income").hidden=false; location.hash="income"; if(!IN) loadIncome(); else renderIncome(); }
-  else if(g==="note"){ hideAll(); $("#note").hidden=false; if(!location.hash.startsWith("#mn=")) location.hash="note"; $("#note").style.setProperty("--mn-top",document.querySelector("header").offsetHeight+"px"); mountNote(); window.scrollTo(0,0); }
+  else if(g==="note"){ hideAll(); $("#note").hidden=false; if(!location.hash.startsWith("#mn=")) history.replaceState(null,"","#note"); $("#note").style.setProperty("--mn-top",document.querySelector("header").offsetHeight+"px"); mountNote(); if(noteApi) noteApi.resume(); else window.scrollTo(0,0); }
   else view(sub||"plan");
+  if(back) window.scrollTo(0,grpY[g]||0);
 }
 $("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income"); $("#gNote").onclick=()=>group("note");
+/* Alt+Q: 노트 ↔ 직전에 보던 화면 */
+document.addEventListener("keydown",e=>{ if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.code==="KeyQ"&&!$("#app").hidden){ e.preventDefault(); group(grpNow==="note"?grpPrev:"note"); } });
+$("#gNote").title="Alt+Q 로 노트와 직전 화면을 오갑니다";
 /* ── 노트: notes.js(MyNotion)를 한 번만 붙인다. 아이디어·독서도 이 안으로 옮겼다 ── */
-let noteUser=null, noteOn=false;
+let noteUser=null, noteOn=false, noteApi=null;
 function mountNote(){ if(noteOn) return; noteOn=true;
-  MyNotion.mount(document.getElementById('note'), sb, noteUser).catch(e=>{ console.error(e); noteOn=false; $("#note").innerHTML='<p class="hint">노트를 불러오지 못했습니다. 새로고침해 주세요.</p>'; }); }
+  MyNotion.mount(document.getElementById('note'), sb, noteUser).then(a=>{ noteApi=a; }).catch(e=>{ console.error(e); noteOn=false; $("#note").innerHTML='<p class="hint">노트를 불러오지 못했습니다. 새로고침해 주세요.</p>'; }); }
 
 /* ── 아이디어: 새 시도 하나에 박스 하나. 내용은 공개 페이지에 두지 않고 day_fields(2000-01-01, ideas)에 둔다 ── */
 const IDEA_DAY="2000-01-01";
