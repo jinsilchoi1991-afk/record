@@ -953,11 +953,11 @@
 .mn-tl-r { display: flex; border-bottom: 1px solid var(--mn-soft); }
 .mn-tl-n { position: sticky; left: 0; z-index: 2; flex: none; width: 190px; background: #fff; border-right: 1px solid var(--mn-line); padding: 6px 8px; }
 .mn-tl-n .mn-db-name { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mn-tl-r.hd .mo, .mn-tl-r.hd .dy { display: flex; height: 22px; align-items: center; }
-.mn-tl-r.hd .mo span { flex: none; font-weight: 600; white-space: nowrap; overflow: hidden; padding-left: 4px; box-sizing: border-box; }
-.mn-tl-r.hd .dy span { flex: none; text-align: center; font-size: 11px; color: var(--mn-sub); white-space: nowrap; }
-.mn-tl-r.hd .dy .we { color: var(--mn-mute); }
-.mn-tl-r.hd .dy .now { color: #fff; background: #eb5757; border-radius: 4px; overflow: hidden; }
+.mn-tl-r.mn-tl-hd .mo, .mn-tl-r.mn-tl-hd .dy { display: flex; height: 22px; align-items: center; }
+.mn-tl-r.mn-tl-hd .mo span { flex: none; font-weight: 600; white-space: nowrap; overflow: hidden; padding-left: 4px; box-sizing: border-box; }
+.mn-tl-r.mn-tl-hd .dy span { flex: none; text-align: center; font-size: 11px; color: var(--mn-sub); white-space: nowrap; }
+.mn-tl-r.mn-tl-hd .dy .we { color: var(--mn-mute); }
+.mn-tl-r.mn-tl-hd .dy .now { color: #fff; background: #eb5757; border-radius: 4px; overflow: hidden; }
 .mn-tl-l { position: relative; min-height: 34px; background-image: linear-gradient(90deg, var(--mn-soft) 1px, transparent 1px); }
 .mn-tl-l > i.now { position: absolute; top: 0; bottom: 0; width: 1px; background: #eb5757; }
 .mn-tl-b { position: absolute; top: 4px; height: 26px; border-radius: 4px; cursor: grab; touch-action: none; user-select: none; }
@@ -1002,3 +1002,9 @@
   .mn-db .mn-cal-ev .ic { display: none; }
   .mn-db .mn-cal-ev { text-overflow: clip; padding: 2px; }
 }
+/* 대시보드 공통 입력칸·표 모양이 섞이지 않게, 표가 넓어도 본문이 밀리지 않게 */
+.mn-main { min-width: 0; max-width: 100%; }
+.mn-db input.mn-db-q { width: 120px; border: 1px solid transparent; border-radius: 4px; padding: 4px 6px; font-size: 14px; background: transparent; }
+.mn-db input.mn-db-q:hover, .mn-db input.mn-db-q:focus, .mn-db input.mn-db-q:not(:placeholder-shown) { background: var(--mn-bg2); }
+.mn-db textarea.mn-db-in, .mn-db-rp textarea.mn-db-in { margin: 0; min-height: 0; border: 0; border-radius: 0; outline: none; padding: 5px 8px; font-size: 14px; background: transparent; }
+.mn-db td a { font-weight: 400; text-decoration: underline; }

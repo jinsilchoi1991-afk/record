@@ -278,7 +278,7 @@
       }).join('');
       return `<div class="mn-cal-hd"><div class="mn-cal-nav"><button class="mn-btn" data-da="tlgo" data-n="-1">◀</button><button class="mn-btn" data-da="tlgo" data-n="0">오늘</button><button class="mn-btn" data-da="tlgo" data-n="1">▶</button></div>
         <div class="mn-db-legend">${Object.entries(SCALE).map(([k, x]) => `<button class="mn-btn ${k === sc ? 'pri' : ''}" data-da="tlscale" data-s="${k}">${x[2]}</button>`).join('')}<span>${all.length - on.length ? `이 기간 밖 ${all.length - on.length}개` : ''}</span></div></div>
-        <div class="mn-db-x"><div class="mn-tl" data-w="${w}"><div class="mn-tl-r hd"><div class="mn-tl-n"></div><div style="width:${n * w}px"><div class="mo">${months}</div><div class="dy">${days}</div></div></div>${bars || empty('이 기간에는 없습니다. ◀ ▶ 로 옮겨 보세요.')}</div></div>
+        <div class="mn-db-x"><div class="mn-tl" data-w="${w}"><div class="mn-tl-r mn-tl-hd"><div class="mn-tl-n"></div><div style="width:${n * w}px"><div class="mo">${months}</div><div class="dy">${days}</div></div></div>${bars || empty('이 기간에는 없습니다. ◀ ▶ 로 옮겨 보세요.')}</div></div>
         <button class="mn-bd-add" data-da="addday" data-d="${now}">＋ 새로 만들기</button>`;
     }
     const DRAW = { table: tableHtml, board: boardHtml, calendar: calHtml, gallery: galleryHtml, timeline: timeHtml };
@@ -293,7 +293,7 @@
       const pg = api.page(id);
       if (!pg) return '';
       const c = cfg(pg), v = viewOf(id, c);
-      return `<div class="mn-db" data-db="${esc(id)}"><div class="mn-db-bar">${barHtml(pg, c, v)}</div><div class="mn-db-body">${bodyHtml(pg, c, v)}</div></div>`;
+      return `<div class="mn-db" data-db="${esc(id)}" data-v="${esc(v.id + v.type)}"><div class="mn-db-bar">${barHtml(pg, c, v)}</div><div class="mn-db-body">${bodyHtml(pg, c, v)}</div></div>`;
     }
     // 행 페이지 위쪽의 속성 칸
     function rowHtml(r, parent) {
@@ -306,7 +306,8 @@
       if (!pg) return;
       container.querySelectorAll(`[data-db="${CSS.escape(id)}"]`).forEach(root => {
         if (root.dataset.props) { const r = api.page(root.dataset.props); if (r) root.outerHTML = rowHtml(r, pg); return; }
-        const c = cfg(pg), v = viewOf(id, c), x = root.querySelector('.mn-db-x')?.scrollLeft || 0;
+        const c = cfg(pg), v = viewOf(id, c), x = root.dataset.v === v.id + v.type ? root.querySelector('.mn-db-x')?.scrollLeft || 0 : 0;
+        root.dataset.v = v.id + v.type;
         if (!bodyOnly) root.querySelector('.mn-db-bar').innerHTML = barHtml(pg, c, v);
         root.querySelector('.mn-db-body').innerHTML = bodyHtml(pg, c, v);
         const nx = root.querySelector('.mn-db-x');
