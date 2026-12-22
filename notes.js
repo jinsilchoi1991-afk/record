@@ -132,14 +132,67 @@
       </div>`;
   }
 
+  // ---------- 사진·파일 ----------
+  // 저장소는 로그인한 본인만 읽는다. 블록에는 'mnfile:경로'만 적어 두고, 볼 때 몇 시간짜리 임시 주소를 받아 채운다.
+  const FILE_PREFIX = 'mnfile:';
+  const SIGN_SEC = 6 * 3600;
+  const signedUrls = {};                       // 경로 → { url, until }
+  const filePath = u => String(u || '').startsWith(FILE_PREFIX) ? u.slice(FILE_PREFIX.length) : '';
+  const signedOf = p => signedUrls[p] && signedUrls[p].until > Date.now() ? signedUrls[p].url : '';
+  const withDownload = (u, name) => `${u}${u.includes('?') ? '&' : '?'}download=${encodeURIComponent(name || '')}`;
+  function fileAttr(b, attr, dl) {
+    const p = filePath(b.url);
+    if (!p) return `${attr}="${esc(b.url)}"${dl ? ` download="${esc(b.name || '')}"` : ''}`;
+    const u = signedOf(p);
+    const mark = `data-mnf="${esc(p)}" data-mnfa="${attr}"${dl ? ` data-mnfdl="${esc(b.name || 'file')}"` : ''}`;
+    return u ? `${mark} ${attr}="${esc(dl ? withDownload(u, b.name || 'file') : u)}"` : mark;
+  }
+  function fileCard(b, del) {
+    const name = b.name || (b.type === 'image' ? '이미지' : '파일');
+    if (b.type === 'image') {
+      const size = b.w && b.h ? ` width="${+b.w}" height="${+b.h}"` : '';
+      return `<div class="mn-card-box mn-img-box"><div class="mn-card-hd"><span>🖼️ ${esc(name)}</span><div><a class="mn-btn" ${fileAttr(b, 'href')} target="_blank" rel="noopener">크게 ↗</a> ${del}</div></div><img class="mn-img-view"${size} ${fileAttr(b, 'src')} alt="${esc(b.name || '')}"/></div>`;
+    }
+    const isPdf = b.type === 'pdf' && !/\.(?!pdf$)[a-z0-9]{2,5}$/i.test(b.name || '');
+    return `<div class="mn-card-box"><div class="mn-card-hd"><span>${isPdf ? '📄' : '📎'} ${esc(name)}</span><div>${isPdf ? `<a class="mn-btn" ${fileAttr(b, 'href')} target="_blank" rel="noopener">새 탭 ↗</a> ` : ''}<a class="mn-btn" ${fileAttr(b, 'href', true)}>내려받기</a> ${del}</div></div>${isPdf ? `<iframe class="mn-pdf-frame" ${fileAttr(b, 'src')}></iframe>` : ''}</div>`;
+  }
+  async function fillFiles(root, sb) {
+    const els = [...root.querySelectorAll('[data-mnf]')].filter(el => !el.hasAttribute(el.dataset.mnfa));
+    const need = [...new Set(els.map(el => el.dataset.mnf))].filter(p => !signedOf(p));
+    if (need.length && sb) {
+      const { data, error } = await sb.storage.from(STORAGE_BUCKET).createSignedUrls(need, SIGN_SEC);
+      if (error) console.warn('파일 주소를 받지 못했습니다', error.message);
+      (data || []).forEach(d => { if (d.signedUrl) signedUrls[d.path] = { url: d.signedUrl, until: Date.now() + (SIGN_SEC - 1800) * 1000 }; });
+    }
+    els.forEach(el => {
+      const u = signedOf(el.dataset.mnf);
+      if (u) el.setAttribute(el.dataset.mnfa, el.dataset.mnfdl ? withDownload(u, el.dataset.mnfdl) : u);
+      else if (el.tagName === 'IMG') el.alt = '사진을 불러오지 못했습니다';
+    });
+  }
+  // 큰 사진은 긴 쪽 1600px 로 줄여 저장 용량을 아낀다(작은 사진·움직이는 그림은 그대로)
+  async function shrinkImage(file) {
+    if (!/^image\/(png|jpe?g|webp|bmp)$/.test(file.type)) return { file };
+    try {
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+      const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+      if (k === 1 && file.size < 200 * 1024) return { file, w, h };
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      const out = await new Promise(r => cv.toBlob(r, 'image/webp', 0.82));
+      return out && out.size < file.size ? { file: out, w, h, ext: out.type === 'image/webp' ? 'webp' : 'png' } : { file, w: bmp.width, h: bmp.height };
+    } catch (e) { return { file }; }
+  }
+
   function renderReadonlyBlock(b) {
     if (b.type === 'divider') return `<hr style="border:0;border-top:1px solid #e9ebef;margin:10px 0"/>`;
     if (b.type === 'child_page') return `<div style="padding:8px 12px;border:1px solid #e9ebef;border-radius:10px;background:#f7f8f9">📄 ${esc(b.title || '하위 페이지')}</div>`;
     if (b.type === 'todo') return `<div class="mn-blk"><span>${b.checked ? '☑' : '☐'}</span><div class="mn-blk-body ${b.checked ? 'done' : ''}">${b.html || esc(b.text)}</div></div>`;
     if (b.type === 'toggle') return `<details open class="mn-toggle-box"><summary style="font-weight:600;cursor:pointer">${esc(b.title)}</summary><div class="mn-toggle-body">${esc(b.body)}</div></details>`;
     if (b.type === 'table') return `<div class="mn-card-box"><div class="mn-card-hd"><span>▦ ${esc(b.caption || '표')}</span></div><div style="overflow-x:auto"><table class="mn-tbl"><thead><tr>${(b.headers || []).map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${(b.rows || []).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
-    if (b.type === 'image') return `<div class="mn-card-box"><div class="mn-card-hd"><span>🖼️ ${esc(b.name || '이미지')}</span></div><img class="mn-img-view" src="${esc(b.url)}" alt="${esc(b.name || '')}"/></div>`;
-    if (b.type === 'pdf') return `<div class="mn-card-box"><div class="mn-card-hd"><span>📄 ${esc(b.name || 'PDF')}</span><a class="mn-btn" href="${esc(b.url)}" target="_blank" rel="noopener">새 탭에서 열기 ↗</a></div><iframe class="mn-pdf-frame" src="${esc(b.url)}"></iframe></div>`;
+    if (b.type === 'image' || b.type === 'pdf' || b.type === 'file') return fileCard(b, '');
     return `<div class="mn-blk"><div class="mn-blk-body ${['h1', 'h2', 'h3'].includes(b.type) ? b.type : ''} ${['h1', 'h2', 'h3'].includes(b.type) ? (b.style || '') : ''}">${b.html || esc(b.text)}</div></div>`;
   }
 
@@ -632,7 +685,7 @@
       if (b.type === 'divider') return '---';
       if (b.type === 'toggle') return (b.title || '') + (b.body ? '\n' + b.body : '');
       if (b.type === 'table') return [(b.headers || []).join('\t'), ...(b.rows || []).map(r => r.join('\t'))].join('\n');
-      if (b.type === 'image' || b.type === 'pdf') return `${b.name || ''} ${b.url || ''}`.trim();
+      if (b.type === 'image' || b.type === 'pdf' || b.type === 'file') return filePath(b.url) ? (b.name || '') : `${b.name || ''} ${b.url || ''}`.trim();
       return body();
     }
     function selectedBlocks() {
@@ -1064,33 +1117,40 @@
       if (!files || !files.length || !pg || (pg.page_type !== 'page' && pg.page_type !== 'glossary')) return;
       pg.blocks = pg.blocks || [];
       setSaveStatus('파일 업로드 중…');
+      const failed = [];
       for (const file of [...files]) {
+        const img = file.type.startsWith('image/');
+        const small = img ? await shrinkImage(file) : { file };
         let fileUrl = '';
         if (!state.useLocalFallback && sb && user) {
-          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-          const path = `${user.id}/${Date.now()}_${safeName}`;
-          const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, file, { upsert: false });
-          if (!error) {
-            const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-            fileUrl = data.publicUrl;
-          }
-        }
-        if (!fileUrl) fileUrl = URL.createObjectURL(file);
-        pg.blocks.push({
-          id: uid('b'),
-          type: file.type.startsWith('image/') ? 'image' : 'pdf',
-          name: file.name,
-          url: fileUrl
-        });
+          let safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          if (small.ext) safeName = safeName.replace(/\.[^.]*$/, '') + '.' + small.ext;
+          const path = `${user.id}/${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${safeName}`;
+          const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, small.file, { upsert: false, contentType: small.file.type || 'application/octet-stream', cacheControl: '31536000' });
+          if (error) { failed.push(`${file.name}: ${error.message}`); continue; }
+          fileUrl = FILE_PREFIX + path;
+        } else fileUrl = URL.createObjectURL(small.file);
+        const nb = { id: uid('b'), type: img ? 'image' : (file.type === 'application/pdf' || /\.pdf$/i.test(file.name) ? 'pdf' : 'file'), name: file.name, url: fileUrl };
+        if (small.w) { nb.w = small.w; nb.h = small.h; }
+        pg.blocks.push(nb);
       }
+      if (failed.length) alert('올리지 못한 파일이 있습니다.\n' + failed.join('\n'));
       scheduleSavePage(pg.id);
       render();
     }
 
     // 무료 공유 옵션 2: 단일 HTML 파일 생성 (PC 저장 폴더 창 우선, 폴백 다운로드)
     async function exportHtml(pg) {
-      const bodyParts = (pg.blocks || []).map(b => renderReadonlyBlock(b)).join('\n');
-      const doc = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${esc(pg.title)}</title><style>body{max-width:820px;margin:32px auto;padding:0 20px;font-family:"Pretendard",-apple-system,sans-serif;line-height:1.7;color:#091227}.hl-yellow{background:#fef08a;padding:0 3px;border-radius:4px}.hl-pink{background:#fbcfe8;padding:0 3px;border-radius:4px}.hl-blue{background:#bfdbfe;padding:0 3px;border-radius:4px}.hl-green{background:#bbf7d0;padding:0 3px;border-radius:4px}.hl-gray{background:#e2e8f0;padding:0 3px;border-radius:4px}.blk-yellow{background:#fef9c3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-pink{background:#fce7f3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-gray{background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:600}.tx-red{color:#dc2626;font-weight:600}.tx-blue{color:#2563eb;font-weight:600}.tx-green{color:#16a34a;font-weight:600}.mn-tbl{width:100%;border-collapse:collapse;margin:10px 0}.mn-tbl th,.mn-tbl td{border:1px solid #dddfe4;padding:8px 10px;text-align:left}.mn-tbl th{background:#f7f8f9}.mn-card-box{border:1px solid #e9ebef;border-radius:10px;overflow:hidden;margin:10px 0}.mn-card-hd{background:#f7f8f9;padding:8px 12px;font-weight:600;font-size:13px}.mn-img-view{max-width:100%;display:block;margin:10px auto}.mn-pdf-frame{width:100%;height:560px;border:0}</style></head><body><h1>${esc(pg.icon)} ${esc(pg.title)}</h1>${bodyParts}</body></html>`;
+      const embedded = [];
+      for (const b of pg.blocks || []) {
+        const p = filePath(b.url);
+        if (!p || !sb) { embedded.push(b); continue; }
+        const { data: blob } = await sb.storage.from(STORAGE_BUCKET).download(p);
+        const url = blob ? await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }) : '';
+        embedded.push({ ...b, url });
+      }
+      const bodyParts = embedded.map(b => renderReadonlyBlock(b)).join('\n');
+      const doc = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${esc(pg.title)}</title><style>body{max-width:820px;margin:32px auto;padding:0 20px;font-family:"Pretendard",-apple-system,sans-serif;line-height:1.7;color:#091227}.hl-yellow{background:#fef08a;padding:0 3px;border-radius:4px}.hl-orange{background:#fed7aa;padding:0 3px;border-radius:4px}.hl-pink{background:#fbcfe8;padding:0 3px;border-radius:4px}.hl-blue{background:#bfdbfe;padding:0 3px;border-radius:4px}.hl-green{background:#bbf7d0;padding:0 3px;border-radius:4px}.hl-gray{background:#e2e8f0;padding:0 3px;border-radius:4px}.blk-yellow{background:#fef9c3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-pink{background:#fce7f3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-gray{background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:600}.tx-red{color:#dc2626;font-weight:600}.tx-blue{color:#2563eb;font-weight:600}.tx-green{color:#16a34a;font-weight:600}.mn-tbl{width:100%;border-collapse:collapse;margin:10px 0}.mn-tbl th,.mn-tbl td{border:1px solid #dddfe4;padding:8px 10px;text-align:left}.mn-tbl th{background:#f7f8f9}.mn-card-box{border:1px solid #e9ebef;border-radius:10px;overflow:hidden;margin:10px 0}.mn-card-hd{background:#f7f8f9;padding:8px 12px;font-weight:600;font-size:13px}.mn-img-view{max-width:100%;display:block;margin:10px auto}.mn-pdf-frame{width:100%;height:560px;border:0}</style></head><body><h1>${esc(pg.icon)} ${esc(pg.title)}</h1>${bodyParts}</body></html>`;
       const fname = `${(pg.title || 'note').replace(/[\\/:*?"<>|]/g, '_')}.html`;
       if (window.showSaveFilePicker) {
         try {
@@ -1186,6 +1246,7 @@
           <button data-fmt="tx-green" class="tx-green">가</button>
           <span class="mn-fmt-sep"></span>
           <button data-fmt="hl-yellow" class="mn-sw" title="노란 형광펜"><i style="background:#fef08a"></i></button>
+          <button data-fmt="hl-orange" class="mn-sw" title="주황 형광펜"><i style="background:#fed7aa"></i></button>
           <button data-fmt="hl-pink" class="mn-sw" title="분홍 형광펜"><i style="background:#fbcfe8"></i></button>
           <button data-fmt="hl-blue" class="mn-sw" title="파란 형광펜"><i style="background:#bfdbfe"></i></button>
           <button data-fmt="hl-green" class="mn-sw" title="초록 형광펜"><i style="background:#bbf7d0"></i></button>
@@ -1501,12 +1562,7 @@
                 </div>
               </div>`);
         }
-        if (b.type === 'image') {
-          return wrap(`<div class="mn-card-box"><div class="mn-card-hd"><span>🖼️ ${esc(b.name || '이미지')}</span>${del}</div><img class="mn-img-view" src="${esc(b.url)}" alt="${esc(b.name || '')}"/></div>`);
-        }
-        if (b.type === 'pdf') {
-          return wrap(`<div class="mn-card-box"><div class="mn-card-hd"><span>📄 ${esc(b.name || 'PDF')}</span><div><a class="mn-btn" href="${esc(b.url)}" target="_blank" rel="noopener">새 탭 ↗</a> ${del}</div></div><iframe class="mn-pdf-frame" src="${esc(b.url)}"></iframe></div>`);
-        }
+        if (b.type === 'image' || b.type === 'pdf' || b.type === 'file') return wrap(fileCard(b, del));
         return '';
       }).join('');
     }
@@ -1872,7 +1928,7 @@
             <button id="mnSlashBtn" class="mn-mini" title="슬래시 블록 메뉴">/</button>
             <button id="mnPatBtn" class="mn-mini" title="나만의 패턴 관리">🧩</button>
             <button id="mnQuickEmoji" class="mn-mini" title="이모지 (Alt+E)">😊</button>
-            <label class="mn-mini" title="PDF/사진 첨부" style="cursor:pointer">📎<input id="mnFileIn" type="file" accept=".pdf,image/*" multiple hidden/></label>
+            <label class="mn-mini" title="PDF/사진 첨부" style="cursor:pointer">📎<input id="mnFileIn" type="file" accept=".pdf,image/*,.xlsx,.xls,.csv,.docx,.doc,.pptx,.ppt,.hwp,.hwpx,.txt,.zip" multiple hidden/></label>
           </div>
           <div id="mnSlashMenu" class="mn-slash-menu" hidden>
             <button class="mn-slash-item" data-slash="page"><span><b>📄 하위 페이지 넣기</b></span><span class="cmd">/페이지</span></button>
@@ -1944,6 +2000,7 @@
       const sideEl = container.querySelector('.mn-side');
       if (sideEl) sideEl.scrollTop = sideY;
       bindEvents();
+      fillFiles(container, state.useLocalFallback ? null : sb);
       placeNote();
     }
 
