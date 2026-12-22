@@ -1,12 +1,13 @@
 /* 노트 안의 시트 블록 — 구글시트처럼 칸을 옮겨 다니며 쓰는 표. notes.js 보다 먼저 불러온다.
-   블록: { id, type:'sheet', name, half, tab, tabs:[{ name, w:[열 너비], rows:[[칸]] }] }
+   블록: { id, type:'sheet', name, half, small, tab, tabs:[{ name, w:[열 너비], rows:[[칸]] }] }
    칸: 글자만 있으면 '글자', 꾸밈이 있으면 { t:'글자', b:1, bg:'#색' }  (수식·동시 편집은 없음) */
 (function () {
   'use strict';
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const val = c => c == null ? '' : typeof c === 'object' ? String(c.t ?? '') : String(c);
   const okColor = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '';
-  const css = c => c && typeof c === 'object' ? `${c.b ? 'font-weight:600;' : ''}${okColor(c.bg) ? `background-color:${c.bg};` : ''}` : '';
+  const dark = h => { const n = parseInt(h.length < 7 ? h.slice(1).replace(/./g, '$&$&') : h.slice(1, 7), 16); return (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 < 120; };
+  const css = c => c && typeof c === 'object' ? `${c.b ? 'font-weight:600;' : ''}${okColor(c.bg) ? `background-color:${c.bg};${dark(c.bg) ? 'color:#fff;' : ''}` : ''}` : '';
   const colName = i => (i >= 26 ? colName(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + i % 26);
   const DEF_W = 150, MIN_ROWS = 8, MIN_COLS = 4, SPARE_ROWS = 3;
   const COLORS = [['#fff2cc', '노랑'], ['#fbdcc0', '주황'], ['#f9dfe6', '분홍'], ['#d9eaf7', '파랑'], ['#dcefdc', '초록'], ['', '색 없음']];
@@ -77,8 +78,9 @@
     const root = bid => container.querySelector(`.mn-sh[data-sh="${CSS.escape(bid)}"]`);
     const cellEl = (bid, r, c) => root(bid)?.querySelector(`td[data-rc="${r}:${c}"]`);
     const box = () => ({ r0: Math.min(sel.r, sel.r2), r1: Math.max(sel.r, sel.r2), c0: Math.min(sel.c, sel.c2), c1: Math.max(sel.c, sel.c2) });
-    const shownRows = t => Math.max(MIN_ROWS, usedRows(t) + SPARE_ROWS);
-    const shownCols = t => Math.max(MIN_COLS, usedCols(t) + 1);
+    // small: 메모 사이에 끼는 작은 표 — 빈 칸을 한 줄만 둔다
+    const shownRows = (t, b) => b.small ? usedRows(t) + 1 : Math.max(MIN_ROWS, usedRows(t) + SPARE_ROWS);
+    const shownCols = (t, b) => b.small ? Math.max(1, usedCols(t)) : Math.max(MIN_COLS, usedCols(t) + 1);
 
     function put(t, r, c, v) {
       while (t.rows.length <= r) t.rows.push([]);
@@ -99,7 +101,7 @@
     }
 
     function grid(b) {
-      const t = tabOf(b), R = shownRows(t), C = shownCols(t);
+      const t = tabOf(b), R = shownRows(t, b), C = shownCols(t, b);
       const w = Array.from({ length: C }, (_, j) => t.w?.[j] || DEF_W);
       return `<table class="mn-sh-t" style="width:${w.reduce((a, x) => a + x, 36)}px"><colgroup><col style="width:36px">${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup>
         <thead><tr><th></th>${w.map((_, j) => `<th data-shcol="${j}">${colName(j)}<i data-shw="${j}" title="끌어서 너비 조절"></i></th>`).join('')}</tr></thead>
@@ -162,7 +164,7 @@
       const b = find(bid);
       if (!b) return;
       const t = tabOf(b), el = root(bid);
-      const R = shownRows(t), C = shownCols(t);
+      const R = shownRows(t, b), C = shownCols(t, b);
       if (el.querySelectorAll('tbody tr').length !== R || el.querySelectorAll('thead th').length !== C + 1) draw(bid);
       r = Math.max(0, Math.min(R - 1, r)); c = Math.max(0, Math.min(C - 1, c));
       if (extend && sel && sel.bid === bid) { sel.r2 = r; sel.c2 = c; paint(); cellEl(bid, r, c)?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return; }
