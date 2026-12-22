@@ -1813,6 +1813,20 @@
         scheduleSavePage(pg.id);
       });
 
+      // 제목에서 엔터 → 본문 첫 줄로 (한글 조합 중 엔터는 무시)
+      q('#mnTitleIn')?.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || !isEditablePage(pg)) return;
+        e.preventDefault();
+        pg.blocks = pg.blocks || [];
+        const first = pg.blocks[0];
+        if (first && ['text', 'h1', 'h2', 'h3', 'todo'].includes(first.type) && focusBlock(first.id, true)) return;
+        const nb = { id: uid('b'), type: 'text', html: '' };
+        pg.blocks.unshift(nb);
+        scheduleSavePage(pg.id);
+        render();
+        focusBlock(nb.id, true);
+      });
+
       q('#mnFavBtn')?.addEventListener('click', () => { if (pg) { pg.is_fav = !pg.is_fav; scheduleSavePage(pg.id); render(); } });
       q('#mnShareBtn')?.addEventListener('click', () => { state.shareMenuOpen = !state.shareMenuOpen; render(); });
       q('#mnShareClose')?.addEventListener('click', () => { state.shareMenuOpen = false; render(); });
