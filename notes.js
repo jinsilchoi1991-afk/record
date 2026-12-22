@@ -193,6 +193,7 @@
     if (b.type === 'toggle') return `<details open class="mn-toggle-box"><summary style="font-weight:600;cursor:pointer">${esc(b.title)}</summary><div class="mn-toggle-body">${esc(b.body)}</div></details>`;
     if (b.type === 'table') return `<div class="mn-card-box"><div class="mn-card-hd"><span>▦ ${esc(b.caption || '표')}</span></div><div style="overflow-x:auto"><table class="mn-tbl"><thead><tr>${(b.headers || []).map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${(b.rows || []).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
     if (b.type === 'image' || b.type === 'pdf' || b.type === 'file') return fileCard(b, '');
+    if (b.type === 'sheet') return MySheet.readonly(b);
     return `<div class="mn-blk"><div class="mn-blk-body ${['h1', 'h2', 'h3'].includes(b.type) ? b.type : ''} ${['h1', 'h2', 'h3'].includes(b.type) ? (b.style || '') : ''}">${b.html || esc(b.text)}</div></div>`;
   }
 
@@ -683,6 +684,7 @@
       const body = () => plainOf(b.html !== undefined ? b.html : esc(b.text || ''));
       if (b.type === 'todo') return (b.checked ? '- [x] ' : '- [ ] ') + body();
       if (b.type === 'divider') return '---';
+      if (b.type === 'sheet') return MySheet.text(b);
       if (b.type === 'toggle') return (b.title || '') + (b.body ? '\n' + b.body : '');
       if (b.type === 'table') return [(b.headers || []).join('\t'), ...(b.rows || []).map(r => r.join('\t'))].join('\n');
       if (b.type === 'image' || b.type === 'pdf' || b.type === 'file') return filePath(b.url) ? (b.name || '') : `${b.name || ''} ${b.url || ''}`.trim();
@@ -845,6 +847,7 @@
       { k: 'todo', label: '☑ 체크리스트', cmd: '/할일', keys: '/할일 /todo /체크' },
       { k: 'toggle', label: '▶ 토글 (접기/펼치기)', cmd: '/토글', keys: '/토글 /toggle' },
       { k: 'table', label: '▦ 표 추가', cmd: '/표', keys: '/표 /table' },
+      { k: 'sheet', label: '▤ 시트 (구글시트처럼)', cmd: '/시트', keys: '/시트 /sheet /용어' },
       { k: 'divider', label: '― 구분선', cmd: '/구분선', keys: '/구분선 /선 /divider' },
       { k: 'page', label: '📄 하위 페이지 넣기', cmd: '/페이지', keys: '/페이지 /page' }
     ];
@@ -936,6 +939,7 @@
         }
       } else if (it.k === 'toggle') put([{ id: uid('b'), type: 'toggle', open: true, title: '새 토글', body: '내용 입력' }]);
       else if (it.k === 'table') put([{ id: uid('b'), type: 'table', caption: '표', headers: ['항목', '내용', '비고'], rows: [['', '', '']] }]);
+      else if (it.k === 'sheet') put([MySheet.create(uid('b'))]);
       else if (it.k === 'divider') put([{ id: uid('b'), type: 'divider' }]);
       else if (it.k === 'pat') put(linesToBlocks((it.pat.content || '').split(/\r?\n/)));
       else if (it.k === 'page') {
@@ -1487,10 +1491,82 @@
       }
     });
 
+    // ---------- 시트 블록 · 전체 검색 ----------
+    const sheets = MySheet.attach(container, {
+      page: () => state.pages[state.currentId],
+      save: key => scheduleSavePage(state.currentId, key ? { key } : {}),
+      render: () => render()
+    });
+    // 페이지마다 찾을 글자를 한 번 뽑아 두고, 고친 페이지만 다시 뽑는다
+    const sidx = {};
+    function pageLines(p) {
+      const old = sidx[p.id];
+      if (old && old.u === p.updated_at && old.b === p.blocks) return old.lines;
+      const lines = [];
+      (p.blocks || []).forEach(b => {
+        if (b.type === 'child_page' || b.type === 'divider') return;
+        if (b.type === 'sheet') {
+          b.tabs.forEach((t, ti) => t.rows.forEach((r, ri) => {
+            const cells = r.map(MySheet.val);
+            if (cells.some(Boolean)) lines.push({ bid: b.id, tab: ti, r: ri, cells, txt: cells.join(' · ') });
+          }));
+        } else blockText(b).split('\n').forEach(x => { if (x.trim()) lines.push({ bid: b.id, txt: x.trim() }); });
+      });
+      lines.forEach(l => { l.low = l.txt.toLowerCase(); });
+      sidx[p.id] = { u: p.updated_at, b: p.blocks, lines };
+      return lines;
+    }
+    function hitsHtml(query, under) {
+      const qv = String(query || '').trim().toLowerCase();
+      if (!qv) return '';
+      const mark = t => {
+        const i = t.toLowerCase().indexOf(qv);
+        if (i < 0) return esc(t.slice(0, 90));
+        const a = Math.max(0, i - 24);
+        return (a ? '…' : '') + esc(t.slice(a, i)) + '<mark>' + esc(t.slice(i, i + qv.length)) + '</mark>' + esc(t.slice(i + qv.length, i + qv.length + 70));
+      };
+      const LIM = under ? 200 : 60, out = [];
+      const pages = Object.values(state.pages).filter(p => !under || isDescendant(p.id, under));
+      const line = (p, l, i) => `<button class="mn-hit" data-hit="${esc(p.id)}" data-li="${i}">${under ? `<span class="where">${esc(p.icon)} ${esc(p.title)}</span>` : ''}${l.cells && under ? `<span class="cells">${l.cells.filter(Boolean).map(c => `<span>${c.toLowerCase().includes(qv) ? mark(c) : esc(c.slice(0, 120))}</span>`).join('')}</span>` : mark(l.txt)}</button>`;
+      let n = 0;
+      const add = h => { if (n < LIM) out.push(h); n++; };
+      if (!under) pages.filter(p => p.title.toLowerCase().includes(qv)).forEach(p => add(`<button class="mn-hit ttl" data-hit="${esc(p.id)}">${esc(p.icon)} ${mark(p.title)}</button>`));
+      for (const p of pages) {
+        const ls = pageLines(p);
+        let first = true;
+        ls.forEach((l, i) => {
+          if (!l.low.includes(qv)) return;
+          if (first && !under) add(`<div class="mn-hit-pg">${esc(p.icon)} ${esc(p.title)}</div>`);
+          first = false;
+          add(line(p, l, i));
+        });
+      }
+      const gp = Object.values(state.pages).find(p => p.page_type === 'glossary');
+      if (gp) state.glossary.forEach(g => {
+        const cells = [g.ko, g.en, g.zh, g.note].filter(Boolean);
+        if (cells.join(' ').toLowerCase().includes(qv)) add(line(gp, { cells, txt: cells.join(' · ') }, 'gl'));
+      });
+      if (!n) return '<p class="mn-hint" style="padding:8px 10px">찾은 내용이 없습니다.</p>';
+      return out.join('') + (n > LIM ? `<p class="mn-hint" style="padding:8px 10px">앞의 ${LIM}개만 보입니다. 더 길게 적어 보세요.</p>` : '');
+    }
+    container.addEventListener('click', e => {
+      const h = e.target.closest?.('[data-hit]');
+      if (!h) return;
+      const p = state.pages[h.dataset.hit], li = h.dataset.li;
+      if (!p) return;
+      if (li === 'gl') state.glQuery = h.closest('#mnTermHits') ? state.termQ : state.search;
+      const l = li && li !== 'gl' ? pageLines(p)[Number(li)] : null;
+      openPage(p.id);
+      if (!l) return;
+      if (l.cells) { const qv = (h.closest('#mnTermHits') ? state.termQ : state.search).trim().toLowerCase(); sheets.reveal(l.bid, l.tab, l.r, Math.max(0, l.cells.findIndex(c => c.toLowerCase().includes(qv)))); return; }
+      const row = container.querySelector(`[data-blkrow="${CSS.escape(l.bid)}"]`);
+      row?.scrollIntoView({ block: 'center' });
+      row?.classList.add('mn-flash');
+    });
+
     // ---------- 렌더링 ----------
     function renderTree(parentId, depth) {
-      const q = state.search.trim().toLowerCase();
-      return getChildren(parentId).filter(p => !q || p.title.toLowerCase().includes(q) || getChildren(p.id).some(c => c.title.toLowerCase().includes(q))).map(p => {
+      return getChildren(parentId).map(p => {
         const sub = getChildren(p.id);
         const open = !!state.expanded[p.id];
         const on = state.currentId === p.id;
@@ -1507,8 +1583,9 @@
       }).join('');
     }
 
-    function renderEditorBlocks(pg) {
-      return (pg.blocks || []).map(b => {
+    const isSplit = pg => !!pg?.props?._split && (pg.blocks || []).some(b => b.type === 'sheet');
+    function renderEditorBlocks(pg, only) {
+      return (pg.blocks || []).filter(b => !only || (only === 'sheet') === (b.type === 'sheet')).map(b => {
         const handle = `<span class="mn-handle" draggable="true" data-dragblk="${esc(b.id)}" title="잡아서 순서 이동">⋮⋮</span>`;
         const del = `<button class="mn-mini" data-delblk="${esc(b.id)}" title="삭제">✕</button>`;
         const wrap = (inner, alignCenter = false) => `<div class="mn-blk" data-blkrow="${esc(b.id)}" ${alignCenter ? 'style="align-items:center"' : ''}>${handle}${inner}</div>`;
@@ -1563,6 +1640,7 @@
               </div>`);
         }
         if (b.type === 'image' || b.type === 'pdf' || b.type === 'file') return wrap(fileCard(b, del));
+        if (b.type === 'sheet') return `<div class="mn-blk ${b.half ? 'half' : ''}" data-blkrow="${esc(b.id)}">${handle}${sheets.html(b, del)}</div>`;
         return '';
       }).join('');
     }
@@ -1584,6 +1662,7 @@
           </div>
           <div class="mn-share-wrap">
             <span id="mnSaveStatus" class="mn-hint" style="margin-right:4px">${esc(state.saveLabel)}</span>
+            ${pg.page_type === 'page' && (pg.blocks || []).some(b => b.type === 'sheet') ? `<button id="mnSplitBtn" class="mn-btn" title="메모와 시트 배치 바꾸기">${isSplit(pg) ? '☰ 위아래로' : '◫ 나란히'}</button>` : ''}
             <button id="mnFavBtn" class="mn-btn" title="즐겨찾기">${pg.is_fav ? '★' : '☆'}</button>
             <button id="mnShareBtn" class="mn-btn ${pg.is_shared ? 'pri' : ''}">${pg.is_shared ? '🔗 공유 중 ▾' : '🔗 공유 ▾'}</button>
             ${pg.page_type === 'page' ? `<button id="mnDelPageBtn" class="mn-btn" style="color:var(--mn-bad)" title="페이지 삭제">삭제</button>` : ''}
@@ -1909,9 +1988,10 @@
       }
 
       // 3) 일반 노션 페이지
-      const propKeys = Object.keys(pg.props || {});
+      const propKeys = Object.keys(pg.props || {}).filter(k => !k.startsWith('_'));   // _ 로 시작하면 화면 설정값
+      const hasSheet = (pg.blocks || []).some(b => b.type === 'sheet'), split = isSplit(pg);
       return `
-        <div id="mnDropZone" class="mn-page" style="transition:background .15s">
+        <div id="mnDropZone" class="mn-page ${hasSheet ? 'mn-wide' : ''}" style="transition:background .15s">
           ${topCrumbs}
           <div class="mn-title-row">
             <button id="mnIconBtn" class="mn-icon-btn" title="아이콘 변경">${esc(pg.icon)}</button>
@@ -1921,7 +2001,15 @@
             <div class="mn-props">
               ${propKeys.map(k => `<div class="mn-prop-row"><label>${esc(k)}</label><input data-prop="${esc(k)}" value="${esc(pg.props[k])}"/></div>`).join('')}
             </div>` : ''}
-          <div class="mn-blocks">${renderEditorBlocks(pg)}</div>
+          ${pg.props?._terms ? `
+            <div class="mn-terms">
+              <input id="mnTermQ" type="search" value="${esc(state.termQ || '')}" placeholder="🔍 용어 찾기 — 한글·영어·중국어 (모든 통역 건의 메모와 시트)"/>
+              <button id="mnTermAdd" class="mn-btn pri">＋ 통역 건 추가</button>
+            </div>
+            <div id="mnTermHits">${hitsHtml(state.termQ, pg.id)}</div>` : ''}
+          <div class="${split ? 'mn-split' : 'mn-nosplit'}">
+          <div class="mn-split-l">
+          <div class="mn-blocks">${renderEditorBlocks(pg, split ? 'memo' : '')}</div>
           <div class="mn-quick">
             <span class="mn-hint">+</span>
             <input id="mnQuickIn" placeholder="글을 입력하세요. 명령은 '/' · 파일은 끌어다 놓기"/>
@@ -1938,8 +2026,12 @@
             <button class="mn-slash-item" data-slash="todo"><span>☑ 체크리스트</span><span class="cmd">/할일</span></button>
             <button class="mn-slash-item" data-slash="toggle"><span>▶ 토글 (접기/펼치기)</span><span class="cmd">/토글</span></button>
             <button class="mn-slash-item" data-slash="table"><span>▦ 표 추가</span><span class="cmd">/표</span></button>
+            <button class="mn-slash-item" data-slash="sheet"><span>▤ 시트 (구글시트처럼)</span><span class="cmd">/시트</span></button>
             <button class="mn-slash-item" data-slash="divider"><span>― 구분선</span><span class="cmd">/구분선</span></button>
             ${state.patterns.length ? `<div class="mn-hint" style="padding:6px 10px 2px;font-weight:700;border-top:1px solid var(--mn-soft);margin-top:4px">🧩 내 패턴</div>` + state.patterns.map(p => `<button class="mn-slash-item" data-pat="${esc(p.trigger)}"><span><b>${esc(p.trigger)}</b> ${esc(p.label)}</span><span class="cmd">패턴</span></button>`).join('') : ''}
+          </div>
+          </div>
+          ${split ? `<div class="mn-split-r">${renderEditorBlocks(pg, 'sheet')}<button class="mn-btn" data-slash="sheet">＋ 시트</button></div>` : ''}
           </div>
           <p class="mn-hint" style="margin-top:10px">💡 줄을 드래그하면 <b>H1·H2·H3 · 굵게 · 형광펜</b> 툴바가 뜹니다 (제목 H1–H3만 줄 배경색 변경 가능) · 왼쪽 <b>⋮⋮</b>로 블록 순서 이동 · 줄 안에서 <code>/</code> 로 명령 · 여러 줄을 끌어 선택해 <b>Ctrl+C·X·V</b> · <b>Ctrl+Z</b> 되돌리기 · <code>/수동광고</code> 등 내 패턴 입력 가능</p>
         </div>`;
@@ -1975,13 +2067,16 @@
                       <span class="sb">메타 · 벤치마킹</span>
                     </button>
                   </div>
-                  <input id="mnSideSearch" class="mn-search" type="search" value="${esc(state.search)}" placeholder="🔍 페이지 빠른 검색…"/>
+                  <input id="mnSideSearch" class="mn-search" type="search" value="${esc(state.search)}" placeholder="🔍 제목·내용·시트 검색…"/>
+                  <div id="mnHits" ${state.search.trim() ? '' : 'hidden'}>${hitsHtml(state.search)}</div>
+                  <div id="mnTreeBox" ${state.search.trim() ? 'hidden' : ''}>
                   ${favs.length ? `<div class="mn-sec-hd"><span>즐겨찾기</span></div>` + favs.map(p => `<div class="mn-tree-item ${state.currentId === p.id ? 'on' : ''}" data-open="${esc(p.id)}" style="padding-left:28px"><span class="mn-tree-ico">${esc(p.icon)}</span><span class="mn-tree-title">${esc(p.title)}</span></div>`).join('') : ''}
                   <div class="mn-sec-hd" id="mnRootDrop" style="margin-top:8px">
                     <span title="끌어서 순서와 위치를 바꿀 수 있습니다">개인 페이지</span>
                     <button id="mnAddRootBtn" class="mn-mini" title="최상위 새 페이지">+</button>
                   </div>
                   ${renderTree(null, 0)}
+                  </div>
                   <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--mn-soft)">
                     <label class="mn-btn" style="width:100%;justify-content:center;font-size:12px">
                       📥 노션 백업 JSON 가져오기
@@ -2001,6 +2096,7 @@
       if (sideEl) sideEl.scrollTop = sideY;
       bindEvents();
       fillFiles(container, state.useLocalFallback ? null : sb);
+      sheets.after();
       placeNote();
     }
 
@@ -2021,7 +2117,22 @@
       q('#mnIconBtn')?.addEventListener('click', () => openEmojiModal('icon'));
       q('#mnFileIn')?.addEventListener('change', e => { uploadFiles(e.target.files); e.target.value = ''; });
       q('#mnBackBtn')?.addEventListener('click', goBack);
-      q('#mnSideSearch')?.addEventListener('input', e => { state.search = e.target.value; render(); q('#mnSideSearch')?.focus(); });
+      // 글자를 칠 때 화면을 다시 그리지 않는다(한글 조합이 끊기지 않게)
+      q('#mnSideSearch')?.addEventListener('input', e => {
+        state.search = e.target.value;
+        const on = !!state.search.trim();
+        q('#mnHits').innerHTML = hitsHtml(state.search);
+        q('#mnHits').hidden = !on; q('#mnTreeBox').hidden = on;
+      });
+      q('#mnTermQ')?.addEventListener('input', e => { state.termQ = e.target.value; q('#mnTermHits').innerHTML = hitsHtml(state.termQ, pg.id); });
+      q('#mnTermAdd')?.addEventListener('click', () => {
+        const id = createPage(pg.id, '새 통역 건'), np = state.pages[id];
+        np.icon = '🎧'; np.props = { _split: 1 };
+        np.blocks.push(MySheet.create(uid('b'), '용어', ['한국어', 'English', '中文', '메모']));
+        scheduleSavePage(id); openPage(id);
+        const ti = q('#mnTitleIn'); ti?.focus(); ti?.select();
+      });
+      q('#mnSplitBtn')?.addEventListener('click', () => { pg.props = { ...pg.props, _split: isSplit(pg) ? 0 : 1 }; scheduleSavePage(pg.id); render(); });
       q('#mnImportJson')?.addEventListener('change', async e => {
         const f = e.target.files?.[0];
         e.target.value = '';
@@ -2278,6 +2389,7 @@
         if (k === 'todo') pg.blocks.push({ id: uid('b'), type: 'todo', checked: false, html: '새 체크리스트' });
         if (k === 'toggle') pg.blocks.push({ id: uid('b'), type: 'toggle', open: true, title: '새 토글', body: '내용 입력' });
         if (k === 'table') pg.blocks.push({ id: uid('b'), type: 'table', caption: '표', headers: ['항목', '내용', '비고'], rows: [['', '', '']] });
+        if (k === 'sheet') pg.blocks.push(MySheet.create(uid('b')));
         if (k === 'divider') pg.blocks.push({ id: uid('b'), type: 'divider' });
         scheduleSavePage(pg.id); render();
       }
