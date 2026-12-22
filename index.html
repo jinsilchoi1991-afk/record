@@ -8,6 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="./notes.css">
 <style>
 :root{--bg:#f7f8f9;--bg2:#f1f2f4;--card:#fff;--line:#dddfe4;--soft:#e9ebef;--ink:#091227;--ink2:#48546e;--sub:#656f85;--mute:#9aa1ae;
   --navy:#1f2633;--blue:#2f6fed;--blue-soft:#e8f0fe;--ok:#1f845a;--bad:#c9372c;--amber:#b45309}
@@ -252,6 +253,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 </style>
 </head>
 <body>
+<div id="sharedView" hidden></div>
 <div id="login" hidden>
   <h1>목실감 시금부</h1>
   <input id="lemail" type="email" placeholder="이메일" autocomplete="username">
@@ -264,13 +266,13 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <header>
   <div class="top">
     <nav class="groups">
-      <a id="gData">데이터</a><a id="gReview">복기</a><a id="gSites">승인</a><a id="gIncome">수입결산</a><a id="gIdea">아이디어</a>
+      <a id="gData">데이터</a><a id="gReview">복기</a><a id="gSites">승인</a><a id="gIncome">수입결산</a><a id="gNote">노트</a>
     </nav>
     <span id="save"></span>
   </div>
   <div class="sub" id="subBar">
     <div class="seg" id="segData" hidden><button data-snap="today">오늘 요약</button><button data-snap="net">순수익</button><button data-snap="invalid">무효관리</button><button data-snap="push">푸시 수익</button><button data-snap="campaign">캠페인</button><button data-snap="organic">오가닉</button></div>
-    <div class="seg" id="segReview"><button id="vPlan" class="on">계획</button><button id="vReview">복기</button><button id="vMonth">이번 달</button><button id="vGoal">목표</button><button id="vRead">독서</button></div>
+    <div class="seg" id="segReview"><button id="vPlan" class="on">계획</button><button id="vReview">복기</button><button id="vMonth">이번 달</button><button id="vGoal">목표</button></div>
     <div class="seg" id="segIncome" hidden><button data-in="sum" class="on">수입요약</button><button data-in="pay">입금확인</button><button data-in="work">업무내역</button><button data-in="five">5년비교</button><button data-in="fin">재무제표</button></div>
     <div class="date" id="dateBar">
       <button id="dPrev" aria-label="전날">◀</button><input type="date" id="dPick"><button id="dNext" aria-label="다음 날">▶</button><button id="dToday">오늘</button>
@@ -392,6 +394,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div style="margin-top:12px;text-align:right"><button class="btn" id="bkDel" style="color:var(--bad)">이 책 지우기</button></div>
   </div>
 </section>
+<section id="note" hidden></section>
 <section id="idea" hidden>
   <p class="hint">가게를 만든다 → 사람을 모은다 → 단골을 만든다. '지금 상황'과 '나의 생각'은 눌러서 고치면 저장됩니다.</p>
   <div id="ideaBody"></div>
@@ -403,6 +406,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <p class="hint" style="text-align:center"><a href="#" id="logout" style="color:inherit">로그아웃</a></p>
 </main>
 </div>
+<script src="./notes.js"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -619,7 +623,8 @@ document.addEventListener("keydown",ev=>{ if(!ttSel.size) return;
   if(ev.key!=="Delete"&&ev.key!=="Backspace") return; if(/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||"")) return; ev.preventDefault();
   ttClear(); });
 document.addEventListener("keydown",ev=>{ if(!(ev.ctrlKey||ev.metaKey)||ev.key.toLowerCase()!=="z"||ev.shiftKey) return;
-  const el=ev.target||{}; if(el.tagName==="TEXTAREA"||(el.tagName==="INPUT"&&!(el.closest&&el.closest("#tt")))) return;   // 다른 글 칸은 브라우저 되돌리기 그대로
+  const el=ev.target||{}; if(el.isContentEditable||(el.closest&&el.closest("#note"))) return;   // 노트 안에서는 노트의 되돌리기
+  if(el.tagName==="TEXTAREA"||(el.tagName==="INPUT"&&!(el.closest&&el.closest("#tt")))) return;   // 다른 글 칸은 브라우저 되돌리기 그대로
   if(ttBack()) ev.preventDefault(); });
 function ttBack(){ while(ttUndo.length&&ttUndo[ttUndo.length-1].day!==day) ttUndo.pop(); const u=ttUndo.pop(); if(!u) return false;
   saveDay("time",u.t,0); ttSel=new Set(); ttLast=null; renderTime(); return true; }
@@ -1198,18 +1203,22 @@ async function showSnap(k){
 $$("#segData button").forEach(b=>b.onclick=()=>showSnap(b.dataset.snap));
 
 /* ── 큰 분류 ── */
-const SECS=["plan","review","month","read","income","snap","idea"];
+const SECS=["plan","review","month","read","income","snap","idea","note"];
 function hideAll(){ SECS.forEach(x=>$("#"+x).hidden=true); }
 function group(g,sub){
-  ["Data","Review","Sites","Income","Idea"].forEach(n=>$("#g"+n).classList.toggle("on",n.toLowerCase()===g));
-  $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#dateBar").hidden=g!=="review"; $("#subBar").hidden=g==="sites"||g==="idea";
+  ["Data","Review","Sites","Income","Note"].forEach(n=>$("#g"+n).classList.toggle("on",n.toLowerCase()===g));
+  $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#dateBar").hidden=g!=="review"; $("#subBar").hidden=g==="sites"||g==="note";
   if(g==="data") showSnap(sub||"today");
   else if(g==="sites") showSnap("sites");
   else if(g==="income"){ hideAll(); $("#income").hidden=false; location.hash="income"; if(!IN) loadIncome(); else renderIncome(); }
-  else if(g==="idea"){ hideAll(); $("#idea").hidden=false; location.hash="idea"; ideaOpen=null; loadIdeas(); }
+  else if(g==="note"){ hideAll(); $("#note").hidden=false; location.hash="note"; mountNote(); }
   else view(sub||"plan");
 }
-$("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income"); $("#gIdea").onclick=()=>group("idea");
+$("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income"); $("#gNote").onclick=()=>group("note");
+/* ── 노트: notes.js(MyNotion)를 한 번만 붙인다. 아이디어·독서도 이 안으로 옮겼다 ── */
+let noteUser=null, noteOn=false;
+function mountNote(){ if(noteOn) return; noteOn=true;
+  MyNotion.mount(document.getElementById('note'), sb, noteUser).catch(e=>{ console.error(e); noteOn=false; $("#note").innerHTML='<p class="hint">노트를 불러오지 못했습니다. 새로고침해 주세요.</p>'; }); }
 
 /* ── 아이디어: 새 시도 하나에 박스 하나. 내용은 공개 페이지에 두지 않고 day_fields(2000-01-01, ideas)에 둔다 ── */
 const IDEA_DAY="2000-01-01";
@@ -1338,28 +1347,31 @@ $("#mPrev").onclick=()=>mShift(-1); $("#mNext").onclick=()=>mShift(1);
 
 /* ── 화면 전환·날짜 ── */
 function view(v){
-  ["Plan","Review","Month","Goal","Read"].forEach(n=>$("#v"+n).classList.toggle("on",n.toLowerCase()===v));
+  ["Plan","Review","Month","Goal"].forEach(n=>$("#v"+n).classList.toggle("on",n.toLowerCase()===v));
   $("#dateBar").hidden=v==="month"||v==="goal"||v==="read";
   if(v==="goal"){ showSnap("goal"); return; }
   hideAll(); $("#"+v).hidden=false; location.hash=v;
   if(v==="month"){ mon=null; loadMonth(); }
   if(v==="read") renderRead();
 }
-$("#vGoal").onclick=()=>view("goal"); $("#vMonth").onclick=()=>view("month"); $("#vPlan").onclick=()=>view("plan"); $("#vReview").onclick=()=>view("review"); $("#vRead").onclick=()=>view("read");
+$("#vGoal").onclick=()=>view("goal"); $("#vMonth").onclick=()=>view("month"); $("#vPlan").onclick=()=>view("plan"); $("#vReview").onclick=()=>view("review");
 function go(d){ if(pending&&!confirm("아직 저장 중인 칸이 있습니다. 그래도 날짜를 바꿀까요?")) { $("#dPick").value=day; return; } day=d; loadAll(); }
 $("#dPrev").onclick=()=>go(shift(day,-1)); $("#dNext").onclick=()=>go(shift(day,1)); $("#dToday").onclick=()=>go(iso(new Date()));
 $("#dPick").onchange=e=>e.target.value&&go(e.target.value);
 
 /* ── 로그인 ── */
-async function start(session){ uid=session.user.id; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); const h=location.hash.slice(1);
-  if(["today","net","invalid","push","campaign","organic"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income"); else if(h==="idea") group("idea");
-  else group("review",["review","month","goal","read"].includes(h)?h:"plan");
+async function start(session){ uid=session.user.id; noteUser=session.user; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); const h=location.hash.slice(1);
+  if(["today","net","invalid","push","campaign","organic"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income"); else if(["note","idea","read"].includes(h)) group("note");
+  else group("review",["review","month","goal"].includes(h)?h:"plan");
   await loadAll(); loadFacts(); renderShots(); }
 $("#lbtn").onclick=async()=>{ $("#lerr").textContent=""; const {data,error}=await sb.auth.signInWithPassword({email:$("#lemail").value.trim(),password:$("#lpw").value});
   if(error){ $("#lerr").textContent="로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요."; return; } start(data.session); };
 $("#lpw").onkeydown=e=>{ if(e.key==="Enter") $("#lbtn").click(); };
 $("#logout").onclick=async e=>{ e.preventDefault(); await sb.auth.signOut(); location.reload(); };
-sb.auth.getSession().then(({data})=>{ if(data.session) start(data.session); else $("#login").hidden=false; });
+/* 주소에 ?s=공유토큰 이 있으면 로그인 없이 그 노트 한 장만 읽기 전용으로 보여 준다 */
+const shareToken=new URLSearchParams(location.search).get("s");
+if(shareToken){ const sv=$("#sharedView"); sv.hidden=false; MyNotion.renderShared(sv, sb, shareToken); }
+else sb.auth.getSession().then(({data})=>{ if(data.session) start(data.session); else $("#login").hidden=false; });
 </script>
 </body>
 </html>

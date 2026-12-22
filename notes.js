@@ -1,0 +1,1793 @@
+/* ============================================================
+   my-notion 핵심 모듈 (window.MyNotion)
+   - 독립 실행(index.html) 및 기존 ads-hub/record/index.html 통합 겸용
+   ============================================================ */
+(function () {
+  const STORAGE_BUCKET = 'mn-files';
+  const LOCAL_KEY = 'my_notion_local_v1';
+
+  const EMOJIS = [
+    ['⭐', '별 star 중요'], ['🔥', '불 fire 핫'], ['✅', '체크 check 완료'], ['📌', '핀 pin 고정'],
+    ['💡', '전구 idea 아이디어'], ['📝', '메모 note 노트'], ['📄', '페이지 page 문서'], ['📚', '책 book 독서 강의'],
+    ['📘', '파란책 강의'], ['🌐', '지구 web 월부 용어'], ['🎙️', '마이크 mic 통역'], ['🎤', '마이크 세미나'],
+    ['💸', '돈 money 세무'], ['🧾', '영수증 tax 계산서'], ['🏠', '집 house 부동산'], ['🏢', '건물 아파트'],
+    ['📅', '달력 calendar 일정'], ['⏰', '시계 time 마감'], ['❤️', '하트 heart 좋아요'], ['🧡', '주황하트'],
+    ['💛', '노란하트'], ['🖤', '검정하트'], ['👏', '박수'], ['🎯', '목표 target'],
+    ['🤝', '악수 모임'], ['🚗', '자동차 car'], ['✈️', '비행기 출장'], ['🛫', '출발 출장'],
+    ['🤖', '로봇 ai 클로드'], ['🔗', '링크 link 공유']
+  ];
+
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const uid = p => p + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+
+  function matchEmoji(kw) {
+    const k = (kw || '').trim().toLowerCase();
+    if (!k) return null;
+    const hit = EMOJIS.find(([, tags]) => tags.toLowerCase().split(' ').some(t => t === k || t.startsWith(k)));
+    return hit ? hit[0] : null;
+  }
+
+  function defaultSeedPages(userId) {
+    return [
+      {
+        id: 'p_adsense', user_id: userId, parent_id: null, title: '애드센스 (월부월백)', icon: '🌐', page_type: 'page', is_fav: true, sort_order: 1, props: {}, is_shared: false, share_token: null,
+        blocks: [
+          { id: 'b1', type: 'h3', style: 'blk-gray', html: '애드센스 · 월부월백 강의 · 조모임 · 독서모임 메인 허브입니다.' },
+          { id: 'b2', type: 'child_page', targetId: 'p_wb_note' }
+        ]
+      },
+      {
+        id: 'p_wb_note', user_id: userId, parent_id: 'p_adsense', title: '강의 노트 시작하기', icon: '📝', page_type: 'page', is_fav: false, sort_order: 1, props: {}, is_shared: false, share_token: null,
+        blocks: [
+          { id: 'b10', type: 'h2', style: 'blk-yellow', html: 'PART 1 - 핵심 요약' },
+          { id: 'b11', type: 'text', html: '원하는 단어를 <span class="hl-yellow"><b>마우스로 드래그</b></span>하면 H1–H3 · 형광펜 · 글자색 툴바가 바로 뜹니다.' },
+          { id: 'b12', type: 'todo', checked: false, html: '강의 교재 PDF를 이 화면에 끌어다 놓아 보기' }
+        ]
+      },
+      {
+        id: 'p_somun', user_id: userId, parent_id: null, title: '소문내기', icon: '👄', page_type: 'page', is_fav: true, sort_order: 2, props: {}, is_shared: false, share_token: null,
+        blocks: [
+          { id: 'b15', type: 'h3', style: 'blk-gray', html: '소문내기 부업 · 메타 광고 · 벤치마킹 메인 허브입니다.' }
+        ]
+      },
+      {
+        id: 'p_workdb', user_id: userId, parent_id: null, title: '통번역 업무관리', icon: '🎙️', page_type: 'database', is_fav: true, sort_order: 3, props: {}, is_shared: false, share_token: null, blocks: []
+      },
+      {
+        id: 'p_work_sample', user_id: userId, parent_id: 'p_workdb', title: 'IFS Food 인증 심사 통역 (예시)', icon: '🎤', page_type: 'page', is_fav: false, sort_order: 1,
+        props: { 상태: '진행 중', 날짜: '2026-12-21 ~ 2026-12-23', 거래처: '한국 김제조사 / SGS China', 금액: '310만 원', 연결: '' }, is_shared: false, share_token: null,
+        blocks: [
+          { id: 'b20', type: 'h2', style: 'blk-yellow', html: '업무 정보 (Claude · Codex가 notion_cli.py로 읽고 업데이트)' },
+          { id: 'b21', type: 'todo', checked: false, html: '발표 자료 PDF 수신 후 이 페이지에 드롭' }
+        ]
+      },
+      {
+        id: 'p_tax', user_id: userId, parent_id: null, title: '세무계획 (현커뮤니케이션)', icon: '💸', page_type: 'page', is_fav: true, sort_order: 3, props: {}, is_shared: false, share_token: null,
+        blocks: [
+          { id: 'b29', type: 'child_page', targetId: 'p_tax_q' },
+          {
+            id: 'b30', type: 'table', caption: '연간 신고 일정표',
+            headers: ['연/월', '원천세 반기', '간이지급명세서', '부가세', '지급명세서'],
+            rows: [['2026 1월', '✅', '✅', '✅', '✅'], ['2026 7월', '✅', '✅', '✅', '—'], ['2027 1월', '1/10', '1월', '1/15', '2/1–3/10']]
+          }
+        ]
+      },
+      {
+        id: 'p_tax_q', user_id: userId, parent_id: 'p_tax', title: '세무 관련 질문', icon: '❓', page_type: 'page', is_fav: false, sort_order: 1, props: {}, is_shared: false, share_token: null,
+        blocks: [
+          { id: 'b31', type: 'h2', style: 'blk-yellow', html: '세무사님께 여쭤볼 질문 모음' },
+          { id: 'b32', type: 'todo', checked: false, html: '부가세 매입 공제/불공제 항목 재확인' }
+        ]
+      },
+      {
+        id: 'p_estate', user_id: userId, parent_id: null, title: '투자물건 관리 · 계약서', icon: '⭐', page_type: 'page', is_fav: true, sort_order: 4, props: {}, is_shared: false, share_token: null,
+        blocks: [
+          {
+            id: 'b40', type: 'table', caption: '보유 자산 현황 (만기 · 전세금 · 계약서)',
+            headers: ['물건', '매수/시세', '전세금', '만기일', '비고'],
+            rows: [['1호기', '-', '-', '-', '아래에 계약서 PDF 첨부']]
+          }
+        ]
+      },
+      {
+        id: 'p_glossary', user_id: userId, parent_id: null, title: '통역 용어집 (통합)', icon: '🌐', page_type: 'glossary', is_fav: true, sort_order: 6, props: {}, is_shared: false, share_token: null,
+        blocks: [
+          { id: 'b50', type: 'h2', style: 'blk-yellow', html: '고객별 주의사항 · 분야별 줄글 메모' },
+          { id: 'b51', type: 'text', html: '고객사별로 조심해야 할 호칭·금지 표현·배경지식을 여기에 줄글이나 하위 페이지(<code>/페이지</code>)로 자유롭게 정리하세요.' }
+        ]
+      },
+      { id: 'p_ideas', user_id: userId, parent_id: null, title: '아이디어 보드', icon: '💡', page_type: 'ideas', is_fav: true, sort_order: 7, props: {}, is_shared: false, share_token: null, blocks: [] },
+      { id: 'p_books', user_id: userId, parent_id: null, title: '독서 · 책장', icon: '📚', page_type: 'books', is_fav: true, sort_order: 8, props: {}, is_shared: false, share_token: null, blocks: [] }
+    ];
+  }
+
+  function defaultSeedGlossary(userId) {
+    return [
+      { id: 1, user_id: userId, category: '식품·인증', ko: '위해요소중점관리', en: 'HACCP', zh: '危害分析与关键控制点', note: 'IFS Food 심사 빈출' },
+      { id: 2, user_id: userId, category: '반도체', ko: '수율 개선', en: 'Yield Improvement', zh: '良率提升', note: '파운드리 공정' },
+      { id: 3, user_id: userId, category: '금융', ko: '유동성 공급', en: 'Liquidity Injection', zh: '流动性注入', note: '중앙은행 브리핑' }
+    ];
+  }
+
+  // ---------- 공유 전용 읽기 뷰어 (?s=token) ----------
+  async function renderShared(container, sb, token) {
+    container.innerHTML = `<div class="mn-root" style="max-width:820px;margin:28px auto;padding:0 16px"><div style="background:#fff;border:1px solid #e9ebef;border-radius:16px;padding:28px"><p class="mn-hint">공유 페이지를 불러오는 중…</p></div></div>`;
+    const { data, error } = await sb.from('mn_pages').select('*').eq('share_token', token).eq('is_shared', true).maybeSingle();
+    if (error || !data) {
+      container.innerHTML = `<div class="mn-root" style="max-width:640px;margin:48px auto;padding:0 16px"><div style="background:#fff;border:1px solid #e9ebef;border-radius:16px;padding:28px;text-align:center"><h2>공유된 페이지를 찾을 수 없습니다</h2><p class="mn-hint">공유가 꺼졌거나 잘못된 링크입니다.</p></div></div>`;
+      return;
+    }
+    const blocksHtml = (data.blocks || []).map(b => renderReadonlyBlock(b)).join('');
+    container.innerHTML = `
+      <div class="mn-root" style="max-width:840px;margin:24px auto 60px;padding:0 16px">
+        <div style="background:#fff;border:1px solid #e9ebef;border-radius:16px;padding:28px 32px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #e9ebef">
+            <span class="mn-hint">🔗 실시간 읽기 전용 공유 페이지</span>
+            <span class="mn-hint">업데이트: ${esc((data.updated_at || '').slice(0, 16).replace('T', ' '))}</span>
+          </div>
+          <h1 style="margin:0 0 18px;font-size:26px;font-weight:800">${esc(data.icon)} ${esc(data.title)}</h1>
+          <div class="mn-blocks">${blocksHtml}</div>
+        </div>
+      </div>`;
+  }
+
+  function renderReadonlyBlock(b) {
+    if (b.type === 'divider') return `<hr style="border:0;border-top:1px solid #e9ebef;margin:10px 0"/>`;
+    if (b.type === 'child_page') return `<div style="padding:8px 12px;border:1px solid #e9ebef;border-radius:10px;background:#f7f8f9">📄 ${esc(b.title || '하위 페이지')}</div>`;
+    if (b.type === 'todo') return `<div class="mn-blk"><span>${b.checked ? '☑' : '☐'}</span><div class="mn-blk-body ${b.checked ? 'done' : ''}">${b.html || esc(b.text)}</div></div>`;
+    if (b.type === 'toggle') return `<details open class="mn-toggle-box"><summary style="font-weight:600;cursor:pointer">${esc(b.title)}</summary><div class="mn-toggle-body">${esc(b.body)}</div></details>`;
+    if (b.type === 'table') return `<div class="mn-card-box"><div class="mn-card-hd"><span>▦ ${esc(b.caption || '표')}</span></div><div style="overflow-x:auto"><table class="mn-tbl"><thead><tr>${(b.headers || []).map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${(b.rows || []).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+    if (b.type === 'image') return `<div class="mn-card-box"><div class="mn-card-hd"><span>🖼️ ${esc(b.name || '이미지')}</span></div><img class="mn-img-view" src="${esc(b.url)}" alt="${esc(b.name || '')}"/></div>`;
+    if (b.type === 'pdf') return `<div class="mn-card-box"><div class="mn-card-hd"><span>📄 ${esc(b.name || 'PDF')}</span><a class="mn-btn" href="${esc(b.url)}" target="_blank" rel="noopener">새 탭에서 열기 ↗</a></div><iframe class="mn-pdf-frame" src="${esc(b.url)}"></iframe></div>`;
+    return `<div class="mn-blk"><div class="mn-blk-body ${['h1', 'h2', 'h3'].includes(b.type) ? b.type : ''} ${['h1', 'h2', 'h3'].includes(b.type) ? (b.style || '') : ''}">${b.html || esc(b.text)}</div></div>`;
+  }
+
+  function defaultSeedPatterns(userId) {
+    return [
+      { id: 1, user_id: userId, trigger: '/수동광고', label: '워드프레스 수동광고 스니펫', content: '<!-- 푸시 수동광고 -->\n[여기에 자주 쓰는 수동광고 코드나 문구를 패턴 관리에서 수정해 두세요]' },
+      { id: 2, user_id: userId, trigger: '/강의틀', label: '강의 노트 기본 틀', content: '## 1. 핵심 요약\n- [ ] 강의 복습 및 적용할 점 1가지\n## 2. Q&A / 인사이트\n' }
+    ];
+  }
+
+  // ---------- 메인 워크스페이스 마운트 ----------
+  async function mount(container, sb, user, opts = {}) {
+    const shareBaseUrl = opts.shareBaseUrl || (location.origin + location.pathname);
+    const state = {
+      sb, user,
+      useLocalFallback: false,
+      pages: {},
+      glossary: [],
+      patterns: [],
+      ideas: [],
+      ideaView: 'board',
+      ideaOpen: null,
+      books: [],
+      bookMonth: new Date().toISOString().slice(0, 7),
+      bookOpen: null,
+      bookMsg: '',
+      currentId: null,
+      historyStack: [],
+      expanded: {},
+      sideOpen: window.innerWidth > 780,
+      search: '',
+      glQuery: '',
+      glCat: '전체',
+      dbViewMode: 'calendar',
+      calYear: new Date().getFullYear(),
+      calMonth: new Date().getMonth(),
+      shareMenuOpen: false,
+      shareToast: '',
+      saveLabel: '저장됨',
+      dragPageId: null,
+      dragBlkId: null,
+      emojiMode: 'insert',
+      saveTimer: null
+    };
+
+    // DOM 뼈대 준비 (플로팅 툴바 & 이모지 모달은 body에 1회 부착)
+    ensureGlobalOverlays();
+
+    function setSaveStatus(txt) {
+      state.saveLabel = txt;
+      const el = container.querySelector('#mnSaveStatus');
+      if (el) el.textContent = txt;
+      if (opts.onStatus) opts.onStatus(txt);
+    }
+
+    async function loadSeedPages(userId) {
+      try {
+        const res = await fetch('./migrated_seed.json', { cache: 'no-store' });
+        if (res.ok) {
+          const j = await res.json();
+          if (Array.isArray(j.pages) && j.pages.length) {
+            return j.pages.map(p => ({ ...p, user_id: userId }));
+          }
+        }
+      } catch (e) {}
+      return defaultSeedPages(userId);
+    }
+
+    async function importPagesList(list) {
+      if (!Array.isArray(list) || !list.length) return 0;
+      const uidVal = user ? user.id : 'local';
+      const normalized = list.map(p => ({ ...p, user_id: uidVal }));
+      // 부모 → 자식 순서로 정렬 (Supabase FK 안전)
+      const byId = Object.fromEntries(normalized.map(p => [p.id, p]));
+      const depthOf = p => {
+        let d = 0, cur = p, guard = 0;
+        while (cur && cur.parent_id && byId[cur.parent_id] && guard < 12) { d++; cur = byId[cur.parent_id]; guard++; }
+        return d;
+      };
+      normalized.sort((a, b) => depthOf(a) - depthOf(b));
+      if (!state.useLocalFallback && sb && user) {
+        for (let i = 0; i < normalized.length; i += 25) {
+          const batch = normalized.slice(i, i + 25).map(p => ({
+            id: p.id, user_id: user.id, parent_id: p.parent_id || null, title: p.title, icon: p.icon || '📄',
+            page_type: p.page_type || 'page', is_fav: !!p.is_fav, sort_order: p.sort_order || 0,
+            props: p.props || {}, blocks: p.blocks || [], is_shared: !!p.is_shared, share_token: p.share_token || null
+          }));
+          await sb.from('mn_pages').upsert(batch);
+        }
+      }
+      normalized.forEach(p => { state.pages[p.id] = p; });
+      if (state.useLocalFallback) saveLocal();
+      return normalized.length;
+    }
+
+    // 데이터 로드 (Supabase 우선, 테이블 미생성 시 로컬스토리지 폴백)
+    async function loadData() {
+      if (sb && user) {
+        const { data: pgRows, error: pgErr } = await sb.from('mn_pages').select('*').eq('user_id', user.id).order('sort_order', { ascending: true });
+        if (!pgErr && pgRows) {
+          if (pgRows.length === 0) {
+            const seed = await loadSeedPages(user.id);
+            await importPagesList(seed);
+          } else {
+            pgRows.forEach(p => { state.pages[p.id] = p; });
+          }
+          const { data: glRows, error: glErr } = await sb.from('mn_glossary').select('*').eq('user_id', user.id).order('id', { ascending: false });
+          if (!glErr && glRows) {
+            if (glRows.length === 0) {
+              const gSeed = defaultSeedGlossary(user.id).map(({ id, ...rest }) => rest);
+              const { data: ins } = await sb.from('mn_glossary').insert(gSeed).select();
+              state.glossary = ins || [];
+            } else {
+              state.glossary = glRows;
+            }
+          }
+          const { data: patRows, error: patErr } = await sb.from('mn_patterns').select('*').eq('user_id', user.id).order('id', { ascending: true });
+          if (!patErr && patRows) {
+            if (patRows.length === 0) {
+              const pSeed = defaultSeedPatterns(user.id).map(({ id, ...rest }) => rest);
+              const { data: insP } = await sb.from('mn_patterns').insert(pSeed).select();
+              state.patterns = insP || [];
+            } else {
+              state.patterns = patRows;
+            }
+          } else {
+            state.patterns = defaultSeedPatterns(user.id);
+          }
+          // 기존 대시보드 아이디어(day_fields) · 독서(settings) 실시간 로드
+          const [idRes, bkRes] = await Promise.all([
+            sb.from('day_fields').select('value').eq('day', '2000-01-01').eq('key', 'ideas').maybeSingle(),
+            sb.from('settings').select('value').eq('key', 'books').maybeSingle()
+          ]);
+          state.ideas = Array.isArray(idRes?.data?.value) ? idRes.data.value : [];
+          state.books = Array.isArray(bkRes?.data?.value) ? bkRes.data.value : [{ id: 'situated', title: '시추에이티드', author: '앤절라 더크워스', start: '2026-12-18', end: '', color: '#3BD43B', img: '', memo: '', saw: '', felt: '', apply: '', total: '' }];
+          state.useLocalFallback = false;
+          setSaveStatus('● Supabase 연결됨');
+          pickInitialPage();
+          return;
+        }
+      }
+      // 폴백: 로컬 저장소
+      state.useLocalFallback = true;
+      const raw = localStorage.getItem(LOCAL_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state.pages = parsed.pages || {};
+        state.glossary = parsed.glossary || [];
+        state.patterns = parsed.patterns || defaultSeedPatterns('local');
+        state.ideas = parsed.ideas || [];
+        state.books = parsed.books || [{ id: 'situated', title: '시추에이티드', author: '앤절라 더크워스', start: '2026-12-18', end: '', color: '#3BD43B', img: '', memo: '', saw: '', felt: '', apply: '', total: '' }];
+      } else {
+        const seed = await loadSeedPages('local');
+        seed.forEach(p => { state.pages[p.id] = p; });
+        state.glossary = defaultSeedGlossary('local');
+        state.patterns = defaultSeedPatterns('local');
+        state.ideas = [];
+        state.books = [{ id: 'situated', title: '시추에이티드', author: '앤절라 더크워스', start: '2026-12-18', end: '', color: '#3BD43B', img: '', memo: '', saw: '', felt: '', apply: '', total: '' }];
+        saveLocal();
+      }
+      setSaveStatus('● 로컬 모드 (SQL 적용 후 클라우드 동기화)');
+      pickInitialPage();
+    }
+
+    function pickInitialPage() {
+      const hashId = location.hash.startsWith('#mn=') ? decodeURIComponent(location.hash.slice(4)) : null;
+      if (hashId && state.pages[hashId]) {
+        state.currentId = hashId;
+      } else {
+        const first = Object.values(state.pages).find(p => p.id === 'p_adsense') || Object.values(state.pages)[0];
+        state.currentId = first ? first.id : null;
+      }
+      if (state.currentId) expandAncestors(state.currentId);
+    }
+
+    function expandAncestors(id) {
+      let cur = state.pages[id];
+      while (cur && cur.parent_id && state.pages[cur.parent_id]) {
+        state.expanded[cur.parent_id] = true;
+        cur = state.pages[cur.parent_id];
+      }
+    }
+
+    function saveLocal() {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify({ pages: state.pages, glossary: state.glossary, patterns: state.patterns, ideas: state.ideas, books: state.books }));
+    }
+
+    async function saveIdeasRemote() {
+      setSaveStatus('저장 중…');
+      if (state.useLocalFallback || !sb || !user) { saveLocal(); setTimeout(() => setSaveStatus('● 로컬 저장됨'), 200); return; }
+      const { error } = await sb.from('day_fields').upsert({ user_id: user.id, day: '2000-01-01', key: 'ideas', value: state.ideas, updated_at: new Date().toISOString() }, { onConflict: 'user_id,day,key' });
+      setSaveStatus(error ? '⚠ 저장 오류' : '● 자동 저장됨');
+    }
+
+    async function saveBooksRemote() {
+      setSaveStatus('저장 중…');
+      if (state.useLocalFallback || !sb || !user) { saveLocal(); setTimeout(() => setSaveStatus('● 로컬 저장됨'), 200); return; }
+      const { error } = await sb.from('settings').upsert({ user_id: user.id, key: 'books', value: state.books, updated_at: new Date().toISOString() }, { onConflict: 'user_id,key' });
+      setSaveStatus(error ? '⚠ 저장 오류' : '● 자동 저장됨');
+    }
+
+    async function savePattern(triggerRaw, label, content) {
+      let trigger = (triggerRaw || '').trim();
+      if (!trigger) return;
+      if (!trigger.startsWith('/')) trigger = '/' + trigger;
+      const existing = state.patterns.find(p => p.trigger === trigger);
+      if (state.useLocalFallback) {
+        if (existing) { existing.label = label; existing.content = content; }
+        else state.patterns.push({ id: Date.now(), user_id: 'local', trigger, label, content });
+        saveLocal();
+      } else {
+        const { data } = await sb.from('mn_patterns').upsert({ user_id: user.id, trigger, label, content }, { onConflict: 'user_id,trigger' }).select().single();
+        if (data) {
+          if (existing) Object.assign(existing, data);
+          else state.patterns.push(data);
+        }
+      }
+      renderPatternModalList();
+      render();
+    }
+
+    async function deletePattern(id) {
+      state.patterns = state.patterns.filter(p => p.id !== id);
+      if (state.useLocalFallback) saveLocal();
+      else await sb.from('mn_patterns').delete().eq('id', id).eq('user_id', user.id);
+      renderPatternModalList();
+      render();
+    }
+
+    function insertPatternIntoPage(pg, pat) {
+      if (!pg || (pg.page_type !== 'page' && pg.page_type !== 'glossary') || !pat) return;
+      pg.blocks = pg.blocks || [];
+      const lines = (pat.content || '').split(/\r?\n/);
+      for (const raw of lines) {
+        const line = raw.trimEnd();
+        if (!line) continue;
+        if (line.startsWith('### ')) pg.blocks.push({ id: uid('b'), type: 'h3', html: esc(line.slice(4)) });
+        else if (line.startsWith('## ')) pg.blocks.push({ id: uid('b'), type: 'h2', html: esc(line.slice(3)) });
+        else if (line.startsWith('# ')) pg.blocks.push({ id: uid('b'), type: 'h1', html: esc(line.slice(2)) });
+        else if (line.startsWith('- [ ] ')) pg.blocks.push({ id: uid('b'), type: 'todo', checked: false, html: esc(line.slice(6)) });
+        else if (line.startsWith('- [x] ')) pg.blocks.push({ id: uid('b'), type: 'todo', checked: true, html: esc(line.slice(6)) });
+        else if (line === '---') pg.blocks.push({ id: uid('b'), type: 'divider' });
+        else pg.blocks.push({ id: uid('b'), type: 'text', html: esc(line) });
+      }
+      scheduleSavePage(pg.id);
+      render();
+    }
+
+    function moveBlockOrder(pg, fromId, toId, placeAfter) {
+      if (!pg || !pg.blocks || !fromId || !toId || fromId === toId) return;
+      const fromIdx = pg.blocks.findIndex(b => b.id === fromId);
+      const toIdx = pg.blocks.findIndex(b => b.id === toId);
+      if (fromIdx < 0 || toIdx < 0) return;
+      const [moved] = pg.blocks.splice(fromIdx, 1);
+      let insertIdx = pg.blocks.findIndex(b => b.id === toId);
+      if (placeAfter) insertIdx += 1;
+      pg.blocks.splice(insertIdx, 0, moved);
+      scheduleSavePage(pg.id);
+      render();
+    }
+
+    function scheduleSavePage(pageId) {
+      const pg = state.pages[pageId];
+      if (!pg) return;
+      pg.updated_at = new Date().toISOString();
+      setSaveStatus('저장 중…');
+      if (state.useLocalFallback) {
+        saveLocal();
+        setTimeout(() => setSaveStatus('● 로컬 저장됨'), 250);
+        return;
+      }
+      clearTimeout(state.saveTimer);
+      state.saveTimer = setTimeout(async () => {
+        const { error } = await sb.from('mn_pages').upsert({
+          id: pg.id, user_id: user.id, parent_id: pg.parent_id, title: pg.title, icon: pg.icon,
+          page_type: pg.page_type, is_fav: pg.is_fav, sort_order: pg.sort_order || 0,
+          props: pg.props || {}, blocks: pg.blocks || [],
+          is_shared: !!pg.is_shared, share_token: pg.share_token || null
+        });
+        setSaveStatus(error ? '⚠ 저장 오류' : '● 자동 저장됨');
+      }, 450);
+    }
+
+    async function deletePageRemote(pageId) {
+      if (state.useLocalFallback) { saveLocal(); return; }
+      await sb.from('mn_pages').delete().eq('id', pageId).eq('user_id', user.id);
+    }
+
+    function getChildren(parentId) {
+      return Object.values(state.pages)
+        .filter(p => (p.parent_id || null) === (parentId || null))
+        .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0) || (a.title || '').localeCompare(b.title || ''));
+    }
+
+    function getBreadcrumb(id) {
+      const arr = [];
+      let cur = state.pages[id];
+      const guard = new Set();
+      while (cur && !guard.has(cur.id)) {
+        guard.add(cur.id);
+        arr.unshift(cur);
+        cur = cur.parent_id ? state.pages[cur.parent_id] : null;
+      }
+      return arr;
+    }
+
+    function openPage(id, { skipHistory = false } = {}) {
+      if (!state.pages[id]) return;
+      if (!skipHistory && state.currentId && state.currentId !== id) {
+        state.historyStack.push(state.currentId);
+        try { history.pushState({ mnPageId: id }, '', '#mn=' + encodeURIComponent(id)); } catch (e) {}
+      }
+      state.currentId = id;
+      state.shareMenuOpen = false;
+      state.shareToast = '';
+      if (window.innerWidth <= 780) state.sideOpen = false;
+      expandAncestors(id);
+      render();
+    }
+
+    function goBack() {
+      const cur = state.pages[state.currentId];
+      if (cur && cur.parent_id && state.pages[cur.parent_id]) {
+        openPage(cur.parent_id, { skipHistory: true });
+        return;
+      }
+      while (state.historyStack.length) {
+        const prev = state.historyStack.pop();
+        if (state.pages[prev]) { openPage(prev, { skipHistory: true }); return; }
+      }
+    }
+
+    window.addEventListener('popstate', e => {
+      const cur = state.pages[state.currentId];
+      if (cur && cur.parent_id && state.pages[cur.parent_id]) {
+        openPage(cur.parent_id, { skipHistory: true });
+      } else if (e.state?.mnPageId && state.pages[e.state.mnPageId]) {
+        openPage(e.state.mnPageId, { skipHistory: true });
+      }
+    });
+
+    function createPage(parentId, title = '새 페이지', pageType = 'page', initialDate = null) {
+      const id = uid('p');
+      const parent = parentId ? state.pages[parentId] : null;
+      const isDbChild = parent && parent.page_type === 'database';
+      const pg = {
+        id, user_id: user ? user.id : 'local', parent_id: parentId || null,
+        title, icon: isDbChild ? '🎤' : '📄', page_type: pageType,
+        is_fav: false, sort_order: getChildren(parentId).length + 1,
+        props: isDbChild ? { 상태: '시작 전', 날짜: initialDate || new Date().toISOString().slice(0, 10), 거래처: '', 금액: '', 연결: '' } : {},
+        blocks: [{ id: uid('b'), type: 'text', html: '' }],
+        is_shared: false, share_token: null
+      };
+      state.pages[id] = pg;
+      scheduleSavePage(id);
+      if (parent && (parent.page_type === 'page' || parent.page_type === 'glossary')) {
+        parent.blocks = parent.blocks || [];
+        parent.blocks.push({ id: uid('b'), type: 'child_page', targetId: id });
+        scheduleSavePage(parent.id);
+      }
+      if (parentId) state.expanded[parentId] = true;
+      render();
+      return id;
+    }
+
+    function isDescendant(possibleChild, ancestorId) {
+      let cur = state.pages[possibleChild];
+      const guard = new Set();
+      while (cur && !guard.has(cur.id)) {
+        guard.add(cur.id);
+        if (cur.id === ancestorId) return true;
+        cur = cur.parent_id ? state.pages[cur.parent_id] : null;
+      }
+      return false;
+    }
+
+    function movePageInto(sourceId, targetParentId) {
+      if (!sourceId || !state.pages[sourceId] || sourceId === targetParentId) return;
+      if (targetParentId && isDescendant(targetParentId, sourceId)) return;
+      const src = state.pages[sourceId];
+      const oldParent = src.parent_id ? state.pages[src.parent_id] : null;
+      if (oldParent && oldParent.blocks) {
+        oldParent.blocks = oldParent.blocks.filter(b => !(b.type === 'child_page' && b.targetId === sourceId));
+        scheduleSavePage(oldParent.id);
+      }
+      src.parent_id = targetParentId || null;
+      if (targetParentId && state.pages[targetParentId]) {
+        const np = state.pages[targetParentId];
+        if (np.page_type === 'page') {
+          np.blocks = np.blocks || [];
+          if (!np.blocks.some(b => b.type === 'child_page' && b.targetId === sourceId)) {
+            np.blocks.push({ id: uid('b'), type: 'child_page', targetId: sourceId });
+          }
+          scheduleSavePage(np.id);
+        } else if (np.page_type === 'database' && (!src.props || !Object.keys(src.props).length)) {
+          src.props = { 상태: '시작 전', 날짜: new Date().toISOString().slice(0, 10), 거래처: '', 금액: '', 연결: '' };
+        }
+        state.expanded[targetParentId] = true;
+      }
+      scheduleSavePage(sourceId);
+      render();
+    }
+
+    // 파일(PDF·이미지) 업로드 → Supabase Storage 또는 ObjectURL 폴백
+    async function uploadFiles(files) {
+      const pg = state.pages[state.currentId];
+      if (!files || !files.length || !pg || (pg.page_type !== 'page' && pg.page_type !== 'glossary')) return;
+      pg.blocks = pg.blocks || [];
+      setSaveStatus('파일 업로드 중…');
+      for (const file of [...files]) {
+        let fileUrl = '';
+        if (!state.useLocalFallback && sb && user) {
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const path = `${user.id}/${Date.now()}_${safeName}`;
+          const { error } = await sb.storage.from(STORAGE_BUCKET).upload(path, file, { upsert: false });
+          if (!error) {
+            const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+            fileUrl = data.publicUrl;
+          }
+        }
+        if (!fileUrl) fileUrl = URL.createObjectURL(file);
+        pg.blocks.push({
+          id: uid('b'),
+          type: file.type.startsWith('image/') ? 'image' : 'pdf',
+          name: file.name,
+          url: fileUrl
+        });
+      }
+      scheduleSavePage(pg.id);
+      render();
+    }
+
+    // 무료 공유 옵션 2: 단일 HTML 파일 생성 (PC 저장 폴더 창 우선, 폴백 다운로드)
+    async function exportHtml(pg) {
+      const bodyParts = (pg.blocks || []).map(b => renderReadonlyBlock(b)).join('\n');
+      const doc = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${esc(pg.title)}</title><style>body{max-width:820px;margin:32px auto;padding:0 20px;font-family:"Pretendard",-apple-system,sans-serif;line-height:1.7;color:#091227}.hl-yellow{background:#fef08a;padding:0 3px;border-radius:4px}.hl-pink{background:#fbcfe8;padding:0 3px;border-radius:4px}.hl-blue{background:#bfdbfe;padding:0 3px;border-radius:4px}.hl-green{background:#bbf7d0;padding:0 3px;border-radius:4px}.hl-gray{background:#e2e8f0;padding:0 3px;border-radius:4px}.blk-yellow{background:#fef9c3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-pink{background:#fce7f3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-gray{background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:600}.tx-red{color:#dc2626;font-weight:600}.tx-blue{color:#2563eb;font-weight:600}.tx-green{color:#16a34a;font-weight:600}.mn-tbl{width:100%;border-collapse:collapse;margin:10px 0}.mn-tbl th,.mn-tbl td{border:1px solid #dddfe4;padding:8px 10px;text-align:left}.mn-tbl th{background:#f7f8f9}.mn-card-box{border:1px solid #e9ebef;border-radius:10px;overflow:hidden;margin:10px 0}.mn-card-hd{background:#f7f8f9;padding:8px 12px;font-weight:600;font-size:13px}.mn-img-view{max-width:100%;display:block;margin:10px auto}.mn-pdf-frame{width:100%;height:560px;border:0}</style></head><body><h1>${esc(pg.icon)} ${esc(pg.title)}</h1>${bodyParts}</body></html>`;
+      const fname = `${(pg.title || 'note').replace(/[\\/:*?"<>|]/g, '_')}.html`;
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: fname,
+            types: [{ description: 'HTML 문서', accept: { 'text/html': ['.html'] } }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(doc);
+          await writable.close();
+          state.shareToast = `✓ "${fname}" 저장 완료!`;
+          render();
+          return;
+        } catch (e) {
+          if (e.name === 'AbortError') return;
+        }
+      }
+      const blob = new Blob([doc], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fname;
+      a.click();
+      state.shareToast = `✓ "${fname}" 다운로드 완료!`;
+      render();
+    }
+
+    // 용어집 추가/삭제/CSV 가져오기
+    async function addGlossaryRow(row) {
+      if (state.useLocalFallback) {
+        row.id = Date.now();
+        state.glossary.unshift(row);
+        saveLocal();
+      } else {
+        const { data } = await sb.from('mn_glossary').insert({ ...row, user_id: user.id }).select().single();
+        if (data) state.glossary.unshift(data);
+      }
+      render();
+    }
+
+    async function deleteGlossaryRow(id) {
+      state.glossary = state.glossary.filter(x => x.id !== id);
+      if (state.useLocalFallback) saveLocal();
+      else await sb.from('mn_glossary').delete().eq('id', id).eq('user_id', user.id);
+      render();
+    }
+
+    async function importGlossaryText(rawText) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const rows = [];
+      for (const line of lines) {
+        const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+        if (cols.length < 2) continue;
+        rows.push({
+          category: (cols[0] || '공통').trim(),
+          ko: (cols[1] || '').trim(),
+          en: (cols[2] || '').trim(),
+          zh: (cols[3] || '').trim(),
+          note: (cols[4] || '').trim()
+        });
+      }
+      if (!rows.length) return 0;
+      if (state.useLocalFallback) {
+        rows.forEach((r, i) => state.glossary.unshift({ ...r, id: Date.now() + i }));
+        saveLocal();
+      } else {
+        const { data } = await sb.from('mn_glossary').insert(rows.map(r => ({ ...r, user_id: user.id }))).select();
+        if (data) state.glossary = [...data.reverse(), ...state.glossary];
+      }
+      render();
+      return rows.length;
+    }
+
+    // ---------- 전역 플로팅 서식 툴바 & 이모지 모달 ----------
+    function ensureGlobalOverlays() {
+      if (!document.getElementById('mnFmtBar')) {
+        const bar = document.createElement('div');
+        bar.id = 'mnFmtBar';
+        bar.className = 'mn-fmt-bar';
+        bar.hidden = true;
+        bar.onmousedown = e => e.preventDefault();
+        bar.innerHTML = `
+          <button data-btype="h1" title="제목 1"><b>H1</b></button>
+          <button data-btype="h2" title="제목 2"><b>H2</b></button>
+          <button data-btype="h3" title="제목 3"><b>H3</b></button>
+          <button data-btype="text" title="일반 본문">본문</button>
+          <span class="mn-fmt-sep"></span>
+          <button data-fmt="bold"><b>B</b></button>
+          <button data-fmt="underline"><u>U</u></button>
+          <button data-fmt="strike"><s>S</s></button>
+          <span class="mn-fmt-sep"></span>
+          <button data-fmt="tx-red" class="tx-red">가</button>
+          <button data-fmt="tx-blue" class="tx-blue">가</button>
+          <button data-fmt="tx-green" class="tx-green">가</button>
+          <span class="mn-fmt-sep"></span>
+          <button data-fmt="hl-yellow" class="hl-yellow">형광</button>
+          <button data-fmt="hl-pink" class="hl-pink">분홍</button>
+          <button data-fmt="hl-blue" class="hl-blue">파랑</button>
+          <button data-fmt="hl-green" class="hl-green">초록</button>
+          <button data-fmt="hl-gray" class="hl-gray">회색</button>
+          <button data-fmt="clear" style="color:#656f85">지움</button>
+          <span id="mnHeadingColorWrap" hidden style="display:inline-flex;align-items:center;gap:3px">
+            <span class="mn-fmt-sep"></span>
+            <button data-hbg="blk-yellow" class="hl-yellow" title="제목 줄 노란색">노란줄</button>
+            <button data-hbg="blk-pink" class="hl-pink" title="제목 줄 분홍색">분홍줄</button>
+            <button data-hbg="blk-gray" class="hl-gray" title="제목 줄 회색">회색줄</button>
+            <button data-hbg="" style="color:#656f85" title="줄 색 없애기">줄지움</button>
+          </span>
+        `;
+        document.body.appendChild(bar);
+      }
+      if (!document.getElementById('mnPatternModal')) {
+        const pb = document.createElement('div');
+        pb.id = 'mnPatternModal';
+        pb.className = 'mn-modal-bg';
+        pb.hidden = true;
+        pb.innerHTML = `
+          <div class="mn-modal" style="max-width:460px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <b style="font-size:14px">🧩 나만의 슬래시 패턴 관리</b>
+              <button id="mnPatClose" class="mn-mini">✕</button>
+            </div>
+            <p class="mn-hint" style="margin:0 0 10px">예: 단축어 <code>/수동광고</code>를 등록해 두면 본문 입력창에서 <code>/수동광고</code> + Enter로 바로 들어갑니다.</p>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+              <div style="display:grid;grid-template-columns:130px 1fr;gap:6px">
+                <input id="mnPatTrigger" placeholder="/수동광고" style="border:1px solid var(--mn-line);border-radius:8px;padding:7px 9px;font-size:13px"/>
+                <input id="mnPatLabel" placeholder="설명 (예: 푸시 수동광고 틀)" style="border:1px solid var(--mn-line);border-radius:8px;padding:7px 9px;font-size:13px"/>
+              </div>
+              <textarea id="mnPatContent" placeholder="삽입될 내용 (여러 줄 가능 · ## 제목, - [ ] 체크리스트 지원)" style="width:100%;min-height:84px;border:1px solid var(--mn-line);border-radius:8px;padding:8px 9px;font-size:13px"></textarea>
+              <button id="mnPatSave" class="mn-btn pri" style="align-self:flex-end">패턴 저장</button>
+            </div>
+            <div id="mnPatList" style="max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:6px"></div>
+          </div>`;
+        document.body.appendChild(pb);
+      }
+      if (!document.getElementById('mnEmojiModal')) {
+        const bg = document.createElement('div');
+        bg.id = 'mnEmojiModal';
+        bg.className = 'mn-modal-bg';
+        bg.hidden = true;
+        bg.innerHTML = `
+          <div class="mn-modal">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <b id="mnEmojiTitle" style="font-size:13.5px">이모지 넣기 (Alt+E)</b>
+              <button id="mnEmojiClose" class="mn-mini">✕</button>
+            </div>
+            <input id="mnEmojiSearch" class="mn-search" type="search" placeholder="검색 (예: 체크, 별, 돈, 집, 책, 불...)" style="margin-bottom:4px"/>
+            <div id="mnEmojiGrid" class="mn-emoji-grid"></div>
+            <div class="mn-hint">본문에서 <code>:체크 </code> <code>:별 </code> <code>:돈 </code> 입력도 가능</div>
+          </div>`;
+        document.body.appendChild(bg);
+      }
+    }
+
+    function openEmojiModal(mode = 'insert') {
+      state.emojiMode = mode;
+      const bg = document.getElementById('mnEmojiModal');
+      const title = document.getElementById('mnEmojiTitle');
+      const inp = document.getElementById('mnEmojiSearch');
+      title.textContent = mode === 'icon' ? '페이지 아이콘 변경' : '이모지 넣기 (Alt+E / Ctrl+Shift+E)';
+      bg.hidden = false;
+      inp.value = '';
+      renderEmojiList('');
+      setTimeout(() => inp.focus(), 20);
+    }
+
+    function renderEmojiList(q) {
+      const kw = (q || '').trim().toLowerCase();
+      const grid = document.getElementById('mnEmojiGrid');
+      const items = EMOJIS.filter(([em, tags]) => !kw || tags.toLowerCase().includes(kw) || em.includes(kw));
+      grid.innerHTML = items.map(([em, tags]) => `<button data-em="${em}" title="${esc(tags)}">${em}</button>`).join('');
+    }
+
+    function openPatternModal() {
+      const m = document.getElementById('mnPatternModal');
+      if (!m) return;
+      m.hidden = false;
+      renderPatternModalList();
+      setTimeout(() => document.getElementById('mnPatTrigger')?.focus(), 20);
+    }
+
+    function renderPatternModalList() {
+      const box = document.getElementById('mnPatList');
+      if (!box) return;
+      box.innerHTML = state.patterns.map(p => `
+        <div class="mn-pop-card" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <div style="min-width:0;flex:1">
+            <div><b style="color:var(--mn-blue)">${esc(p.trigger)}</b> <span class="mn-hint">${esc(p.label)}</span></div>
+            <div class="mn-hint" style="white-space:pre-line;max-height:42px;overflow:hidden;margin-top:2px">${esc(p.content)}</div>
+          </div>
+          <button class="mn-mini" data-delpat="${p.id}" style="color:var(--mn-bad)">삭제</button>
+        </div>`).join('') || `<div class="mn-hint" style="text-align:center;padding:12px">등록된 패턴이 없습니다.</div>`;
+    }
+
+    // 전역 이벤트 연결 (1회)
+    if (!window.__mnGlobalBound) {
+      window.__mnGlobalBound = true;
+      document.addEventListener('selectionchange', () => {
+        const bar = document.getElementById('mnFmtBar');
+        if (!bar) return;
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || !sel.rangeCount) { bar.hidden = true; return; }
+        const node = sel.anchorNode;
+        const host = (node?.nodeType === 3 ? node.parentElement : node)?.closest?.('[contenteditable="true"][data-mn-bid]');
+        if (!host) { bar.hidden = true; return; }
+        const rect = sel.getRangeAt(0).getBoundingClientRect();
+        if (!rect.width) { bar.hidden = true; return; }
+        const isHeading = ['h1', 'h2', 'h3'].includes(host.dataset.mnBtype);
+        const hWrap = document.getElementById('mnHeadingColorWrap');
+        if (hWrap) hWrap.hidden = !isHeading;
+        bar.style.left = Math.max(220, Math.min(window.innerWidth - 220, rect.left + rect.width / 2)) + 'px';
+        bar.style.top = Math.max(52, rect.top - 8) + 'px';
+        bar.hidden = false;
+      });
+    }
+
+    document.getElementById('mnFmtBar').onclick = e => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      const host = (range.commonAncestorContainer.nodeType === 3 ? range.commonAncestorContainer.parentElement : range.commonAncestorContainer)?.closest?.('[contenteditable="true"][data-mn-bid]');
+      if (!host) return;
+      const bid = host.dataset.mnBid;
+      const pg = state.pages[state.currentId];
+      const blk = pg?.blocks?.find(x => x.id === bid);
+      if (!blk) return;
+
+      const typeBtn = e.target.closest('button[data-btype]');
+      if (typeBtn) {
+        const nt = typeBtn.dataset.btype;
+        blk.type = nt;
+        if (!['h1', 'h2', 'h3'].includes(nt)) blk.style = '';
+        scheduleSavePage(pg.id);
+        sel.removeAllRanges();
+        document.getElementById('mnFmtBar').hidden = true;
+        render();
+        return;
+      }
+
+      const hbgBtn = e.target.closest('button[data-hbg]');
+      if (hbgBtn) {
+        if (['h1', 'h2', 'h3'].includes(blk.type)) {
+          blk.style = hbgBtn.dataset.hbg;
+          scheduleSavePage(pg.id);
+          sel.removeAllRanges();
+          document.getElementById('mnFmtBar').hidden = true;
+          render();
+        }
+        return;
+      }
+
+      const btn = e.target.closest('button[data-fmt]');
+      if (!btn) return;
+      const kind = btn.dataset.fmt;
+      if (kind === 'clear') {
+        const plain = document.createTextNode(range.toString());
+        range.deleteContents();
+        range.insertNode(plain);
+      } else {
+        const el = document.createElement(kind === 'bold' ? 'b' : kind === 'underline' ? 'u' : kind === 'strike' ? 's' : 'span');
+        if (!['bold', 'underline', 'strike'].includes(kind)) el.className = kind;
+        el.appendChild(range.extractContents());
+        range.insertNode(el);
+      }
+      blk.html = host.innerHTML;
+      scheduleSavePage(pg.id);
+      sel.removeAllRanges();
+      document.getElementById('mnFmtBar').hidden = true;
+    };
+
+    document.getElementById('mnPatClose').onclick = () => { document.getElementById('mnPatternModal').hidden = true; };
+    document.getElementById('mnPatternModal').onclick = e => { if (e.target.id === 'mnPatternModal') e.target.hidden = true; };
+    document.getElementById('mnPatSave').onclick = async () => {
+      const tr = document.getElementById('mnPatTrigger').value.trim();
+      const lb = document.getElementById('mnPatLabel').value.trim();
+      const ct = document.getElementById('mnPatContent').value;
+      if (!tr || !ct.trim()) { alert('단축어와 내용을 입력해 주세요.'); return; }
+      await savePattern(tr, lb, ct);
+      document.getElementById('mnPatTrigger').value = '';
+      document.getElementById('mnPatLabel').value = '';
+      document.getElementById('mnPatContent').value = '';
+    };
+    document.getElementById('mnPatList').onclick = e => {
+      const btn = e.target.closest('button[data-delpat]');
+      if (btn) deletePattern(Number(btn.dataset.delpat));
+    };
+
+    document.getElementById('mnEmojiClose').onclick = () => { document.getElementById('mnEmojiModal').hidden = true; };
+    document.getElementById('mnEmojiModal').onclick = e => { if (e.target.id === 'mnEmojiModal') e.target.hidden = true; };
+    document.getElementById('mnEmojiSearch').oninput = e => renderEmojiList(e.target.value);
+    document.getElementById('mnEmojiGrid').onclick = e => {
+      const btn = e.target.closest('button[data-em]');
+      if (!btn) return;
+      const em = btn.dataset.em;
+      const pg = state.pages[state.currentId];
+      document.getElementById('mnEmojiModal').hidden = true;
+      if (state.emojiMode === 'icon' && pg) {
+        pg.icon = em; scheduleSavePage(pg.id); render(); return;
+      }
+      const qi = container.querySelector('#mnQuickIn');
+      if (qi) { qi.value = (qi.value || '') + em + ' '; qi.focus(); }
+    };
+
+    document.addEventListener('keydown', e => {
+      if ((e.altKey && e.key.toLowerCase() === 'e') || (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'e')) {
+        if (!container.offsetParent) return;
+        e.preventDefault();
+        openEmojiModal('insert');
+      } else if (e.key === 'Escape') {
+        const m = document.getElementById('mnEmojiModal');
+        if (m) m.hidden = true;
+      }
+    });
+
+    // ---------- 렌더링 ----------
+    function renderTree(parentId, depth) {
+      const q = state.search.trim().toLowerCase();
+      return getChildren(parentId).filter(p => !q || p.title.toLowerCase().includes(q) || getChildren(p.id).some(c => c.title.toLowerCase().includes(q))).map(p => {
+        const sub = getChildren(p.id);
+        const open = !!state.expanded[p.id];
+        const on = state.currentId === p.id;
+        return `
+          <div>
+            <div class="mn-tree-item ${on ? 'on' : ''}" style="padding-left:${8 + depth * 14}px${depth === 0 ? ';font-weight:600' : ''}" draggable="true" data-pid="${esc(p.id)}">
+              <button class="mn-tree-exp" data-exp="${esc(p.id)}">${sub.length ? (open ? '▾' : '▸') : '·'}</button>
+              ${depth === 0 ? `<span>${esc(p.icon)}</span>` : ''}
+              <span class="mn-tree-title">${esc(p.title)}</span>
+              <button class="mn-tree-add" data-addchild="${esc(p.id)}" title="하위 페이지 추가">+</button>
+            </div>
+            ${sub.length && open ? renderTree(p.id, depth + 1) : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function renderEditorBlocks(pg) {
+      return (pg.blocks || []).map(b => {
+        const handle = `<span class="mn-handle" draggable="true" data-dragblk="${esc(b.id)}" title="잡아서 순서 이동">⋮⋮</span>`;
+        const del = `<button class="mn-mini" data-delblk="${esc(b.id)}" title="삭제">✕</button>`;
+        const wrap = (inner, alignCenter = false) => `<div class="mn-blk" data-blkrow="${esc(b.id)}" ${alignCenter ? 'style="align-items:center"' : ''}>${handle}${inner}</div>`;
+
+        if (b.type === 'child_page') {
+          const t = state.pages[b.targetId];
+          if (!t) return '';
+          return wrap(`<button class="mn-child-btn" data-open="${esc(t.id)}"><span>${esc(t.icon)}</span><b>${esc(t.title)}</b><span class="arrow">하위 페이지 열기 →</span></button><div class="mn-blk-acts">${del}</div>`, true);
+        }
+        if (b.type === 'divider') {
+          return wrap(`<hr style="flex:1;border:0;border-top:1px solid var(--mn-soft)"/><div class="mn-blk-acts">${del}</div>`, true);
+        }
+        if (['text', 'h1', 'h2', 'h3'].includes(b.type)) {
+          const html = b.html !== undefined ? b.html : esc(b.text || '');
+          const isH = ['h1', 'h2', 'h3'].includes(b.type);
+          const cls = (isH ? b.type + ' ' : '') + (isH ? (b.style || '') : '');
+          return wrap(`
+              <div class="mn-blk-body ${cls}" contenteditable="true" data-mn-bid="${esc(b.id)}" data-mn-btype="${esc(b.type)}">${html}</div>
+              <div class="mn-blk-acts">${del}</div>`);
+        }
+        if (b.type === 'todo') {
+          const html = b.html !== undefined ? b.html : esc(b.text || '');
+          return wrap(`
+              <input type="checkbox" ${b.checked ? 'checked' : ''} data-todo="${esc(b.id)}" style="margin-top:4px;cursor:pointer"/>
+              <div class="mn-blk-body ${b.checked ? 'done' : ''}" contenteditable="true" data-mn-bid="${esc(b.id)}" data-mn-btype="todo">${html}</div>
+              <div class="mn-blk-acts">${del}</div>`);
+        }
+        if (b.type === 'toggle') {
+          return wrap(`
+              <div class="mn-toggle-box">
+                <button class="mn-toggle-hd" data-toggle="${esc(b.id)}"><span>${b.open ? '▼' : '▶'}</span><span>${esc(b.title)}</span></button>
+                ${b.open ? `<div class="mn-toggle-body" contenteditable="true" data-mn-tgb="${esc(b.id)}">${esc(b.body)}</div>` : ''}
+              </div>
+              <div class="mn-blk-acts">${del}</div>`);
+        }
+        if (b.type === 'table') {
+          return wrap(`
+              <div class="mn-card-box">
+                <div class="mn-card-hd">
+                  <span>▦ ${esc(b.caption || '표')}</span>
+                  <div>
+                    <button class="mn-mini" data-addrow="${esc(b.id)}">+ 행 추가</button>
+                    ${del}
+                  </div>
+                </div>
+                <div style="overflow-x:auto">
+                  <table class="mn-tbl">
+                    <thead><tr>${(b.headers || []).map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+                    <tbody>${(b.rows || []).map((r, ri) => `<tr>${r.map((c, ci) => `<td contenteditable="true" data-tcell="${esc(b.id)}:${ri}:${ci}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
+                  </table>
+                </div>
+              </div>`);
+        }
+        if (b.type === 'image') {
+          return wrap(`<div class="mn-card-box"><div class="mn-card-hd"><span>🖼️ ${esc(b.name || '이미지')}</span>${del}</div><img class="mn-img-view" src="${esc(b.url)}" alt="${esc(b.name || '')}"/></div>`);
+        }
+        if (b.type === 'pdf') {
+          return wrap(`<div class="mn-card-box"><div class="mn-card-hd"><span>📄 ${esc(b.name || 'PDF')}</span><div><a class="mn-btn" href="${esc(b.url)}" target="_blank" rel="noopener">새 탭 ↗</a> ${del}</div></div><iframe class="mn-pdf-frame" src="${esc(b.url)}"></iframe></div>`);
+        }
+        return '';
+      }).join('');
+    }
+
+    function renderMain(pg) {
+      if (!pg) return `<p class="mn-hint">왼쪽에서 페이지를 선택하거나 새로 만들어 주세요.</p>`;
+      const crumbs = getBreadcrumb(pg.id);
+      const parentPg = pg.parent_id ? state.pages[pg.parent_id] : null;
+      const canBack = !!parentPg || state.historyStack.length > 0;
+      const backLabel = parentPg ? `← ${parentPg.title}` : '← 뒤로';
+      const shareUrl = `${shareBaseUrl}?s=${pg.share_token || ''}`;
+
+      const topCrumbs = `
+        <div class="mn-crumbs">
+          <div class="mn-crumb-left">
+            <button id="mnBackBtn" class="mn-btn" ${canBack ? '' : 'disabled'}>${esc(backLabel)}</button>
+            <span style="opacity:.4">|</span>
+            ${crumbs.map((c, i) => `${i > 0 ? '<span>/</span>' : ''}<button class="mn-crumb-link ${i === crumbs.length - 1 ? 'cur' : ''}" data-open="${esc(c.id)}">${esc(c.icon)} ${esc(c.title)}</button>`).join('')}
+          </div>
+          <div class="mn-share-wrap">
+            <span id="mnSaveStatus" class="mn-hint" style="margin-right:4px">${esc(state.saveLabel)}</span>
+            <button id="mnFavBtn" class="mn-btn" title="즐겨찾기">${pg.is_fav ? '★' : '☆'}</button>
+            <button id="mnShareBtn" class="mn-btn ${pg.is_shared ? 'pri' : ''}">${pg.is_shared ? '🔗 공유 중 ▾' : '🔗 공유 ▾'}</button>
+            ${pg.page_type === 'page' ? `<button id="mnDelPageBtn" class="mn-btn" style="color:var(--mn-bad)" title="페이지 삭제">삭제</button>` : ''}
+            ${state.shareMenuOpen ? `
+              <div class="mn-popover">
+                <div style="display:flex;justify-content:space-between;align-items:center"><b>무료 공유 옵션</b><button id="mnShareClose" class="mn-mini">✕</button></div>
+                <div class="mn-pop-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                    <div><b>1. 실시간 공유 링크</b><div class="mn-hint">수정 시 상대 화면에 실시간 반영</div></div>
+                    <button id="mnToggleShare" class="mn-btn ${pg.is_shared ? 'pri' : ''}">${pg.is_shared ? '켜짐' : '켜기'}</button>
+                  </div>
+                  ${pg.is_shared ? `<div style="display:flex;gap:6px;margin-top:8px"><input readonly value="${esc(shareUrl)}" style="flex:1;min-width:0;font-size:12px;padding:4px 6px;border:1px solid var(--mn-line);border-radius:6px"/><button id="mnCopyShare" class="mn-btn">복사</button></div>` : ''}
+                </div>
+                <button id="mnExportHtml" class="mn-pop-card" style="text-align:left;cursor:pointer">
+                  <div style="display:flex;justify-content:space-between"><b>2. HTML 파일 생성</b><span style="color:var(--mn-blue);font-weight:600">저장 ↓</span></div>
+                  <div class="mn-hint">현재 페이지 그대로 단일 .html 파일 저장</div>
+                </button>
+                ${state.shareToast ? `<div class="mn-toast">${esc(state.shareToast)}</div>` : ''}
+              </div>` : ''}
+          </div>
+        </div>`;
+
+      // 1) 데이터베이스 페이지 (월간 캘린더 + 표 뷰 전환)
+      if (pg.page_type === 'database') {
+        const rows = getChildren(pg.id);
+        const y = state.calYear, m = state.calMonth;
+        const firstDay = new Date(y, m, 1);
+        const startDow = firstDay.getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const prevDays = new Date(y, m, 0).getDate();
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const pad = n => String(n).padStart(2, '0');
+        const fmtDate = (yy, mm, dd) => `${yy}-${pad(mm + 1)}-${pad(dd)}`;
+
+        function rowCoversDate(row, dateStr) {
+          const raw = String(row.props?.날짜 || '').trim();
+          if (!raw) return false;
+          const matches = raw.match(/\d{4}-\d{2}-\d{2}/g);
+          if (!matches) return false;
+          if (matches.length === 1) return matches[0] === dateStr;
+          return dateStr >= matches[0] && dateStr <= matches[1];
+        }
+
+        function statusClass(row) {
+          const s = String(row.props?.상태 || '');
+          if (s.includes('완료')) return 'st-done';
+          if (s.includes('진행')) return 'st-doing';
+          return 'st-todo';
+        }
+
+        const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
+        const cells = [];
+        for (let i = 0; i < totalCells; i++) {
+          let cy = y, cm = m, cd = i - startDow + 1, isOut = false;
+          if (cd < 1) { cm = m - 1; if (cm < 0) { cm = 11; cy = y - 1; } cd = prevDays + cd; isOut = true; }
+          else if (cd > daysInMonth) { cm = m + 1; if (cm > 11) { cm = 0; cy = y + 1; } cd = cd - daysInMonth; isOut = true; }
+          const ds = fmtDate(cy, cm, cd);
+          const evs = rows.filter(r => rowCoversDate(r, ds));
+          const isToday = ds === todayStr;
+          cells.push(`
+            <div class="mn-cal-cell ${isOut ? 'out' : ''} ${isToday ? 'today' : ''}">
+              <div class="mn-cal-day">
+                <span class="num ${isToday ? 'today-badge' : ''}">${cd}</span>
+                <button class="mn-cal-add" data-caladd="${ds}" title="${ds} 업무 추가">+</button>
+              </div>
+              ${evs.map(ev => `<button class="mn-cal-ev ${statusClass(ev)}" data-open="${esc(ev.id)}" title="${esc(ev.title)} (${esc(ev.props?.상태 || '')})">${esc(ev.icon)} ${esc(ev.title)}</button>`).join('')}
+            </div>`);
+        }
+
+        const calHtml = `
+          <div class="mn-cal-hd">
+            <div class="mn-cal-nav">
+              <button id="mnCalPrev" class="mn-btn">◀</button>
+              <b>${y}년 ${m + 1}월</b>
+              <button id="mnCalNext" class="mn-btn">▶</button>
+              <button id="mnCalToday" class="mn-btn">오늘</button>
+            </div>
+            <div class="mn-hint" style="display:flex;gap:10px;align-items:center">
+              <span><i style="display:inline-block;width:10px;height:10px;background:#dbeafe;border-left:2px solid #2563eb;margin-right:4px"></i>시작 전</span>
+              <span><i style="display:inline-block;width:10px;height:10px;background:#fef3c7;border-left:2px solid #d97706;margin-right:4px"></i>진행 중</span>
+              <span><i style="display:inline-block;width:10px;height:10px;background:#dcfce7;border-left:2px solid #16a34a;margin-right:4px"></i>완료</span>
+            </div>
+          </div>
+          <div class="mn-cal-grid">
+            <div class="mn-cal-dow sun">일</div><div class="mn-cal-dow">월</div><div class="mn-cal-dow">화</div><div class="mn-cal-dow">수</div><div class="mn-cal-dow">목</div><div class="mn-cal-dow">금</div><div class="mn-cal-dow sat">토</div>
+            ${cells.join('')}
+          </div>`;
+
+        const tblHtml = `
+          <div class="mn-card-box"><div style="overflow-x:auto">
+            <table class="mn-tbl">
+              <thead><tr><th>업무명 (클릭)</th><th>상태</th><th>날짜</th><th>거래처</th><th>금액</th></tr></thead>
+              <tbody>
+                ${rows.map(r => `
+                  <tr class="clickable" data-open="${esc(r.id)}">
+                    <td><b>${esc(r.icon)} ${esc(r.title)}</b></td>
+                    <td>${esc(r.props?.상태 || '')}</td>
+                    <td>${esc(r.props?.날짜 || '')}</td>
+                    <td>${esc(r.props?.거래처 || '')}</td>
+                    <td>${esc(r.props?.금액 || '')}</td>
+                  </tr>`).join('') || `<tr><td colspan="5" class="mn-hint" style="text-align:center;padding:24px">항목이 없습니다. 오른쪽 위 "+ 새 업무 페이지"를 눌러 추가하세요.</td></tr>`}
+              </tbody>
+            </table>
+          </div></div>`;
+
+        return `
+          ${topCrumbs}
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
+            <div class="mn-title-row" style="margin:0;flex:1;min-width:180px">
+              <button id="mnIconBtn" class="mn-icon-btn">${esc(pg.icon)}</button>
+              <input id="mnTitleIn" class="mn-title-in" value="${esc(pg.title)}"/>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button id="mnDbViewCal" class="mn-btn ${state.dbViewMode === 'calendar' ? 'pri' : ''}">📅 캘린더</button>
+              <button id="mnDbViewTbl" class="mn-btn ${state.dbViewMode === 'table' ? 'pri' : ''}">▦ 표</button>
+              <button id="mnDbAddRow" class="mn-btn soft">+ 새 업무</button>
+            </div>
+          </div>
+          <p class="mn-hint" style="margin-bottom:12px">캘린더의 색깔 박스를 누르면 해당 업무 페이지로 바로 이동합니다. 날짜 칸의 <code>+</code>로 일정을 추가할 수 있습니다.</p>
+          ${state.dbViewMode === 'calendar' ? calHtml : tblHtml}`;
+      }
+
+      // 2) 통역 용어집 페이지
+      if (pg.page_type === 'glossary') {
+        const cats = ['전체', ...new Set(state.glossary.map(g => g.category).filter(Boolean))];
+        const q = state.glQuery.trim().toLowerCase();
+        const list = state.glossary.filter(g => (state.glCat === '전체' || g.category === state.glCat) && (!q || `${g.category} ${g.ko} ${g.en} ${g.zh} ${g.note}`.toLowerCase().includes(q)));
+        return `
+          ${topCrumbs}
+          <div class="mn-title-row">
+            <button id="mnIconBtn" class="mn-icon-btn">${esc(pg.icon)}</button>
+            <input id="mnTitleIn" class="mn-title-in" value="${esc(pg.title)}"/>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <input id="mnGlSearch" type="search" value="${esc(state.glQuery)}" placeholder="한글·영어·중국어 즉시 검색…" style="flex:1;min-width:180px;border:1px solid var(--mn-line);border-radius:9px;padding:7px 10px;font-size:13.5px"/>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              ${cats.map(c => `<button class="mn-btn ${state.glCat === c ? 'pri' : ''}" data-glcat="${esc(c)}">${esc(c)}</button>`).join('')}
+            </div>
+          </div>
+          <div class="mn-pop-card" style="margin-bottom:12px">
+            <div style="display:grid;grid-template-columns:100px 1fr 1fr 1fr 1fr auto;gap:6px" id="mnGlAddForm">
+              <input id="glCatIn" placeholder="분야" style="border:1px solid var(--mn-line);border-radius:7px;padding:6px 8px;font-size:13px"/>
+              <input id="glKoIn" placeholder="한국어" style="border:1px solid var(--mn-line);border-radius:7px;padding:6px 8px;font-size:13px"/>
+              <input id="glEnIn" placeholder="English" style="border:1px solid var(--mn-line);border-radius:7px;padding:6px 8px;font-size:13px"/>
+              <input id="glZhIn" placeholder="中文" style="border:1px solid var(--mn-line);border-radius:7px;padding:6px 8px;font-size:13px"/>
+              <input id="glNoteIn" placeholder="메모" style="border:1px solid var(--mn-line);border-radius:7px;padding:6px 8px;font-size:13px"/>
+              <button id="glAddBtn" class="mn-btn pri">추가</button>
+            </div>
+            <details style="margin-top:8px">
+              <summary class="mn-hint" style="cursor:pointer">📥 엑셀 · 스프레드시트 일괄 붙여넣기 (분야, 한국어, 영어, 중국어, 메모)</summary>
+              <textarea id="glBulkIn" placeholder="엑셀에서 5열(분야·한국어·영어·중국어·메모)을 복사해 그대로 붙여넣으세요" style="width:100%;min-height:80px;margin-top:6px;border:1px solid var(--mn-line);border-radius:8px;padding:8px;font-size:13px"></textarea>
+              <button id="glBulkBtn" class="mn-btn soft" style="margin-top:6px">일괄 등록</button>
+            </details>
+          </div>
+          <div class="mn-card-box"><div style="overflow-x:auto">
+            <table class="mn-tbl">
+              <thead><tr><th>분야</th><th>한국어</th><th>English</th><th>中文</th><th>메모</th><th></th></tr></thead>
+              <tbody>
+                ${list.map(r => `<tr><td><span style="background:var(--mn-bg2);padding:2px 7px;border-radius:6px;font-size:12px">${esc(r.category)}</span></td><td><b>${esc(r.ko)}</b></td><td>${esc(r.en)}</td><td>${esc(r.zh)}</td><td class="mn-hint">${esc(r.note)}</td><td><button class="mn-mini" data-delgl="${r.id}">✕</button></td></tr>`).join('') || `<tr><td colspan="6" class="mn-hint" style="text-align:center;padding:20px">검색 결과가 없습니다.</td></tr>`}
+              </tbody>
+            </table>
+          </div></div>
+          <div id="mnDropZone" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--mn-soft);border-radius:12px">
+            <div class="mn-blocks">${renderEditorBlocks(pg)}</div>
+            <div class="mn-quick">
+              <span class="mn-hint">+</span>
+              <input id="mnQuickIn" placeholder="고객별 주의사항 줄글 작성 · /페이지로 고객별 페이지 추가 · /h2 · :체크 이모지"/>
+              <button id="mnQuickEmoji" class="mn-mini" title="이모지 (Alt+E)">😊</button>
+            </div>
+            <div id="mnSlashMenu" class="mn-slash-menu" hidden>
+              <button class="mn-slash-item" data-slash="page"><span><b>📄 고객별 하위 페이지 넣기</b></span><span class="cmd">/페이지</span></button>
+              <button class="mn-slash-item" data-slash="h2"><span><b>H2 고객사/분야 제목</b></span><span class="cmd">/h2</span></button>
+              <button class="mn-slash-item" data-slash="todo"><span>☑ 체크리스트</span><span class="cmd">/할일</span></button>
+              <button class="mn-slash-item" data-slash="toggle"><span>▶ 토글</span><span class="cmd">/토글</span></button>
+            </div>
+          </div>`;
+      }
+
+      // 2-b) 아이디어 보드 (기존 대시보드 day_fields 실시간 연동)
+      if (pg.page_type === 'ideas') {
+        const IGROUPS = [['due', '기한 있음'], ['later', '나중에, 시간 날 때'], ['drop', '버림']];
+        const ICATS = { '본업': '#F5CE3E', '애드센스': '#F8C3D3', '방문요양': '#8FCB7E', '소문내기': '#E94F8A', '': '#D5D5DB' };
+        const icat = x => (x.cat in ICATS ? x.cat : '');
+        const itag = x => `<span class="mn-itag" style="background:${ICATS[icat(x)]}">${esc(icat(x) || '분야 미정')}</span>`;
+        const grpOf = x => (IGROUPS.some(g => g[0] === x.group) ? x.group : 'later');
+
+        if (state.ideaOpen !== null && state.ideas[state.ideaOpen]) {
+          const x = state.ideas[state.ideaOpen];
+          return `
+            ${topCrumbs}
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <button id="mnIdeaBack" class="mn-btn">← 아이디어 목록</button>
+              <button id="mnIdeaDel" class="mn-btn" style="color:var(--mn-bad)">삭제</button>
+            </div>
+            <div class="mn-card-box" style="padding:18px;display:flex;flex-direction:column;gap:10px">
+              <input id="mnIdeaTitle" class="mn-title-in" style="font-size:20px" value="${esc(x.title || '')}" placeholder="아이디어 제목"/>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:13px">
+                <label>분야 <select data-ik="cat" style="border:1px solid var(--mn-line);border-radius:7px;padding:4px 8px">${Object.keys(ICATS).map(k => `<option value="${k}" ${icat(x) === k ? 'selected' : ''}>${k || '분야 미정'}</option>`).join('')}</select></label>
+                <label>구분 <select data-ik="group" style="border:1px solid var(--mn-line);border-radius:7px;padding:4px 8px">${IGROUPS.map(([g, n]) => `<option value="${g}" ${grpOf(x) === g ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+                <label>기한 <input data-ik="due" value="${esc(x.due || '')}" placeholder="없음" style="border:1px solid var(--mn-line);border-radius:7px;padding:4px 8px;width:110px"/></label>
+              </div>
+              <div><b>지금 상황</b><textarea class="mn-bkarea" data-ik="now">${esc(x.now || '')}</textarea></div>
+              <div><b>나의 생각</b><textarea class="mn-bkarea" data-ik="me">${esc(x.me || '')}</textarea></div>
+              <div><b>가게 · 손님 · 단골</b><textarea class="mn-bkarea" style="min-height:70px" data-ik="funnel">${esc(x.funnel || '')}</textarea></div>
+              <div><b>수익화 가능성</b><textarea class="mn-bkarea" style="min-height:70px" data-ik="money">${esc(x.money || '')}</textarea></div>
+              <div><b>다음에 확인할 것</b><textarea class="mn-bkarea" style="min-height:70px" data-ik="next">${esc(x.next || '')}</textarea></div>
+              ${x.verdict ? `<div class="mn-pop-card"><b>AI 종합 판단:</b> ${esc(x.verdict)}</div>` : ''}
+            </div>`;
+        }
+
+        const boardBody = state.ideaView === 'table'
+          ? `<div class="mn-card-box"><div style="overflow-x:auto"><table class="mn-tbl"><thead><tr><th>#</th><th>아이디어</th><th>분야</th><th>구분</th><th>기한</th><th>수익화</th></tr></thead><tbody>${state.ideas.map((x, i) => `<tr class="clickable" data-iopen="${i}"><td>${i + 1}</td><td><b>${esc((x.title || '').replace(/^\d+\.\s*/, ''))}</b></td><td>${itag(x)}</td><td>${esc((IGROUPS.find(g => g[0] === grpOf(x)) || [])[1])}</td><td>${esc(x.due || '')}</td><td class="mn-hint">${esc(x.money || '')}</td></tr>`).join('') || `<tr><td colspan="6" class="mn-hint" style="text-align:center;padding:24px">등록된 아이디어가 없습니다.</td></tr>`}</tbody></table></div></div>`
+          : IGROUPS.map(([gk, gname]) => {
+              const items = state.ideas.map((x, i) => [x, i]).filter(([x]) => grpOf(x) === gk);
+              return `<div style="font-weight:700;margin:12px 0 6px;font-size:14px">${gname} <span class="mn-hint">${items.length}</span></div>
+                <div class="mn-igrid">${items.map(([x, i]) => `
+                  <div class="mn-icard" data-iopen="${i}" style="border-top:5px solid ${ICATS[icat(x)]}">
+                    <div style="display:flex;justify-content:space-between;align-items:center">${itag(x)}${x.due ? `<span class="mn-ichip d">기한 ${esc(x.due)}</span>` : ''}</div>
+                    <b style="font-size:14.5px">${esc((x.title || '').replace(/^\d+\.\s*/, ''))}</b>
+                    <div class="mn-hint" style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(x.money || x.now || '')}</div>
+                  </div>`).join('') || `<div class="mn-hint">항목 없음</div>`}</div>`;
+            }).join('');
+
+        return `
+          ${topCrumbs}
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+            <div class="mn-title-row" style="margin:0;flex:1"><button id="mnIconBtn" class="mn-icon-btn">${esc(pg.icon)}</button><input id="mnTitleIn" class="mn-title-in" value="${esc(pg.title)}"/></div>
+            <div style="display:flex;gap:6px">
+              <button id="mnIdeaBoardBtn" class="mn-btn ${state.ideaView === 'board' ? 'pri' : ''}">보드</button>
+              <button id="mnIdeaTblBtn" class="mn-btn ${state.ideaView === 'table' ? 'pri' : ''}">표</button>
+              <button id="mnIdeaAdd" class="mn-btn soft">+ 새 아이디어</button>
+            </div>
+          </div>
+          ${boardBody}`;
+      }
+
+      // 2-c) 독서 · 책장 (기존 대시보드 settings.books 실시간 연동)
+      if (pg.page_type === 'books') {
+        const BOOK_COLORS = ['#C8FF1E', '#FFD166', '#9AD1F5', '#F7A8C4', '#B8E0A8', '#D7C4F2', '#FFB38A', '#A8E6E0'];
+        const pad = n => String(n).padStart(2, '0');
+        const isoD = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const shiftD = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return isoD(d); };
+        const today = isoD(new Date());
+        const bkEnd = b => b.end || today;
+        const mdot = s => (s ? `${+s.slice(5, 7)}/${+s.slice(8, 10)}` : '');
+        const bkPeriod = b => (b.start ? `${mdot(b.start)} ~ ${b.end ? mdot(b.end) : '읽는 중'}` : '날짜 미정');
+        const lum = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return 1; const n = parseInt(m[1], 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
+
+        const [ry, rm] = state.bookMonth.split('-').map(Number);
+        const first = new Date(ry, rm - 1, 1), last = new Date(ry, rm, 0).getDate();
+        const mStart = `${state.bookMonth}-01`, mEnd = `${state.bookMonth}-${pad(last)}`;
+        const inMon = state.books.filter(b => b.start && b.start <= mEnd && bkEnd(b) >= mStart);
+        let calWeeks = '<div class="wh">' + ['일', '월', '화', '수', '목', '금', '토'].map(w => `<span>${w}</span>`).join('') + '</div>';
+        const s0 = new Date(first); s0.setDate(1 - first.getDay());
+        for (let w = 0; w < 6; w++) {
+          const ws = new Date(s0); ws.setDate(s0.getDate() + w * 7); const wsI = isoD(ws), weI = shiftD(wsI, 6);
+          if (w > 0 && wsI > mEnd) break;
+          let cells = '';
+          for (let i = 0; i < 7; i++) { const d = shiftD(wsI, i); cells += `<span class="dn ${d.slice(0, 7) !== state.bookMonth ? 'out' : ''} ${d === today ? 'today' : ''}" style="grid-column:${i + 1}">${+d.slice(8)}</span>`; }
+          let row = 2, bars = '';
+          inMon.filter(b => b.start <= weI && bkEnd(b) >= wsI).forEach(b => {
+            const a = b.start < wsI ? 0 : Math.round((new Date(b.start) - new Date(wsI)) / 864e5);
+            const e = bkEnd(b) > weI ? 6 : Math.round((new Date(bkEnd(b)) - new Date(wsI)) / 864e5);
+            const col = b.color || '#C8FF1E';
+            bars += `<div class="bkbar" data-bkopen="${esc(b.id)}" style="grid-row:${row++};grid-column:${a + 1}/${e + 2};background:${esc(col)};color:${lum(col) < .5 ? '#fff' : '#1a1a1a'}">${esc(b.title || '제목 없음')}${b.end ? '' : ' · 읽는 중'}</div>`;
+          });
+          calWeeks += `<div class="wk">${cells}${bars}</div>`;
+        }
+
+        const sortedBooks = [...state.books].sort((a, b) => (!a.end ? 0 : 1) - (!b.end ? 0 : 1) || String(b.start || '').localeCompare(String(a.start || '')));
+        const curBk = state.books.find(b => b.id === state.bookOpen);
+
+        return `
+          ${topCrumbs}
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+            <div class="mn-title-row" style="margin:0;flex:1"><button id="mnIconBtn" class="mn-icon-btn">${esc(pg.icon)}</button><input id="mnTitleIn" class="mn-title-in" value="${esc(pg.title)}"/></div>
+            <button id="mnBkAdd" class="mn-btn pri">+ 책 추가</button>
+          </div>
+          <div class="mn-card-box" style="padding:14px;margin-bottom:14px">
+            <div class="mn-cal-hd" style="margin-bottom:6px">
+              <div class="mn-cal-nav"><button id="mnBkPrev" class="mn-btn">◀</button><b>${ry}년 ${rm}월</b><button id="mnBkNext" class="mn-btn">▶</button></div>
+              <span class="mn-hint">이번 달 ${inMon.length}권 · 다 읽은 책 ${inMon.filter(b => b.end && b.end <= mEnd && b.end >= mStart).length}권</span>
+            </div>
+            <div class="mn-bkcal">${calWeeks}</div>
+          </div>
+          <div class="mn-card-box" style="padding:14px;margin-bottom:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>책장</b><span class="mn-hint">총 ${sortedBooks.length}권 · 완독 ${sortedBooks.filter(b => b.end).length}권</span></div>
+            <div class="mn-shelf">
+              ${sortedBooks.map(b => {
+                const col = b.color || '#C8FF1E', dark = lum(col) < .5;
+                return `<button class="mn-bk ${b.id === state.bookOpen ? 'on' : ''}" data-bkopen="${esc(b.id)}">
+                  <div class="cv ${b.img ? 'img' : ''}" style="background-color:${esc(col)};${b.img ? `background-image:url('${esc(b.img)}');` : ''}color:${dark ? '#fff' : '#111'}"><b>${esc(b.title || '제목 없음')}</b><small>${esc(b.author || '')}</small></div>
+                  <div class="t">${esc(b.title || '제목 없음')}</div><div class="p">${bkPeriod(b)}</div>${b.end ? '' : '<span class="now">읽는 중</span>'}
+                </button>`;
+              }).join('') || '<span class="mn-hint">"+ 책 추가"를 눌러 첫 책을 기록해 보세요.</span>'}
+            </div>
+            <div class="mn-ledge"></div>
+          </div>
+          ${curBk ? `
+            <div class="mn-card-box" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+                <b style="font-size:16px">${esc(curBk.title)} · ${bkPeriod(curBk)}</b>
+                <div style="display:flex;gap:6px;align-items:center">
+                  <span class="mn-toast">${esc(state.bookMsg)}</span>
+                  <button id="mnBkCopy" class="mn-btn pri">월부닷컴용 복사</button>
+                  <button id="mnBkDel" class="mn-btn" style="color:var(--mn-bad)">삭제</button>
+                </div>
+              </div>
+              <div class="mn-bkf">
+                <label>책 제목<input data-bk="title" value="${esc(curBk.title || '')}"/></label>
+                <label>지은이<input data-bk="author" value="${esc(curBk.author || '')}"/></label>
+                <label>시작일<input type="date" data-bk="start" value="${esc(curBk.start || '')}"/></label>
+                <label>완독일 (읽는 중이면 비움)<input type="date" data-bk="end" value="${esc(curBk.end || '')}"/></label>
+                <label>표지 색<input data-bk="color" value="${esc(curBk.color || '#C8FF1E')}"/></label>
+                <label>표지 이미지 주소<input data-bk="img" value="${esc(curBk.img || '')}" placeholder="https://..."/></label>
+              </div>
+              <div><b>읽으면서 메모</b> <span class="mn-hint">(복사 제외)</span><textarea class="mn-bkarea" data-bk="memo">${esc(curBk.memo || '')}</textarea></div>
+              <div><b>1. 본 것</b><textarea class="mn-bkarea" data-bk="saw">${esc(curBk.saw || '')}</textarea></div>
+              <div><b>2. 느낀 것</b><textarea class="mn-bkarea" data-bk="felt">${esc(curBk.felt || '')}</textarea></div>
+              <div><b>3. 적용할 것</b><textarea class="mn-bkarea" data-bk="apply">${esc(curBk.apply || '')}</textarea></div>
+              <div><b>총평</b><textarea class="mn-bkarea" style="min-height:80px" data-bk="total">${esc(curBk.total || '')}</textarea></div>
+            </div>` : ''}`;
+      }
+
+      // 3) 일반 노션 페이지
+      const propKeys = Object.keys(pg.props || {});
+      return `
+        <div id="mnDropZone" style="border-radius:12px;transition:background .15s">
+          ${topCrumbs}
+          <div class="mn-title-row">
+            <button id="mnIconBtn" class="mn-icon-btn" title="아이콘 변경">${esc(pg.icon)}</button>
+            <input id="mnTitleIn" class="mn-title-in" value="${esc(pg.title)}" placeholder="제목 없음"/>
+          </div>
+          ${propKeys.length ? `
+            <div class="mn-props">
+              ${propKeys.map(k => `<div class="mn-prop-row"><label>${esc(k)}</label><input data-prop="${esc(k)}" value="${esc(pg.props[k])}"/></div>`).join('')}
+            </div>` : ''}
+          <div class="mn-blocks">${renderEditorBlocks(pg)}</div>
+          <div class="mn-quick">
+            <span class="mn-hint">+</span>
+            <input id="mnQuickIn" placeholder="/ 블록·패턴 입력 · :체크 이모지 · PDF/사진 드래그 또는 Ctrl+V"/>
+            <button id="mnSlashBtn" class="mn-mini" title="슬래시 블록 메뉴">/</button>
+            <button id="mnPatBtn" class="mn-mini" title="나만의 패턴 관리">🧩</button>
+            <button id="mnQuickEmoji" class="mn-mini" title="이모지 (Alt+E)">😊</button>
+            <label class="mn-mini" title="PDF/사진 첨부" style="cursor:pointer">📎<input id="mnFileIn" type="file" accept=".pdf,image/*" multiple hidden/></label>
+          </div>
+          <div id="mnSlashMenu" class="mn-slash-menu" hidden>
+            <button class="mn-slash-item" data-slash="page"><span><b>📄 하위 페이지 넣기</b></span><span class="cmd">/페이지</span></button>
+            <button class="mn-slash-item" data-slash="h1"><span><b>H1 큰 제목</b></span><span class="cmd">/h1</span></button>
+            <button class="mn-slash-item" data-slash="h2"><span><b>H2 소제목</b></span><span class="cmd">/h2</span></button>
+            <button class="mn-slash-item" data-slash="h3"><span><b>H3 작은 제목</b></span><span class="cmd">/h3</span></button>
+            <button class="mn-slash-item" data-slash="todo"><span>☑ 체크리스트</span><span class="cmd">/할일</span></button>
+            <button class="mn-slash-item" data-slash="toggle"><span>▶ 토글 (접기/펼치기)</span><span class="cmd">/토글</span></button>
+            <button class="mn-slash-item" data-slash="table"><span>▦ 표 추가</span><span class="cmd">/표</span></button>
+            <button class="mn-slash-item" data-slash="divider"><span>― 구분선</span><span class="cmd">/구분선</span></button>
+            ${state.patterns.length ? `<div class="mn-hint" style="padding:6px 10px 2px;font-weight:700;border-top:1px solid var(--mn-soft);margin-top:4px">🧩 내 패턴</div>` + state.patterns.map(p => `<button class="mn-slash-item" data-pat="${esc(p.trigger)}"><span><b>${esc(p.trigger)}</b> ${esc(p.label)}</span><span class="cmd">패턴</span></button>`).join('') : ''}
+          </div>
+          <p class="mn-hint" style="margin-top:10px">💡 줄을 드래그하면 <b>H1·H2·H3 · 굵게 · 형광펜</b> 툴바가 뜹니다 (제목 H1–H3만 줄 배경색 변경 가능) · 왼쪽 <b>⋮⋮</b>로 블록 순서 이동 · <code>/수동광고</code> 등 내 패턴 입력 가능</p>
+        </div>`;
+    }
+
+    function render() {
+      const pg = state.pages[state.currentId];
+      const favs = Object.values(state.pages).filter(p => p.is_fav && p.id !== 'p_adsense' && p.id !== 'p_somun');
+      const adsOn = state.currentId === 'p_adsense' || (pg && isDescendant(pg.id, 'p_adsense'));
+      const somunOn = state.currentId === 'p_somun' || (pg && isDescendant(pg.id, 'p_somun'));
+      container.innerHTML = `
+        <div class="mn-root">
+          <div class="mn-wrap">
+            <div class="mn-grid ${state.sideOpen ? '' : 'no-side'}">
+              ${state.sideOpen ? `
+                <aside class="mn-side">
+                  <div class="mn-side-top">
+                    <button id="mnSideToggle" class="mn-ico-btn" title="사이드바 접기">«</button>
+                    <button id="mnAddChildBtn" class="mn-ico-btn" title="새 페이지 넣기">+</button>
+                  </div>
+                  <div class="mn-hero-pair">
+                    <button class="mn-hero-box ads ${adsOn ? 'on' : ''}" data-open="p_adsense">
+                      <span class="em">🌐</span>
+                      <span class="nm">애드센스</span>
+                      <span class="sb">월부월백 · 강의</span>
+                    </button>
+                    <button class="mn-hero-box somun ${somunOn ? 'on' : ''}" data-open="p_somun">
+                      <span class="em">👄</span>
+                      <span class="nm">소문내기</span>
+                      <span class="sb">메타 · 벤치마킹</span>
+                    </button>
+                  </div>
+                  <input id="mnSideSearch" class="mn-search" type="search" value="${esc(state.search)}" placeholder="🔍 페이지 빠른 검색…"/>
+                  ${favs.length ? `<div class="mn-sec-hd"><span>★ 즐겨찾기</span></div>` + favs.map(p => `<div class="mn-tree-item ${state.currentId === p.id ? 'on' : ''}" data-open="${esc(p.id)}"><span>${esc(p.icon)}</span><span class="mn-tree-title">${esc(p.title)}</span></div>`).join('') : ''}
+                  <div class="mn-sec-hd" id="mnRootDrop" style="margin-top:8px">
+                    <span>개인 페이지 (드래그 이동)</span>
+                    <button id="mnAddRootBtn" class="mn-mini" title="최상위 새 페이지">+</button>
+                  </div>
+                  ${renderTree(null, 0)}
+                  <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--mn-soft)">
+                    <label class="mn-btn" style="width:100%;justify-content:center;font-size:12px">
+                      📥 노션 백업 JSON 가져오기
+                      <input id="mnImportJson" type="file" accept=".json" hidden/>
+                    </label>
+                  </div>
+                </aside>` : `
+                <div class="mn-collapsed-rail">
+                  <button id="mnSideToggle" class="mn-ico-btn" title="사이드바 펼치기">»</button>
+                  <button id="mnAddChildBtn" class="mn-ico-btn" title="새 페이지 넣기">+</button>
+                </div>`}
+              <main class="mn-main">${renderMain(pg)}</main>
+            </div>
+          </div>
+        </div>`;
+      bindEvents();
+    }
+
+    function bindEvents() {
+      const pg = state.pages[state.currentId];
+      const q = sel => container.querySelector(sel);
+
+      q('#mnSideToggle')?.addEventListener('click', () => { state.sideOpen = !state.sideOpen; render(); });
+      q('#mnAddRootBtn')?.addEventListener('click', () => openPage(createPage(null, '새 페이지')));
+      q('#mnAddChildBtn')?.addEventListener('click', () => {
+        if (pg && (pg.page_type === 'page' || pg.page_type === 'database')) createPage(pg.id, '새 하위 페이지');
+        else openPage(createPage(null, '새 페이지'));
+      });
+      q('#mnSlashBtn')?.addEventListener('click', () => { const m = q('#mnSlashMenu'); if (m) m.hidden = !m.hidden; });
+      q('#mnPatBtn')?.addEventListener('click', openPatternModal);
+      q('#mnEmojiBtn')?.addEventListener('click', () => openEmojiModal('insert'));
+      q('#mnQuickEmoji')?.addEventListener('click', () => openEmojiModal('insert'));
+      q('#mnIconBtn')?.addEventListener('click', () => openEmojiModal('icon'));
+      q('#mnFileIn')?.addEventListener('change', e => { uploadFiles(e.target.files); e.target.value = ''; });
+      q('#mnBackBtn')?.addEventListener('click', goBack);
+      q('#mnSideSearch')?.addEventListener('input', e => { state.search = e.target.value; render(); q('#mnSideSearch')?.focus(); });
+      q('#mnImportJson')?.addEventListener('change', async e => {
+        const f = e.target.files?.[0];
+        e.target.value = '';
+        if (!f) return;
+        try {
+          const j = JSON.parse(await f.text());
+          const list = Array.isArray(j) ? j : (j.pages || []);
+          const n = await importPagesList(list);
+          alert(`${n}개 페이지를 가져왔습니다!`);
+          pickInitialPage();
+          render();
+        } catch (err) {
+          alert('JSON 파일 형식을 확인해 주세요: ' + err.message);
+        }
+      });
+
+      q('#mnTitleIn')?.addEventListener('input', e => {
+        if (!pg) return;
+        pg.title = e.target.value;
+        scheduleSavePage(pg.id);
+      });
+
+      q('#mnFavBtn')?.addEventListener('click', () => { if (pg) { pg.is_fav = !pg.is_fav; scheduleSavePage(pg.id); render(); } });
+      q('#mnShareBtn')?.addEventListener('click', () => { state.shareMenuOpen = !state.shareMenuOpen; render(); });
+      q('#mnShareClose')?.addEventListener('click', () => { state.shareMenuOpen = false; render(); });
+      q('#mnToggleShare')?.addEventListener('click', () => {
+        if (!pg) return;
+        pg.is_shared = !pg.is_shared;
+        if (pg.is_shared && !pg.share_token) pg.share_token = uid('s');
+        state.shareToast = pg.is_shared ? '✓ 실시간 공유 링크 활성화됨' : '실시간 공유 꺼짐';
+        scheduleSavePage(pg.id);
+        render();
+      });
+      q('#mnCopyShare')?.addEventListener('click', () => {
+        if (!pg) return;
+        const url = `${shareBaseUrl}?s=${pg.share_token}`;
+        navigator.clipboard?.writeText(url).catch(() => {});
+        state.shareToast = '✓ 링크를 복사했습니다!';
+        render();
+      });
+      q('#mnExportHtml')?.addEventListener('click', () => pg && exportHtml(pg));
+
+      q('#mnDelPageBtn')?.addEventListener('click', async () => {
+        if (!pg || !confirm(`"${pg.title}" 페이지를 삭제할까요?`)) return;
+        const pid = pg.id;
+        const parentId = pg.parent_id;
+        if (parentId && state.pages[parentId]?.blocks) {
+          state.pages[parentId].blocks = state.pages[parentId].blocks.filter(b => !(b.type === 'child_page' && b.targetId === pid));
+          scheduleSavePage(parentId);
+        }
+        delete state.pages[pid];
+        await deletePageRemote(pid);
+        state.currentId = parentId && state.pages[parentId] ? parentId : Object.keys(state.pages)[0] || null;
+        render();
+      });
+
+      // 사이드바 클릭 & 드래그앤드롭 이동
+      container.querySelectorAll('[data-open]').forEach(el => {
+        el.addEventListener('click', () => openPage(el.dataset.open));
+      });
+      container.querySelectorAll('[data-exp]').forEach(el => {
+        el.addEventListener('click', e => { e.stopPropagation(); state.expanded[el.dataset.exp] = !state.expanded[el.dataset.exp]; render(); });
+      });
+      container.querySelectorAll('[data-addchild]').forEach(el => {
+        el.addEventListener('click', e => { e.stopPropagation(); createPage(el.dataset.addchild, '새 하위 페이지'); });
+      });
+      container.querySelectorAll('.mn-tree-item[data-pid]').forEach(el => {
+        const pid = el.dataset.pid;
+        el.addEventListener('click', () => openPage(pid));
+        el.addEventListener('dragstart', e => { state.dragPageId = pid; e.dataTransfer.setData('text/plain', pid); });
+        el.addEventListener('dragover', e => { if (state.dragPageId && state.dragPageId !== pid) { e.preventDefault(); el.classList.add('drop-target'); } });
+        el.addEventListener('dragleave', () => el.classList.remove('drop-target'));
+        el.addEventListener('drop', e => {
+          e.preventDefault(); el.classList.remove('drop-target');
+          if (state.dragPageId) { movePageInto(state.dragPageId, pid); state.dragPageId = null; }
+        });
+        el.addEventListener('dragend', () => { state.dragPageId = null; });
+      });
+      const rootDrop = q('#mnRootDrop');
+      if (rootDrop) {
+        rootDrop.addEventListener('dragover', e => { if (state.dragPageId) { e.preventDefault(); rootDrop.classList.add('drop-target'); } });
+        rootDrop.addEventListener('dragleave', () => rootDrop.classList.remove('drop-target'));
+        rootDrop.addEventListener('drop', e => {
+          e.preventDefault(); rootDrop.classList.remove('drop-target');
+          if (state.dragPageId) { movePageInto(state.dragPageId, null); state.dragPageId = null; }
+        });
+      }
+
+      // DB 속성 & 행 추가 & 월간 캘린더 컨트롤
+      q('#mnDbAddRow')?.addEventListener('click', () => openPage(createPage(pg.id, '새 업무')));
+      q('#mnDbViewCal')?.addEventListener('click', () => { state.dbViewMode = 'calendar'; render(); });
+      q('#mnDbViewTbl')?.addEventListener('click', () => { state.dbViewMode = 'table'; render(); });
+      q('#mnCalPrev')?.addEventListener('click', () => { state.calMonth -= 1; if (state.calMonth < 0) { state.calMonth = 11; state.calYear -= 1; } render(); });
+      q('#mnCalNext')?.addEventListener('click', () => { state.calMonth += 1; if (state.calMonth > 11) { state.calMonth = 0; state.calYear += 1; } render(); });
+      q('#mnCalToday')?.addEventListener('click', () => { const d = new Date(); state.calYear = d.getFullYear(); state.calMonth = d.getMonth(); render(); });
+      container.querySelectorAll('[data-caladd]').forEach(btn => {
+        btn.addEventListener('click', () => openPage(createPage(pg.id, '새 통역 업무', 'page', btn.dataset.caladd)));
+      });
+      container.querySelectorAll('[data-prop]').forEach(inp => {
+        inp.addEventListener('input', () => { pg.props[inp.dataset.prop] = inp.value; scheduleSavePage(pg.id); });
+      });
+
+      // 본문 블록 편집 + :체크 이모지 즉시 변환
+      function tryColonInEditable(el, bid) {
+        const sel = window.getSelection();
+        if (!sel || !sel.rangeCount) return;
+        const range = sel.getRangeAt(0);
+        const node = range.startContainer;
+        if (!node || node.nodeType !== 3) return;
+        const before = node.textContent.slice(0, range.startOffset);
+        const m = before.match(/:([가-힣a-zA-Z]+)([\s\u00A0:])$/);
+        if (!m) return;
+        const em = matchEmoji(m[1]);
+        if (!em) return;
+        const after = node.textContent.slice(range.startOffset);
+        const rep = em + '\u00A0';
+        node.textContent = before.slice(0, m.index) + rep + after;
+        const nr = document.createRange();
+        nr.setStart(node, m.index + rep.length);
+        nr.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(nr);
+        const blk = pg.blocks.find(x => x.id === bid);
+        if (blk) { blk.html = el.innerHTML; scheduleSavePage(pg.id); }
+      }
+
+      container.querySelectorAll('[data-mn-bid]').forEach(el => {
+        const bid = el.dataset.mnBid;
+        el.addEventListener('input', () => {
+          const blk = pg.blocks.find(x => x.id === bid);
+          if (blk) { blk.html = el.innerHTML; scheduleSavePage(pg.id); }
+          tryColonInEditable(el, bid);
+        });
+        el.addEventListener('keyup', e => {
+          if (e.key === ' ' || e.key === ':') tryColonInEditable(el, bid);
+        });
+      });
+
+      container.querySelectorAll('[data-todo]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const blk = pg.blocks.find(x => x.id === chk.dataset.todo);
+          if (blk) { blk.checked = chk.checked; scheduleSavePage(pg.id); render(); }
+        });
+      });
+      container.querySelectorAll('[data-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const blk = pg.blocks.find(x => x.id === btn.dataset.toggle);
+          if (blk) { blk.open = !blk.open; scheduleSavePage(pg.id); render(); }
+        });
+      });
+      container.querySelectorAll('[data-mn-tgb]').forEach(el => {
+        el.addEventListener('input', () => {
+          const blk = pg.blocks.find(x => x.id === el.dataset.mnTgb);
+          if (blk) { blk.body = el.innerText; scheduleSavePage(pg.id); }
+        });
+      });
+      // 블록 왼쪽 ⋮⋮ 드래그 순서 이동
+      container.querySelectorAll('.mn-handle[data-dragblk]').forEach(h => {
+        const bid = h.dataset.dragblk;
+        h.addEventListener('dragstart', e => {
+          state.dragBlkId = bid;
+          e.dataTransfer.setData('text/plain', bid);
+          e.dataTransfer.effectAllowed = 'move';
+          h.closest('.mn-blk')?.classList.add('dragging');
+        });
+        h.addEventListener('dragend', () => {
+          state.dragBlkId = null;
+          container.querySelectorAll('.mn-blk').forEach(el => el.classList.remove('dragging', 'drag-over-top', 'drag-over-bot'));
+        });
+      });
+      container.querySelectorAll('.mn-blk[data-blkrow]').forEach(row => {
+        const tid = row.dataset.blkrow;
+        row.addEventListener('dragover', e => {
+          if (!state.dragBlkId || state.dragBlkId === tid) return;
+          e.preventDefault();
+          const rect = row.getBoundingClientRect();
+          const after = (e.clientY - rect.top) > rect.height / 2;
+          row.classList.toggle('drag-over-bot', after);
+          row.classList.toggle('drag-over-top', !after);
+        });
+        row.addEventListener('dragleave', () => row.classList.remove('drag-over-top', 'drag-over-bot'));
+        row.addEventListener('drop', e => {
+          if (!state.dragBlkId || state.dragBlkId === tid) return;
+          e.preventDefault();
+          const rect = row.getBoundingClientRect();
+          const after = (e.clientY - rect.top) > rect.height / 2;
+          const fromId = state.dragBlkId;
+          state.dragBlkId = null;
+          row.classList.remove('drag-over-top', 'drag-over-bot');
+          moveBlockOrder(pg, fromId, tid, after);
+        });
+      });
+
+      container.querySelectorAll('[data-delblk]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pg.blocks = pg.blocks.filter(x => x.id !== btn.dataset.delblk);
+          scheduleSavePage(pg.id); render();
+        });
+      });
+      container.querySelectorAll('[data-addrow]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const blk = pg.blocks.find(x => x.id === btn.dataset.addrow);
+          if (blk) { blk.rows.push(blk.headers.map(() => '')); scheduleSavePage(pg.id); render(); }
+        });
+      });
+      container.querySelectorAll('[data-tcell]').forEach(td => {
+        td.addEventListener('input', () => {
+          const [bid, ri, ci] = td.dataset.tcell.split(':');
+          const blk = pg.blocks.find(x => x.id === bid);
+          if (blk) { blk.rows[Number(ri)][Number(ci)] = td.innerText; scheduleSavePage(pg.id); }
+        });
+      });
+
+      // 하단 슬래시 입력창
+      const qi = q('#mnQuickIn');
+      function addSlashBlock(k) {
+        if (!pg || (pg.page_type !== 'page' && pg.page_type !== 'glossary')) return;
+        pg.blocks = pg.blocks || [];
+        if (k === 'page') { createPage(pg.id, '새 하위 페이지'); return; }
+        if (k === 'h1') pg.blocks.push({ id: uid('b'), type: 'h1', html: '새 큰 제목' });
+        if (k === 'h2') pg.blocks.push({ id: uid('b'), type: 'h2', html: '새 소제목' });
+        if (k === 'h3') pg.blocks.push({ id: uid('b'), type: 'h3', html: '새 작은 제목' });
+        if (k === 'todo') pg.blocks.push({ id: uid('b'), type: 'todo', checked: false, html: '새 체크리스트' });
+        if (k === 'toggle') pg.blocks.push({ id: uid('b'), type: 'toggle', open: true, title: '새 토글', body: '내용 입력' });
+        if (k === 'table') pg.blocks.push({ id: uid('b'), type: 'table', caption: '표', headers: ['항목', '내용', '비고'], rows: [['', '', '']] });
+        if (k === 'divider') pg.blocks.push({ id: uid('b'), type: 'divider' });
+        scheduleSavePage(pg.id); render();
+      }
+      if (qi) {
+        const replaceColonQuick = () => {
+          const m = qi.value.match(/:([가-힣a-zA-Z]+)([\s\u00A0:])$/);
+          if (!m) return;
+          const em = matchEmoji(m[1]);
+          if (em) qi.value = qi.value.slice(0, m.index) + em + ' ';
+        };
+        qi.addEventListener('input', () => {
+          const m = q('#mnSlashMenu');
+          if (m) m.hidden = !qi.value.trim().startsWith('/');
+          replaceColonQuick();
+        });
+        qi.addEventListener('keyup', e => { if (e.key === ' ' || e.key === ':') replaceColonQuick(); });
+        qi.addEventListener('keydown', e => {
+          if (e.key !== 'Enter') return;
+          const v = qi.value.trim();
+          if (!v) return;
+          if (v === '/페이지') return addSlashBlock('page');
+          if (v === '/제목' || v === '/h2') return addSlashBlock('h2');
+          const customPat = state.patterns.find(p => p.trigger === v);
+          if (customPat) return insertPatternIntoPage(pg, customPat);
+          if (v === '/h1' || v === '/큰제목') return addSlashBlock('h1');
+          if (v === '/h3' || v === '/작은제목') return addSlashBlock('h3');
+          if (v === '/할일' || v === '/todo') return addSlashBlock('todo');
+          if (v === '/토글') return addSlashBlock('toggle');
+          if (v === '/표') return addSlashBlock('table');
+          if (v === '/구분선') return addSlashBlock('divider');
+          pg.blocks.push({ id: uid('b'), type: 'text', html: esc(v) });
+          scheduleSavePage(pg.id); render();
+        });
+      }
+      container.querySelectorAll('[data-slash]').forEach(btn => btn.addEventListener('click', () => addSlashBlock(btn.dataset.slash)));
+      container.querySelectorAll('[data-pat]').forEach(btn => btn.addEventListener('click', () => {
+        const pat = state.patterns.find(p => p.trigger === btn.dataset.pat);
+        if (pat) insertPatternIntoPage(pg, pat);
+      }));
+
+      // 파일 드롭 & Ctrl+V 이미지 붙여넣기
+      const dz = q('#mnDropZone');
+      if (dz) {
+        dz.addEventListener('dragover', e => { if (!state.dragPageId && !state.dragBlkId) { e.preventDefault(); dz.classList.add('mn-drop-active'); } });
+        dz.addEventListener('dragleave', () => dz.classList.remove('mn-drop-active'));
+        dz.addEventListener('drop', e => {
+          if (state.dragPageId || state.dragBlkId) return;
+          e.preventDefault(); dz.classList.remove('mn-drop-active');
+          uploadFiles(e.dataTransfer.files);
+        });
+        dz.addEventListener('paste', e => {
+          const items = e.clipboardData?.items;
+          if (!items) return;
+          const imgs = [];
+          for (const it of items) if (it.type.startsWith('image/')) imgs.push(it.getAsFile());
+          if (imgs.length) { e.preventDefault(); uploadFiles(imgs); }
+        });
+      }
+
+      // 통역 용어집 이벤트
+      q('#mnGlSearch')?.addEventListener('input', e => { state.glQuery = e.target.value; render(); q('#mnGlSearch')?.focus(); });
+      container.querySelectorAll('[data-glcat]').forEach(b => b.addEventListener('click', () => { state.glCat = b.dataset.glcat; render(); }));
+      q('#glAddBtn')?.addEventListener('click', () => {
+        const ko = q('#glKoIn').value.trim(), en = q('#glEnIn').value.trim(), zh = q('#glZhIn').value.trim();
+        if (!ko && !en && !zh) return;
+        addGlossaryRow({ category: q('#glCatIn').value.trim() || '공통', ko, en, zh, note: q('#glNoteIn').value.trim() });
+      });
+      q('#glBulkBtn')?.addEventListener('click', async () => {
+        const n = await importGlossaryText(q('#glBulkIn').value);
+        if (n) alert(`${n}개 용어를 등록했습니다.`);
+      });
+      container.querySelectorAll('[data-delgl]').forEach(b => b.addEventListener('click', () => deleteGlossaryRow(Number(b.dataset.delgl))));
+
+      // 아이디어 보드 이벤트
+      q('#mnIdeaBoardBtn')?.addEventListener('click', () => { state.ideaView = 'board'; render(); });
+      q('#mnIdeaTblBtn')?.addEventListener('click', () => { state.ideaView = 'table'; render(); });
+      q('#mnIdeaAdd')?.addEventListener('click', () => {
+        const t = prompt('새 아이디어 제목을 입력해 주세요');
+        if (!t || !t.trim()) return;
+        state.ideas.unshift({ title: t.trim(), cat: '애드센스', group: 'later', due: '', now: '', me: '', funnel: '', money: '', next: '', verdict: '' });
+        state.ideaOpen = 0;
+        saveIdeasRemote(); render();
+      });
+      container.querySelectorAll('[data-iopen]').forEach(el => el.addEventListener('click', () => { state.ideaOpen = Number(el.dataset.iopen); render(); }));
+      q('#mnIdeaBack')?.addEventListener('click', () => { state.ideaOpen = null; render(); });
+      q('#mnIdeaDel')?.addEventListener('click', () => {
+        if (state.ideaOpen === null || !confirm('이 아이디어를 삭제할까요?')) return;
+        state.ideas.splice(state.ideaOpen, 1);
+        state.ideaOpen = null;
+        saveIdeasRemote(); render();
+      });
+      q('#mnIdeaTitle')?.addEventListener('input', e => { if (state.ideaOpen !== null) { state.ideas[state.ideaOpen].title = e.target.value; saveIdeasRemote(); } });
+      container.querySelectorAll('[data-ik]').forEach(el => {
+        el.addEventListener('change', () => { if (state.ideaOpen !== null) { state.ideas[state.ideaOpen][el.dataset.ik] = el.value; saveIdeasRemote(); } });
+      });
+
+      // 독서 · 책장 이벤트
+      q('#mnBkPrev')?.addEventListener('click', () => { const [y, m] = state.bookMonth.split('-').map(Number); const d = new Date(y, m - 2, 1); state.bookMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); });
+      q('#mnBkNext')?.addEventListener('click', () => { const [y, m] = state.bookMonth.split('-').map(Number); const d = new Date(y, m, 1); state.bookMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); });
+      container.querySelectorAll('[data-bkopen]').forEach(el => el.addEventListener('click', () => { state.bookOpen = el.dataset.bkopen; state.bookMsg = ''; render(); }));
+      q('#mnBkAdd')?.addEventListener('click', () => {
+        const t = prompt('책 제목을 적어 주세요');
+        if (!t || !t.trim()) return;
+        const BOOK_COLORS = ['#C8FF1E', '#FFD166', '#9AD1F5', '#F7A8C4', '#B8E0A8', '#D7C4F2', '#FFB38A', '#A8E6E0'];
+        const b = { id: 'b' + Date.now().toString(36), title: t.trim(), author: '', start: new Date().toISOString().slice(0, 10), end: '', color: BOOK_COLORS[state.books.length % BOOK_COLORS.length], img: '', memo: '', saw: '', felt: '', apply: '', total: '' };
+        state.books.push(b);
+        state.bookOpen = b.id;
+        state.bookMonth = b.start.slice(0, 7);
+        saveBooksRemote(); render();
+      });
+      q('#mnBkDel')?.addEventListener('click', () => {
+        const cur = state.books.find(b => b.id === state.bookOpen);
+        if (!cur || !confirm(`"${cur.title}" 기록을 지울까요?`)) return;
+        state.books = state.books.filter(b => b.id !== state.bookOpen);
+        state.bookOpen = null;
+        saveBooksRemote(); render();
+      });
+      q('#mnBkCopy')?.addEventListener('click', async () => {
+        const b = state.books.find(x => x.id === state.bookOpen);
+        if (!b) return;
+        const head = [b.title, b.author].filter(Boolean).join(' / ');
+        const parts = [['읽은 책', head], ['1. 본 것', b.saw], ['2. 느낀 것', b.felt], ['3. 적용할 것', b.apply], ['총평', b.total]].filter(([, v]) => String(v || '').trim());
+        const txt = parts.map(([h, v]) => h + '\n' + v).join('\n\n');
+        await navigator.clipboard?.writeText(txt).catch(() => {});
+        state.bookMsg = '복사했습니다!'; render();
+        setTimeout(() => { state.bookMsg = ''; render(); }, 2000);
+      });
+      container.querySelectorAll('[data-bk]').forEach(el => {
+        el.addEventListener('change', () => {
+          const b = state.books.find(x => x.id === state.bookOpen);
+          if (!b) return;
+          b[el.dataset.bk] = el.value;
+          saveBooksRemote();
+          if (['title', 'author', 'start', 'end', 'color', 'img'].includes(el.dataset.bk)) render();
+        });
+      });
+    }
+
+    await loadData();
+    render();
+    return { reload: loadData, openPage };
+  }
+
+  window.MyNotion = { mount, renderShared };
+})();
