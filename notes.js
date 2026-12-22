@@ -240,7 +240,13 @@
     // 데이터 로드 (Supabase 우선, 테이블 미생성 시 로컬스토리지 폴백)
     async function loadData() {
       if (sb && user) {
-        const { data: pgRows, error: pgErr } = await sb.from('mn_pages').select('*').eq('user_id', user.id).order('sort_order', { ascending: true });
+        let pgRows = [], pgErr = null;
+        for (let from = 0; ; from += 1000) {
+          const { data: part, error: e1 } = await sb.from('mn_pages').select('*').eq('user_id', user.id).order('sort_order', { ascending: true }).order('id', { ascending: true }).range(from, from + 999);
+          if (e1) { pgErr = e1; pgRows = null; break; }
+          pgRows = pgRows.concat(part || []);
+          if (!part || part.length < 1000) break;
+        }
         if (!pgErr && pgRows) {
           if (pgRows.length === 0) {
             const seed = await loadSeedPages(user.id);
