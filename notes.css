@@ -750,3 +750,23 @@
   .mn-blk-body.h3 { font-size: 18px; }
   .mn-prop-row label { width: 84px; }
 }
+
+/* ── 여러 블록 선택 · 줄 안 '/' 목록 · 색깔 버튼 (2026-12-22) ── */
+.mn-blk.mn-sel, .mn-blk.mn-sel:hover { background: rgba(35, 131, 226, 0.16); }
+.mn-selecting, .mn-selecting * { user-select: none !important; -webkit-user-select: none !important; cursor: default; }
+.mn-blk-body { min-height: 1.5em; }
+.mn-blk-body:empty:focus::before { content: attr(data-ph); color: #c4c3bf; pointer-events: none; }
+.mn-slash-pop { position: fixed; z-index: 95; margin: 0; width: 250px; max-width: calc(100vw - 16px); max-height: 300px; overflow-y: auto; }
+.mn-slash-pop[hidden] { display: none; }
+.mn-slash-item.on { background: var(--mn-bg2); }
+.mn-slash-item { text-align: left; gap: 10px; }
+.mn-fmt-bar { max-width: calc(100vw - 12px); overflow-x: auto; scrollbar-width: none; }
+.mn-fmt-bar::-webkit-scrollbar { display: none; }
+.mn-fmt-bar button { white-space: nowrap; flex: none; }
+.mn-fmt-bar .mn-fmt-sep { flex: none; }
+#mnHeadingColorWrap { display: inline-flex; align-items: center; gap: 3px; flex: none; }
+#mnHeadingColorWrap[hidden] { display: none; }
+.mn-sw { padding: 4px !important; line-height: 0; }
+.mn-sw i { display: block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.14); }
+.mn-sw.line i { width: 24px; height: 12px; border-radius: 4px; }
+.mn-sw i.none { background: linear-gradient(to top right, #fff calc(50% - 1px), #dc2626 calc(50% - 1px), #dc2626 calc(50% + 1px), #fff calc(50% + 1px)); }
