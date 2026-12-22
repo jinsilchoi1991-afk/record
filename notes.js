@@ -268,9 +268,6 @@
       search: '',
       glQuery: '',
       glCat: '전체',
-      dbViewMode: 'calendar',
-      calYear: new Date().getFullYear(),
-      calMonth: new Date().getMonth(),
       shareMenuOpen: false,
       shareToast: '',
       saveLabel: '저장됨',
@@ -970,7 +967,7 @@
         return;
       }
       clearSel();
-      if (!row || e.target.closest('.mn-handle, button, input, a, iframe, td, th, [data-mn-tgb]')) return;
+      if (!row || e.target.closest('.mn-handle, button, input, a, iframe, td, th, [data-mn-tgb], .mn-db')) return;
       selDrag = { startId: row.dataset.blkrow, active: false };
     });
     document.addEventListener('mousemove', e => {
@@ -1038,6 +1035,7 @@
       { k: 'table', label: '▦ 표 추가', cmd: '/표', keys: '/표 /table' },
       { k: 'sheet', label: '▤ 시트 (구글시트처럼)', cmd: '/시트', keys: '/시트 /sheet /용어' },
       { k: 'divider', label: '― 구분선', cmd: '/구분선', keys: '/구분선 /선 /divider' },
+      { k: 'db', label: '🗂️ 데이터베이스 (표·보드·캘린더)', cmd: '/db', keys: '/db /데이터베이스 /디비 /보드 /캘린더 /갤러리 /타임라인 /database' },
       { k: 'page', label: '📄 하위 페이지 넣기', cmd: '/페이지', keys: '/페이지 /page' }
     ];
     let slash = null;
@@ -1138,12 +1136,12 @@
       else if (it.k === 'sheet') put([MySheet.create(uid('b'))]);
       else if (it.k === 'divider') put([{ id: uid('b'), type: 'divider' }]);
       else if (it.k === 'pat') put(linesToBlocks((it.pat.content || '').split(/\r?\n/)));
-      else if (it.k === 'page') {
+      else if (it.k === 'page' || it.k === 'db') {
         state.histHold = true;
         const n0 = pg.blocks.length;
-        createPage(pg.id, '새 하위 페이지');
+        if (it.k === 'db') createPage(pg.id, '새 데이터베이스', 'database'); else createPage(pg.id, '새 하위 페이지');
         state.histHold = false;
-        if (pg.blocks.length === n0 + 1) put([pg.blocks.pop()]);
+        if (pg.blocks.length === n0 + 1) put([{ ...pg.blocks.pop(), ...(it.k === 'db' ? { inline: 1 } : {}) }]);
       }
       scheduleSavePage(pg.id);
       render();
@@ -1251,16 +1249,16 @@
       }
     });
 
-    function createPage(parentId, title = '새 페이지', pageType = 'page', initialDate = null) {
+    function createPage(parentId, title = '새 페이지', pageType = 'page', rowProps = null) {
       const id = uid('p');
       const parent = parentId ? state.pages[parentId] : null;
       const isDbChild = parent && parent.page_type === 'database';
       const pg = {
         id, user_id: user ? user.id : 'local', parent_id: parentId || null,
-        title, icon: isDbChild ? '🎤' : '📄', page_type: pageType,
+        title, icon: pageType === 'database' ? '🗂️' : parentId === 'p_workdb' ? '🎤' : '📄', page_type: pageType,
         is_fav: false, sort_order: getChildren(parentId).length + 1,
-        props: isDbChild ? { 상태: '시작 전', 날짜: initialDate || new Date().toISOString().slice(0, 10), 거래처: '', 금액: '', 연결: '' } : {},
-        blocks: [{ id: uid('b'), type: 'text', html: '' }],
+        props: pageType === 'database' ? db.defaults() : (isDbChild && rowProps) || {},
+        blocks: pageType === 'database' ? [] : [{ id: uid('b'), type: 'text', html: '' }],
         is_shared: false, share_token: null
       };
       state.pages[id] = pg;
@@ -1304,8 +1302,6 @@
             np.blocks.push({ id: uid('b'), type: 'child_page', targetId: sourceId });
           }
           scheduleSavePage(np.id);
-        } else if (np.page_type === 'database' && (!src.props || !Object.keys(src.props).length)) {
-          src.props = { 상태: '시작 전', 날짜: new Date().toISOString().slice(0, 10), 거래처: '', 금액: '', 연결: '' };
         }
         state.expanded[targetParentId] = true;
       }
@@ -1351,7 +1347,7 @@
         const url = blob ? await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }) : '';
         embedded.push({ ...b, url });
       }
-      const bodyParts = renderReadonlyAll(embedded);
+      const bodyParts = pg.page_type === 'database' ? db.readonly(pg.id) : renderReadonlyAll(embedded);
       const doc = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${esc(pg.title)}</title><style>body{max-width:820px;margin:32px auto;padding:0 20px;font-family:"Pretendard",-apple-system,sans-serif;line-height:1.7;color:#091227}.hl-yellow{background:#fef08a;padding:0 3px;border-radius:4px}.hl-orange{background:#fed7aa;padding:0 3px;border-radius:4px}.hl-pink{background:#fbcfe8;padding:0 3px;border-radius:4px}.hl-blue{background:#bfdbfe;padding:0 3px;border-radius:4px}.hl-green{background:#bbf7d0;padding:0 3px;border-radius:4px}.hl-gray{background:#e2e8f0;padding:0 3px;border-radius:4px}.blk-yellow{background:#fef9c3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-pink{background:#fce7f3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-gray{background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:600}.tx-red{color:#dc2626;font-weight:600}.tx-blue{color:#2563eb;font-weight:600}.tx-green{color:#16a34a;font-weight:600}.mn-tbl{width:100%;border-collapse:collapse;margin:10px 0}.mn-tbl th,.mn-tbl td{border:1px solid #dddfe4;padding:8px 10px;text-align:left}.mn-tbl th{background:#f7f8f9}.mn-card-box{border:1px solid #e9ebef;border-radius:10px;overflow:hidden;margin:10px 0}.mn-card-hd{background:#f7f8f9;padding:8px 12px;font-weight:600;font-size:13px}.mn-img-view{max-width:100%;display:block;margin:10px auto}.mn-pdf-frame{width:100%;height:560px;border:0}</style></head><body><h1>${esc(pg.icon)} ${esc(pg.title)}</h1>${bodyParts}</body></html>`;
       const fname = `${(pg.title || 'note').replace(/[\\/:*?"<>|]/g, '_')}.html`;
       if (window.showSaveFilePicker) {
@@ -1714,6 +1710,27 @@
       save: key => scheduleSavePage(state.currentId, key ? { key } : {}),
       render: () => render()
     });
+    const db = MyDb.attach(container, {
+      page: id => state.pages[id],
+      current: () => state.pages[state.currentId],
+      rows: id => getChildren(id),
+      save: (id, key) => scheduleSavePage(id, key ? { key } : {}),
+      open: id => openPage(id),
+      add: (id, props, title) => createPage(id, title, 'page', props),
+      plain: h => plainOf(h),
+      img: b => fileAttr(b, 'src'),
+      fill: () => fillFiles(container, state.useLocalFallback ? null : sb),
+      remove: id => {
+        const p = state.pages[id];
+        if (!p) return false;
+        if (getChildren(id).length) { alert('안에 하위 페이지가 있어 지우지 않았습니다. 하위 페이지를 먼저 옮기거나 지워 주세요.'); return false; }
+        if (!confirm(`"${p.title || '제목 없음'}" 을(를) 삭제할까요? 되돌릴 수 없습니다.`)) return false;
+        clearTimeout(state.saveTimers?.[id]);
+        delete state.pages[id];
+        deletePageRemote(id);
+        return true;
+      }
+    });
     // 페이지마다 찾을 글자를 한 번 뽑아 두고, 고친 페이지만 다시 뽑는다
     const sidx = {};
     function pageLines(p) {
@@ -1847,7 +1864,9 @@
         if (b.type === 'child_page') {
           const t = state.pages[b.targetId];
           if (!t) return '';
-          return wrap(`<button class="mn-child-btn" data-open="${esc(t.id)}"><span>${esc(t.icon)}</span><b>${esc(t.title)}</b><span class="arrow">하위 페이지 열기 →</span></button><div class="mn-blk-acts">${del}</div>`, true);
+          const isDb = t.page_type === 'database', inl = isDb ? `<button class="mn-mini" data-inl="${esc(b.id)}" title="${b.inline ? '줄 하나로 접기' : '이 페이지 안에서 펼쳐 보기'}">${b.inline ? '접기' : '펼쳐 보기'}</button>` : '';
+          if (isDb && b.inline) return wrap(`<div class="mn-db-in-page"><button class="mn-db-name big" data-open="${esc(t.id)}"><span>${esc(t.icon)}</span> ${esc(t.title || '제목 없음')} <small>↗</small></button>${db.html(t.id)}</div><div class="mn-blk-acts">${inl}${del}</div>`);
+          return wrap(`<button class="mn-child-btn" data-open="${esc(t.id)}"><span>${esc(t.icon)}</span><b>${esc(t.title)}</b><span class="arrow">하위 페이지 열기 →</span></button><div class="mn-blk-acts">${inl}${del}</div>`, true);
         }
         if (b.type === 'divider') {
           return wrap(`<hr style="flex:1;border:0;border-top:1px solid var(--mn-soft)"/><div class="mn-blk-acts">${del}</div>`, true);
@@ -1948,104 +1967,17 @@
           </div>
         </div>`;
 
-      // 1) 데이터베이스 페이지 (월간 캘린더 + 표 뷰 전환)
+      // 1) 데이터베이스 페이지 → db.js
       if (pg.page_type === 'database') {
-        const rows = getChildren(pg.id);
-        const y = state.calYear, m = state.calMonth;
-        const firstDay = new Date(y, m, 1);
-        const startDow = firstDay.getDay();
-        const daysInMonth = new Date(y, m + 1, 0).getDate();
-        const prevDays = new Date(y, m, 0).getDate();
-        const todayStr = new Date().toISOString().slice(0, 10);
-        const pad = n => String(n).padStart(2, '0');
-        const fmtDate = (yy, mm, dd) => `${yy}-${pad(mm + 1)}-${pad(dd)}`;
-
-        function rowCoversDate(row, dateStr) {
-          const raw = String(row.props?.날짜 || '').trim();
-          if (!raw) return false;
-          const matches = raw.match(/\d{4}-\d{2}-\d{2}/g);
-          if (!matches) return false;
-          if (matches.length === 1) return matches[0] === dateStr;
-          return dateStr >= matches[0] && dateStr <= matches[1];
-        }
-
-        function statusClass(row) {
-          const s = String(row.props?.상태 || '');
-          if (s.includes('완료')) return 'st-done';
-          if (s.includes('진행')) return 'st-doing';
-          return 'st-todo';
-        }
-
-        const totalCells = Math.ceil((startDow + daysInMonth) / 7) * 7;
-        const cells = [];
-        for (let i = 0; i < totalCells; i++) {
-          let cy = y, cm = m, cd = i - startDow + 1, isOut = false;
-          if (cd < 1) { cm = m - 1; if (cm < 0) { cm = 11; cy = y - 1; } cd = prevDays + cd; isOut = true; }
-          else if (cd > daysInMonth) { cm = m + 1; if (cm > 11) { cm = 0; cy = y + 1; } cd = cd - daysInMonth; isOut = true; }
-          const ds = fmtDate(cy, cm, cd);
-          const evs = rows.filter(r => rowCoversDate(r, ds));
-          const isToday = ds === todayStr;
-          cells.push(`
-            <div class="mn-cal-cell ${isOut ? 'out' : ''} ${isToday ? 'today' : ''}">
-              <div class="mn-cal-day">
-                <span class="num ${isToday ? 'today-badge' : ''}">${cd}</span>
-                <button class="mn-cal-add" data-caladd="${ds}" title="${ds} 업무 추가">+</button>
-              </div>
-              ${evs.map(ev => `<button class="mn-cal-ev ${statusClass(ev)}" data-open="${esc(ev.id)}" title="${esc(ev.title)} (${esc(ev.props?.상태 || '')})">${esc(ev.icon)} ${esc(ev.title)}</button>`).join('')}
-            </div>`);
-        }
-
-        const calHtml = `
-          <div class="mn-cal-hd">
-            <div class="mn-cal-nav">
-              <button id="mnCalPrev" class="mn-btn">◀</button>
-              <b>${y}년 ${m + 1}월</b>
-              <button id="mnCalNext" class="mn-btn">▶</button>
-              <button id="mnCalToday" class="mn-btn">오늘</button>
-            </div>
-            <div class="mn-hint" style="display:flex;gap:10px;align-items:center">
-              <span><i style="display:inline-block;width:10px;height:10px;background:#dbeafe;border-left:2px solid #2563eb;margin-right:4px"></i>시작 전</span>
-              <span><i style="display:inline-block;width:10px;height:10px;background:#fef3c7;border-left:2px solid #d97706;margin-right:4px"></i>진행 중</span>
-              <span><i style="display:inline-block;width:10px;height:10px;background:#dcfce7;border-left:2px solid #16a34a;margin-right:4px"></i>완료</span>
-            </div>
-          </div>
-          <div class="mn-cal-grid">
-            <div class="mn-cal-dow sun">일</div><div class="mn-cal-dow">월</div><div class="mn-cal-dow">화</div><div class="mn-cal-dow">수</div><div class="mn-cal-dow">목</div><div class="mn-cal-dow">금</div><div class="mn-cal-dow sat">토</div>
-            ${cells.join('')}
-          </div>`;
-
-        const tblHtml = `
-          <div class="mn-card-box"><div style="overflow-x:auto">
-            <table class="mn-tbl">
-              <thead><tr><th>업무명 (클릭)</th><th>상태</th><th>날짜</th><th>거래처</th><th>금액</th></tr></thead>
-              <tbody>
-                ${rows.map(r => `
-                  <tr class="clickable" data-open="${esc(r.id)}">
-                    <td><b>${esc(r.icon)} ${esc(r.title)}</b></td>
-                    <td>${esc(r.props?.상태 || '')}</td>
-                    <td>${esc(r.props?.날짜 || '')}</td>
-                    <td>${esc(r.props?.거래처 || '')}</td>
-                    <td>${esc(r.props?.금액 || '')}</td>
-                  </tr>`).join('') || `<tr><td colspan="5" class="mn-hint" style="text-align:center;padding:24px">항목이 없습니다. 오른쪽 위 "+ 새 업무 페이지"를 눌러 추가하세요.</td></tr>`}
-              </tbody>
-            </table>
-          </div></div>`;
-
         return `
-          ${topCrumbs}
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px">
-            <div class="mn-title-row" style="margin:0;flex:1;min-width:180px">
-              <button id="mnIconBtn" class="mn-icon-btn">${esc(pg.icon)}</button>
-              <input id="mnTitleIn" class="mn-title-in" value="${esc(pg.title)}"/>
+          <div class="mn-page mn-wide">
+            ${topCrumbs}
+            <div class="mn-title-row">
+              <button id="mnIconBtn" class="mn-icon-btn" title="아이콘 변경">${esc(pg.icon)}</button>
+              <input id="mnTitleIn" class="mn-title-in" value="${esc(pg.title)}" placeholder="제목 없음"/>
             </div>
-            <div style="display:flex;gap:6px;align-items:center">
-              <button id="mnDbViewCal" class="mn-btn ${state.dbViewMode === 'calendar' ? 'pri' : ''}">📅 캘린더</button>
-              <button id="mnDbViewTbl" class="mn-btn ${state.dbViewMode === 'table' ? 'pri' : ''}">▦ 표</button>
-              <button id="mnDbAddRow" class="mn-btn soft">+ 새 업무</button>
-            </div>
-          </div>
-          <p class="mn-hint" style="margin-bottom:12px">캘린더의 색깔 박스를 누르면 해당 업무 페이지로 바로 이동합니다. 날짜 칸의 <code>+</code>로 일정을 추가할 수 있습니다.</p>
-          ${state.dbViewMode === 'calendar' ? calHtml : tblHtml}`;
+            <div class="mn-db-wrap">${db.html(pg.id)}</div>
+          </div>`;
       }
 
       // 2) 통역 용어집 페이지
@@ -2260,7 +2192,7 @@
             <button id="mnIconBtn" class="mn-icon-btn" title="아이콘 변경">${esc(pg.icon)}</button>
             <input id="mnTitleIn" class="mn-title-in" value="${esc(pg.title)}" placeholder="제목 없음"/>
           </div>
-          ${propKeys.length ? `
+          ${state.pages[pg.parent_id]?.page_type === 'database' ? db.rowHtml(pg, state.pages[pg.parent_id]) : propKeys.length ? `
             <div class="mn-props">
               ${propKeys.map(k => `<div class="mn-prop-row"><label>${esc(k)}</label><input data-prop="${esc(k)}" value="${esc(pg.props[k])}"/></div>`).join('')}
             </div>` : ''}
@@ -2297,6 +2229,7 @@
             <button class="mn-slash-item" data-slash="toggle"><span>▶ 토글 (접기/펼치기)</span><span class="cmd">/토글</span></button>
             <button class="mn-slash-item" data-slash="table"><span>▦ 표 추가</span><span class="cmd">/표</span></button>
             <button class="mn-slash-item" data-slash="sheet"><span>▤ 시트 (구글시트처럼)</span><span class="cmd">/시트</span></button>
+            <button class="mn-slash-item" data-slash="db"><span>🗂️ 데이터베이스 (표·보드·캘린더)</span><span class="cmd">/db</span></button>
             <button class="mn-slash-item" data-slash="divider"><span>― 구분선</span><span class="cmd">/구분선</span></button>
             ${state.patterns.length ? `<div class="mn-hint" style="padding:6px 10px 2px;font-weight:700;border-top:1px solid var(--mn-soft);margin-top:4px">🧩 내 패턴</div>` + state.patterns.map(p => `<button class="mn-slash-item" data-pat="${esc(p.trigger)}"><span><b>${esc(p.trigger)}</b> ${esc(p.label)}</span><span class="cmd">패턴</span></button>`).join('') : ''}
           </div>
@@ -2309,6 +2242,7 @@
 
     function render() {
       slashClose();
+      db.close();
       const pg = state.pages[state.currentId];
       if (pg) histOf(pg.id);
       const favs = Object.values(state.pages).filter(p => p.is_fav && p.id !== 'p_adsense' && p.id !== 'p_somun');
@@ -2508,15 +2442,6 @@
       }
 
       // DB 속성 & 행 추가 & 월간 캘린더 컨트롤
-      q('#mnDbAddRow')?.addEventListener('click', () => openPage(createPage(pg.id, '새 업무')));
-      q('#mnDbViewCal')?.addEventListener('click', () => { state.dbViewMode = 'calendar'; render(); });
-      q('#mnDbViewTbl')?.addEventListener('click', () => { state.dbViewMode = 'table'; render(); });
-      q('#mnCalPrev')?.addEventListener('click', () => { state.calMonth -= 1; if (state.calMonth < 0) { state.calMonth = 11; state.calYear -= 1; } render(); });
-      q('#mnCalNext')?.addEventListener('click', () => { state.calMonth += 1; if (state.calMonth > 11) { state.calMonth = 0; state.calYear += 1; } render(); });
-      q('#mnCalToday')?.addEventListener('click', () => { const d = new Date(); state.calYear = d.getFullYear(); state.calMonth = d.getMonth(); render(); });
-      container.querySelectorAll('[data-caladd]').forEach(btn => {
-        btn.addEventListener('click', () => openPage(createPage(pg.id, '새 통역 업무', 'page', btn.dataset.caladd)));
-      });
       container.querySelectorAll('[data-prop]').forEach(inp => {
         inp.addEventListener('input', () => { pg.props[inp.dataset.prop] = inp.value; scheduleSavePage(pg.id); });
       });
@@ -2579,6 +2504,7 @@
       const blkOf = id => pg.blocks.find(x => x.id === id);
       const on = (attr, ev, fn) => container.querySelectorAll(`[data-${attr}]`).forEach(el => el.addEventListener(ev, e => fn(blkOf(el.getAttribute('data-' + attr)), el, e)));
       const redo = () => { scheduleSavePage(pg.id); render(); };
+      on('inl', 'click', b => { b.inline = b.inline ? 0 : 1; redo(); });
       on('callbg', 'click', b => { const k = Object.keys(CALL_BG); b.bg = k[(k.indexOf(b.bg || 'gray') + 1) % k.length]; redo(); });
       on('callico', 'click', b => { state.emojiBlk = b.id; openEmojiModal('callout'); });
       on('tocard', 'click', b => { const l = onlyLink(b); if (!l) return; b.type = 'bookmark'; b.url = l.url; b.title = l.title; delete b.html; delete b.ind; redo(); });
@@ -2672,6 +2598,7 @@
         if (!pg || (pg.page_type !== 'page' && pg.page_type !== 'glossary')) return;
         pg.blocks = pg.blocks || [];
         if (k === 'page') { createPage(pg.id, '새 하위 페이지'); return; }
+        if (k === 'db') { createPage(pg.id, '새 데이터베이스', 'database'); pg.blocks[pg.blocks.length - 1].inline = 1; scheduleSavePage(pg.id); render(); return; }
         if (k === 'h1') pg.blocks.push({ id: uid('b'), type: 'h1', html: '새 큰 제목' });
         if (k === 'h2') pg.blocks.push({ id: uid('b'), type: 'h2', html: '새 소제목' });
         if (k === 'h3') pg.blocks.push({ id: uid('b'), type: 'h3', html: '새 작은 제목' });
