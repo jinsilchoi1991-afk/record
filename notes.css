@@ -838,3 +838,9 @@
 }
 .mn-side { overflow-x: hidden; }
 .mn-side label.mn-btn { box-sizing: border-box; }
+/* 메모 사이 작은 표: 손을 올리거나 쓰는 중일 때만 도구를 보인다 */
+.mn-sh.small { width: fit-content; max-width: 100%; flex: 0 1 auto; }
+.mn-sh.small .mn-sh-tabs, .mn-sh.small thead { display: none; }
+.mn-sh.small .mn-sh-hd { padding: 1px 6px; }
+.mn-sh.small .mn-sh-tools { opacity: 0; }
+.mn-sh.small:hover .mn-sh-tools, .mn-sh.small:focus-within .mn-sh-tools { opacity: 1; }

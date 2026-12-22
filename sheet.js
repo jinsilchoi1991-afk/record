@@ -113,7 +113,7 @@
         + (b.tabs.length > 1 ? `<button class="mn-sh-tab" data-shact="tabdel" title="지금 보는 탭 지우기">탭 지우기</button>` : '');
     }
     function html(b, del) {
-      return `<div class="mn-sh" data-sh="${esc(b.id)}">
+      return `<div class="mn-sh ${b.small ? 'small' : ''}" data-sh="${esc(b.id)}">
         <div class="mn-sh-hd"><input class="mn-sh-name" value="${esc(b.name || '')}" placeholder="시트 이름"/>
           <span class="mn-sh-tools">
             <button data-shact="bold" title="굵게 (Ctrl+B)"><b>가</b></button>
