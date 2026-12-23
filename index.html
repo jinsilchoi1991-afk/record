@@ -86,7 +86,7 @@ td a:hover{text-decoration:underline}
 .ob-kw{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:14px;margin:0 6px 6px 0}.ob-kw.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
 .ob-kwh{font-size:12.5px;color:var(--sub);margin:8px 0 4px}.ob-ed{font-size:11.5px;color:var(--amber);margin-left:6px;white-space:nowrap}
 .ob-form label{display:block;font-size:12.5px;color:var(--sub);margin-top:8px}.ob-form textarea{min-height:64px}.ob-form .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.ob-tbl th,.ob-tbl td{padding:8px 4px;vertical-align:middle}.ob-tbl td.l{min-width:84px}.ob-tbl .ob-st{padding:2px 7px}.ob-tbl .ob-mk{padding:3px 5px}.ob-tbl td.l b{font-size:14.5px;display:block;margin-top:3px}.ob-tbl td:not(.l){width:58px}.ob-tbl .ob-t{font-size:11.5px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
+.ob-tbl th,.ob-tbl td{padding:8px 4px;vertical-align:middle}.ob-tbl td.l{min-width:78px}.ob-tbl .ob-st{padding:2px 7px}.ob-tbl .ob-mk{padding:3px 5px}.ob-tbl td.l b{font-size:14.5px;display:block;margin-top:3px}.ob-tbl td:not(.l){width:50px}.ob-st.live{background:var(--ok);color:#fff;font-weight:600}.ob-tbl .ob-t{font-size:11.5px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
 .ob-tbl tr.dn td{background:#f4f5f7;color:var(--mute)}.ob-tbl tr.dn td.l b{text-decoration:line-through;font-weight:500}.ob-tbl .ob-kind{margin-right:6px}
 .ob-head .x{margin-left:auto;font-size:22px;line-height:1}
 .ob-mk{display:block;margin:4px auto 0;border:1px dashed #c9ccd3;background:#fff;border-radius:8px;padding:3px 8px;font-size:12px;color:var(--mute);white-space:nowrap}
@@ -532,22 +532,24 @@ function renderCarry(){
 /* ── 오늘 임시저장 현황: content-auto 의 review_board.py --올리기 가 day_fields(ops.board)에 올린 것을 읽기만 한다.
    글 제목·키워드는 이 파일에 두지 않는다. 다음 단계 자리: 제목·썸네일 문구 저장(ops.edit), 시작 단추(ops.start) ── */
 let opsCopy=[], opsOpen=null, opsShowDone=false;
-const OPS_COLS=["블로그","카페","클립","당근"], opsCol=c=>c&&!/워프/.test(c);
+const OPS_COLS=["블로그","카페","QR","클립","당근"], OPS_MK=["블로그","카페"], opsCol=c=>c&&!/워프/.test(c);
 const opsObj=k=>{ let v=D[k]; if(typeof v==="string"){ try{ v=JSON.parse(v); }catch(e){ v=null; } } return v&&typeof v==="object"?v:null; };
 const opsNow=()=>{ const d=new Date(); return `${iso(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 const opsKey=p=>(p["종류"]||"")+"|"+(p["키워드"]||"");
 const opsEdits=()=>{ const e=opsObj("ops.edit"); return e&&e["글"]&&typeof e["글"]==="object"?e["글"]:{}; };
 const OPS_F=[["블로그제목","블로그 제목"],["카페제목","카페 제목"],["요약","요약글"]], OPS_T=[["l1","썸네일 윗줄"],["l2","썸네일 아랫줄"],["cta","썸네일 버튼"]];
-function opsCount(b,marks,done){ const t={n:0,ok:0,all:0,bad:0,r:0,p:0,dn:0};
+const opsLive=a=>a&&(a["상태"]==="발행"||a["상태"]==="등록");
+function opsCount(b,marks,done,au){ const t={n:0,ok:0,all:0,bad:0,r:0,p:0,dn:0}, auto=(au&&au["글"])||{};
   ((b&&b["글"])||[]).forEach(p=>{ t.n++; if((done||{})[opsKey(p)]) t.dn++;
     (Array.isArray(p["상태"])?p["상태"]:[]).filter(x=>opsCol(x["칸"])).forEach(x=>{ t.all++; if(x["상태"]==="성공") t.ok++; else if(x["상태"]==="실패") t.bad++; });
-    Object.values((marks||{})[opsKey(p)]||{}).forEach(m=>{ if(m==="예약") t.r++; else if(m==="발행") t.p++; }); });
+    const a=auto[opsKey(p)]||{}, m=(marks||{})[opsKey(p)]||{};
+    new Set([...Object.keys(a),...Object.keys(m)]).forEach(c=>{ if(opsLive(a[c])||m[c]==="발행") t.p++; else if(m[c]==="예약") t.r++; }); });
   return t; }
 let opsDaysRows=null;
 async function loadOpsDays(){
-  try{ const {data,error}=await sb.from("day_fields").select("day,key,value").in("key",["ops.board","ops.mark","ops.done"]).gte("day",shift(iso(new Date()),-13)).order("day",{ascending:false}); if(error) throw error;
+  try{ const {data,error}=await sb.from("day_fields").select("day,key,value").in("key",["ops.board","ops.mark","ops.done","ops.auto"]).gte("day",shift(iso(new Date()),-13)).order("day",{ascending:false}); if(error) throw error;
     const by={}; (data||[]).forEach(r=>{ let v=r.value; if(typeof v==="string"){ try{ v=JSON.parse(v); }catch(e){ v=null; } } (by[r.day]=by[r.day]||{})[r.key]=v; });
-    opsDaysRows=Object.keys(by).filter(d=>by[d]["ops.board"]).sort().reverse().map(d=>({d,b:by[d]["ops.board"],t:opsCount(by[d]["ops.board"],by[d]["ops.mark"],by[d]["ops.done"])}));
+    opsDaysRows=Object.keys(by).filter(d=>by[d]["ops.board"]).sort().reverse().map(d=>({d,b:by[d]["ops.board"],t:opsCount(by[d]["ops.board"],by[d]["ops.mark"],by[d]["ops.done"],by[d]["ops.auto"])}));
   }catch(e){ console.error(e); opsDaysRows=[]; }
   renderOpsDays(); }
 function renderOpsDays(){ const el=$("#opsDays"); if(!opsDaysRows){ el.innerHTML='<tr><td class="l hint">불러오는 중…</td></tr>'; return; }
@@ -557,7 +559,7 @@ function renderOpsDays(){ const el=$("#opsDays"); if(!opsDaysRows){ el.innerHTML
     +opsDaysRows.map(r=>{ const k={}; (r.b["글"]||[]).forEach(p=>k[p["종류"]]=(k[p["종류"]]||0)+1);
       return `<tr data-d="${r.d}" class="${r.d===day?"on":""}"><td class="l"><b>${r.d.slice(5).replace("-","/")}</b> ${wd[new Date(r.d+"T00:00:00").getDay()]}</td><td>${r.t.n}<div class="hint" style="font-size:11.5px">${Object.keys(k).map(x=>esc(x)+" "+k[x]).join(" · ")}</div></td><td>${r.t.ok}/${r.t.all}${r.t.bad?`<div style="color:var(--bad);font-size:11.5px;font-weight:600">실패 ${r.t.bad}</div>`:""}</td><td>${r.t.r}</td><td>${r.t.p}</td><td>${r.t.dn}/${r.t.n}</td></tr>`; }).join(""); }
 $("#opsDays").onclick=ev=>{ const tr=ev.target.closest("tr[data-d]"); if(tr&&tr.dataset.d!==day){ go(tr.dataset.d); window.scrollTo(0,0); } };
-function opsDaysSync(){ if(!opsDaysRows) return; const b=opsObj("ops.board"), i=opsDaysRows.findIndex(r=>r.d===day); if(b&&i>=0) opsDaysRows[i]={d:day,b,t:opsCount(b,opsObj("ops.mark"),opsObj("ops.done"))}; renderOpsDays(); }
+function opsDaysSync(){ if(!opsDaysRows) return; const b=opsObj("ops.board"), i=opsDaysRows.findIndex(r=>r.d===day); if(b&&i>=0) opsDaysRows[i]={d:day,b,t:opsCount(b,opsObj("ops.mark"),opsObj("ops.done"),opsObj("ops.auto"))}; renderOpsDays(); }
 function renderOps(){
   renderKw(); opsDaysSync();
   const b=opsObj("ops.board");
@@ -570,13 +572,18 @@ function renderOps(){
   const done=opsObj("ops.done")||{}, sts=p=>(Array.isArray(p["상태"])?p["상태"]:[]).filter(x=>opsCol(x["칸"]));
   const cols=[...OPS_COLS,...new Set(posts.flatMap(p=>sts(p).map(x=>x["칸"])).filter(c=>!OPS_COLS.includes(c)))];
   const marks=opsObj("ops.mark")||{};
-  const cell=(p,c,pi)=>{ const x=sts(p).find(x=>x["칸"]===c), m=(marks[opsKey(p)]||{})[c]||"", s=x?String(x["상태"]||""):"", k=s==="성공"?"ok":s==="실패"?"bad":"";
-    return `<td>${x?`<span class="ob-st ${k}">${esc(s==="성공"?"저장":s)}</span>${x["때"]?`<div class="ob-t">${esc(x["때"])}</div>`:""}`:'<span style="color:var(--mute)">–</span>'}<button class="ob-mk ${m==="예약"?"r":m==="발행"?"p":""}" data-mp="${pi}" data-mc="${esc(c)}">${m||"발행 전"}</button></td>`; };
-  const tot=opsCount(b,marks,done);
+  const au=opsObj("ops.auto"), auto=(au&&au["글"])||{};
+  const cell=(p,c,pi)=>{ const x=sts(p).find(x=>x["칸"]===c), a=(auto[opsKey(p)]||{})[c], m=(marks[opsKey(p)]||{})[c]||"", s=x?String(x["상태"]||""):"", k=s==="성공"?"ok":s==="실패"?"bad":"";
+    const top=a&&opsLive(a)?`<span class="ob-st live">${esc(a["상태"])}</span>${a["날"]?`<div class="ob-t">${esc(a["날"].replace("-","/"))}</div>`:""}`
+      :a?`<span class="ob-st ${a["상태"]==="있음"?"ok":""}">${esc(a["상태"])}</span>`
+      :x?`<span class="ob-st ${k}">${esc(s==="성공"?"저장":s)}</span>${x["때"]?`<div class="ob-t">${esc(x["때"])}</div>`:""}`:'<span style="color:var(--mute)">–</span>';
+    const mk=OPS_MK.includes(c)&&!(a&&opsLive(a))?`<button class="ob-mk ${m==="예약"?"r":m==="발행"?"p":""}" data-mp="${pi}" data-mc="${esc(c)}">${m||"발행 전"}</button>`:"";
+    return `<td>${top}${mk}</td>`; };
+  const tot=opsCount(b,marks,done,au);
   $("#opsDay").textContent=day.slice(5).replace("-","/");
   let h=posts.length?`<p class="ob-tot">글 <b>${posts.length}개</b> · 임시저장 <b>${tot.ok}/${tot.all}</b>칸 · 예약 <b>${tot.r}</b> · 발행 <b>${tot.p}</b>${tot.bad?` · <span style="color:var(--bad);font-weight:600">실패 ${tot.bad}</span>`:""}</p>`:"";
   h+=posts.length?`<div class="scroll"><table class="ob-tbl"><tr><th class="l" style="text-align:left">글</th>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>`
-    +posts.map((p,pi)=>`<tr class="${done[opsKey(p)]?"dn":""}"><td class="l"><span class="ob-kind ${p["종류"]==="이슈"?"i":""}">${esc(p["종류"]||"")}</span><b>${esc(p["키워드"]||"")}</b>${done[opsKey(p)]?' <span class="hint">완료</span>':""}</td>${cols.map(c=>cell(p,c,pi)).join("")}</tr>`).join("")+`</table></div><p class="hint" style="margin:6px 0 0">저장 = 임시저장 됨. 그 아래 단추는 내가 누르는 표시입니다(발행 전 → 예약 → 발행).</p>`:"";
+    +posts.map((p,pi)=>`<tr class="${done[opsKey(p)]?"dn":""}"><td class="l"><span class="ob-kind ${p["종류"]==="이슈"?"i":""}">${esc(p["종류"]||"")}</span><b>${esc(p["키워드"]||"")}</b>${done[opsKey(p)]?' <span class="hint">완료</span>':""}</td>${cols.map(c=>cell(p,c,pi)).join("")}</tr>`).join("")+`</table></div><p class="hint" style="margin:6px 0 0">저장 = 임시저장 됨. 진한 초록 발행·등록 = 매일 밤 자동 확인${au&&au["확인때"]?" ("+esc(au["확인때"].slice(5))+")":""}. 블로그·카페 아래 단추는 내가 누르는 표시입니다(발행 전 → 예약 → 발행).${au&&(au["못읽음"]||[]).length?` <span style="color:var(--bad)">자동 확인 못 한 곳: ${au["못읽음"].map(esc).join(", ")}</span>`:""}</p>`:"";
   const f=(Array.isArray(b["실패"])?b["실패"]:[]).filter(opsCol);
   if(f.length) h+=`<p class="ob-fail">실패 ${f.length}건: ${f.map(esc).join(", ")}</p>`;
   $("#opsSum").innerHTML=h;
@@ -629,7 +636,7 @@ $("#opsPosts").onclick=async ev=>{
   catch(e){ const ta=document.createElement("textarea"); ta.value=t; ta.style.cssText="position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); try{ ok=document.execCommand("copy"); }catch(e2){ ok=false; } ta.remove(); }
   bt.textContent=ok?"복사됨":"복사 실패"; bt.classList.toggle("ok",ok); setTimeout(()=>{ bt.textContent="복사"; bt.classList.remove("ok"); },1500); };
 /* 키워드 고르기와 시작 단추. 화면이 쓰는 칸: ops.pick(고른 키워드), ops.start(시작 신호), ops.edit(고친 제목·썸네일 문구), ops.done(완료로 닫은 글), ops.mark(칸마다 예약·발행 표시).
-   노트북이 쓰는 칸: ops.cand(키워드 후보), ops.run(시작 신호를 받은 뒤 진행 상황), ops.board(현황) */
+   노트북이 쓰는 칸: ops.auto(밤 확인이 적는 발행·등록 여부), ops.cand(키워드 후보), ops.run(시작 신호를 받은 뒤 진행 상황), ops.board(현황) */
 const kwPicks=()=>{ const v=opsObj("ops.pick"); return v&&Array.isArray(v["글"])?v["글"].filter(x=>x&&x["키워드"]):[]; };
 function kwSave(list){ saveDay("ops.pick",{"고른때":opsNow(),"글":list},0); renderKw(); }
 function kwToggle(kind,kw){ kw=String(kw||"").trim(); if(!kw) return; const cur=kwPicks(), i=cur.findIndex(x=>x["종류"]===kind&&x["키워드"]===kw);
