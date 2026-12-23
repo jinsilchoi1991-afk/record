@@ -86,9 +86,14 @@ td a:hover{text-decoration:underline}
 .ob-kw{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:14px;margin:0 6px 6px 0}.ob-kw.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
 .ob-kwh{font-size:12.5px;color:var(--sub);margin:8px 0 4px}.ob-ed{font-size:11.5px;color:var(--amber);margin-left:6px;white-space:nowrap}
 .ob-form label{display:block;font-size:12.5px;color:var(--sub);margin-top:8px}.ob-form textarea{min-height:64px}.ob-form .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.ob-tbl th,.ob-tbl td{padding:8px 6px;vertical-align:middle}.ob-tbl td.l b{font-size:14.5px}.ob-tbl .ob-t{font-size:11.5px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
+.ob-tbl th,.ob-tbl td{padding:8px 4px;vertical-align:middle}.ob-tbl td.l{min-width:84px}.ob-tbl .ob-st{padding:2px 7px}.ob-tbl .ob-mk{padding:3px 5px}.ob-tbl td.l b{font-size:14.5px;display:block;margin-top:3px}.ob-tbl td:not(.l){width:58px}.ob-tbl .ob-t{font-size:11.5px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
 .ob-tbl tr.dn td{background:#f4f5f7;color:var(--mute)}.ob-tbl tr.dn td.l b{text-decoration:line-through;font-weight:500}.ob-tbl .ob-kind{margin-right:6px}
 .ob-head .x{margin-left:auto;font-size:22px;line-height:1}
+.ob-mk{display:block;margin:4px auto 0;border:1px dashed #c9ccd3;background:#fff;border-radius:8px;padding:3px 8px;font-size:12px;color:var(--mute);white-space:nowrap}
+.ob-mk.r{border:1px solid transparent;background:var(--blue-soft);color:#1c4fb8;font-weight:600}.ob-mk.p{border:1px solid transparent;background:var(--ok);color:#fff;font-weight:600}
+.ob-tot{font-size:14px;margin:0 0 8px;color:var(--ink2)}.ob-tot b{color:var(--ink)}
+#opsDays tr{cursor:pointer}#opsDays tr.on td{background:var(--blue-soft)}#opsDays td,#opsDays th{padding:7px 6px}
+#kwCard>summary{cursor:pointer;font-weight:600;font-size:15px}#kwCard[open]>summary{margin-bottom:10px}
 .ob-memo{font-size:12.5px;color:var(--sub);margin:6px 0 0;white-space:pre-wrap}
 @media(max-width:520px){.ob-post{padding:10px 11px}.ob-line .k{width:52px}}
 .goalrow{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
@@ -337,8 +342,19 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 </section>
 
 <section id="inflow" hidden>
-  <div class="card" id="kwCard">
-    <div class="hd"><h2>오늘 쓸 키워드 <span class="hint" id="kwAt"></span></h2><div class="acts"><button class="btn" id="opsReload">새로 고침</button></div></div>
+  <div class="card" id="opsCard" hidden>
+    <h2><span id="opsDay"></span> 글 현황 <span class="hint" id="opsAt"></span></h2>
+    <div id="opsSum"></div>
+    <div id="opsPosts"></div>
+  </div>
+  <p class="hint" id="opsNone" hidden>이 날짜에 올라온 임시저장 현황이 없습니다.</p>
+  <div class="card">
+    <div class="hd"><h2>최근 2주 기록</h2><div class="acts"><button class="btn" id="opsReload">새로 고침</button></div></div>
+    <div class="scroll"><table id="opsDays"></table></div>
+    <p class="hint" style="margin:8px 0 0">날짜를 누르면 그날 표가 위에 열립니다. 예약·발행 표시는 표의 칸 아래 단추를 눌러 직접 남깁니다(누를 때마다 발행 전 → 예약 → 발행).</p>
+  </div>
+  <details class="card" id="kwCard">
+    <summary>폰에서 키워드 고르기 <span class="hint" id="kwAt"></span></summary>
     <div id="kwCand"></div>
     <div class="ob-kwh">직접 적기</div>
     <div class="row"><select id="kwKind"><option>이슈</option><option>정보</option></select><input type="text" id="kwNew" placeholder="키워드"><button class="btn" id="kwAdd">추가</button></div>
@@ -346,13 +362,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div id="kwPicked"></div>
     <div style="margin-top:10px"><button class="btn pri" id="kwStart">임시저장 시작</button></div>
     <p class="hint" id="kwMsg" style="margin:8px 0 0"></p>
-  </div>
-  <div class="card" id="opsCard" hidden>
-    <h2>오늘 임시저장 현황 <span class="hint" id="opsAt"></span></h2>
-    <div id="opsSum"></div>
-    <div id="opsPosts"></div>
-  </div>
-  <p class="hint" id="opsNone" hidden>이 날짜에 올라온 임시저장 현황이 없습니다.</p>
+  </details>
   <p class="hint">제목과 썸네일 문구는 '고치기'로 바꿔 저장하면 노트북이 읽어 반영합니다. 썸네일 그림 자체는 노트북 검수 화면에서 고칩니다.</p>
 </section>
 
@@ -528,8 +538,28 @@ const opsNow=()=>{ const d=new Date(); return `${iso(d)} ${pad(d.getHours())}:${
 const opsKey=p=>(p["종류"]||"")+"|"+(p["키워드"]||"");
 const opsEdits=()=>{ const e=opsObj("ops.edit"); return e&&e["글"]&&typeof e["글"]==="object"?e["글"]:{}; };
 const OPS_F=[["블로그제목","블로그 제목"],["카페제목","카페 제목"],["요약","요약글"]], OPS_T=[["l1","썸네일 윗줄"],["l2","썸네일 아랫줄"],["cta","썸네일 버튼"]];
+function opsCount(b,marks,done){ const t={n:0,ok:0,all:0,bad:0,r:0,p:0,dn:0};
+  ((b&&b["글"])||[]).forEach(p=>{ t.n++; if((done||{})[opsKey(p)]) t.dn++;
+    (Array.isArray(p["상태"])?p["상태"]:[]).filter(x=>opsCol(x["칸"])).forEach(x=>{ t.all++; if(x["상태"]==="성공") t.ok++; else if(x["상태"]==="실패") t.bad++; });
+    Object.values((marks||{})[opsKey(p)]||{}).forEach(m=>{ if(m==="예약") t.r++; else if(m==="발행") t.p++; }); });
+  return t; }
+let opsDaysRows=null;
+async function loadOpsDays(){
+  try{ const {data,error}=await sb.from("day_fields").select("day,key,value").in("key",["ops.board","ops.mark","ops.done"]).gte("day",shift(iso(new Date()),-13)).order("day",{ascending:false}); if(error) throw error;
+    const by={}; (data||[]).forEach(r=>{ let v=r.value; if(typeof v==="string"){ try{ v=JSON.parse(v); }catch(e){ v=null; } } (by[r.day]=by[r.day]||{})[r.key]=v; });
+    opsDaysRows=Object.keys(by).filter(d=>by[d]["ops.board"]).sort().reverse().map(d=>({d,b:by[d]["ops.board"],t:opsCount(by[d]["ops.board"],by[d]["ops.mark"],by[d]["ops.done"])}));
+  }catch(e){ console.error(e); opsDaysRows=[]; }
+  renderOpsDays(); }
+function renderOpsDays(){ const el=$("#opsDays"); if(!opsDaysRows){ el.innerHTML='<tr><td class="l hint">불러오는 중…</td></tr>'; return; }
+  if(!opsDaysRows.length){ el.innerHTML='<tr><td class="l hint">최근 2주에 올라온 기록이 없습니다.</td></tr>'; return; }
+  const wd="일월화수목금토";
+  el.innerHTML='<tr><th style="text-align:left">날짜</th><th>글</th><th>임시저장</th><th>예약</th><th>발행</th><th>완료</th></tr>'
+    +opsDaysRows.map(r=>{ const k={}; (r.b["글"]||[]).forEach(p=>k[p["종류"]]=(k[p["종류"]]||0)+1);
+      return `<tr data-d="${r.d}" class="${r.d===day?"on":""}"><td class="l"><b>${r.d.slice(5).replace("-","/")}</b> ${wd[new Date(r.d+"T00:00:00").getDay()]}</td><td>${r.t.n}<div class="hint" style="font-size:11.5px">${Object.keys(k).map(x=>esc(x)+" "+k[x]).join(" · ")}</div></td><td>${r.t.ok}/${r.t.all}${r.t.bad?`<div style="color:var(--bad);font-size:11.5px;font-weight:600">실패 ${r.t.bad}</div>`:""}</td><td>${r.t.r}</td><td>${r.t.p}</td><td>${r.t.dn}/${r.t.n}</td></tr>`; }).join(""); }
+$("#opsDays").onclick=ev=>{ const tr=ev.target.closest("tr[data-d]"); if(tr&&tr.dataset.d!==day){ go(tr.dataset.d); window.scrollTo(0,0); } };
+function opsDaysSync(){ if(!opsDaysRows) return; const b=opsObj("ops.board"), i=opsDaysRows.findIndex(r=>r.d===day); if(b&&i>=0) opsDaysRows[i]={d:day,b,t:opsCount(b,opsObj("ops.mark"),opsObj("ops.done"))}; renderOpsDays(); }
 function renderOps(){
-  renderKw();
+  renderKw(); opsDaysSync();
   const b=opsObj("ops.board");
   const card=$("#opsCard"), posts=b&&Array.isArray(b["글"])?b["글"]:[];
   if(!b||(!posts.length&&!b["요약"])){ card.hidden=true; $("#opsNone").hidden=false; return; }
@@ -539,10 +569,14 @@ function renderOps(){
   $("#opsAt").textContent=b["올린때"]?"올린 때 "+b["올린때"]:"";
   const done=opsObj("ops.done")||{}, sts=p=>(Array.isArray(p["상태"])?p["상태"]:[]).filter(x=>opsCol(x["칸"]));
   const cols=[...OPS_COLS,...new Set(posts.flatMap(p=>sts(p).map(x=>x["칸"])).filter(c=>!OPS_COLS.includes(c)))];
-  const cell=(p,c)=>{ const x=sts(p).find(x=>x["칸"]===c); if(!x) return '<td style="color:var(--mute)">–</td>'; const s=String(x["상태"]||""), k=s==="성공"?"ok":s==="실패"?"bad":"";
-    return `<td><span class="ob-st ${k}">${esc(s)}</span>${x["때"]?`<div class="ob-t">${esc(x["때"])}</div>`:""}</td>`; };
-  let h=posts.length?`<div class="scroll"><table class="ob-tbl"><tr><th class="l" style="text-align:left">글</th>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>`
-    +posts.map(p=>`<tr class="${done[opsKey(p)]?"dn":""}"><td class="l"><span class="ob-kind ${p["종류"]==="이슈"?"i":""}">${esc(p["종류"]||"")}</span><b>${esc(p["키워드"]||"")}</b>${done[opsKey(p)]?' <span class="hint">완료</span>':""}</td>${cols.map(c=>cell(p,c)).join("")}</tr>`).join("")+`</table></div>`:"";
+  const marks=opsObj("ops.mark")||{};
+  const cell=(p,c,pi)=>{ const x=sts(p).find(x=>x["칸"]===c), m=(marks[opsKey(p)]||{})[c]||"", s=x?String(x["상태"]||""):"", k=s==="성공"?"ok":s==="실패"?"bad":"";
+    return `<td>${x?`<span class="ob-st ${k}">${esc(s==="성공"?"저장":s)}</span>${x["때"]?`<div class="ob-t">${esc(x["때"])}</div>`:""}`:'<span style="color:var(--mute)">–</span>'}<button class="ob-mk ${m==="예약"?"r":m==="발행"?"p":""}" data-mp="${pi}" data-mc="${esc(c)}">${m||"발행 전"}</button></td>`; };
+  const tot=opsCount(b,marks,done);
+  $("#opsDay").textContent=day.slice(5).replace("-","/");
+  let h=posts.length?`<p class="ob-tot">글 <b>${posts.length}개</b> · 임시저장 <b>${tot.ok}/${tot.all}</b>칸 · 예약 <b>${tot.r}</b> · 발행 <b>${tot.p}</b>${tot.bad?` · <span style="color:var(--bad);font-weight:600">실패 ${tot.bad}</span>`:""}</p>`:"";
+  h+=posts.length?`<div class="scroll"><table class="ob-tbl"><tr><th class="l" style="text-align:left">글</th>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>`
+    +posts.map((p,pi)=>`<tr class="${done[opsKey(p)]?"dn":""}"><td class="l"><span class="ob-kind ${p["종류"]==="이슈"?"i":""}">${esc(p["종류"]||"")}</span><b>${esc(p["키워드"]||"")}</b>${done[opsKey(p)]?' <span class="hint">완료</span>':""}</td>${cols.map(c=>cell(p,c,pi)).join("")}</tr>`).join("")+`</table></div><p class="hint" style="margin:6px 0 0">저장 = 임시저장 됨. 그 아래 단추는 내가 누르는 표시입니다(발행 전 → 예약 → 발행).</p>`:"";
   const f=(Array.isArray(b["실패"])?b["실패"]:[]).filter(opsCol);
   if(f.length) h+=`<p class="ob-fail">실패 ${f.length}건: ${f.map(esc).join(", ")}</p>`;
   $("#opsSum").innerHTML=h;
@@ -571,6 +605,10 @@ function renderOps(){
     +(nDone?`<div style="margin-top:10px"><button class="btn" data-a="showdone">${opsShowDone?"완료한 글 숨기기":`완료한 글 ${nDone}개 보기`}</button></div>`:"")
     +(posts.length&&nDone===posts.length&&!opsShowDone?'<p class="hint" style="margin:8px 0 0">모든 글을 완료로 표시했습니다.</p>':"");
 }
+$("#opsSum").onclick=ev=>{ const bt=ev.target.closest(".ob-mk"), b=opsObj("ops.board"), p=bt&&b&&(b["글"]||[])[bt.dataset.mp]; if(!p) return;
+  const all={...(opsObj("ops.mark")||{})}, key=opsKey(p), row={...(all[key]||{})}, c=bt.dataset.mc, nx={"":"예약","예약":"발행","발행":""}[row[c]||""];
+  if(nx) row[c]=nx; else delete row[c]; if(Object.keys(row).length) all[key]=row; else delete all[key];
+  saveDay("ops.mark",all,300); renderOps(); };
 $("#opsPosts").onclick=async ev=>{
   const box=ev.target.closest(".ob-post"), b=opsObj("ops.board"), p=box&&b&&(b["글"]||[])[box.dataset.p], a=(ev.target.closest("[data-a]")||{dataset:{}}).dataset.a;
   const cd=ev.target.closest("[data-cand]"); if(cd&&box){ box.querySelector('[data-f="블로그제목"]').value=cd.dataset.cand; return; }
@@ -590,7 +628,7 @@ $("#opsPosts").onclick=async ev=>{
   let ok=true; try{ await navigator.clipboard.writeText(t); }
   catch(e){ const ta=document.createElement("textarea"); ta.value=t; ta.style.cssText="position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); try{ ok=document.execCommand("copy"); }catch(e2){ ok=false; } ta.remove(); }
   bt.textContent=ok?"복사됨":"복사 실패"; bt.classList.toggle("ok",ok); setTimeout(()=>{ bt.textContent="복사"; bt.classList.remove("ok"); },1500); };
-/* 키워드 고르기와 시작 단추. 화면이 쓰는 칸: ops.pick(고른 키워드), ops.start(시작 신호), ops.edit(고친 제목·썸네일 문구), ops.done(완료로 닫은 글).
+/* 키워드 고르기와 시작 단추. 화면이 쓰는 칸: ops.pick(고른 키워드), ops.start(시작 신호), ops.edit(고친 제목·썸네일 문구), ops.done(완료로 닫은 글), ops.mark(칸마다 예약·발행 표시).
    노트북이 쓰는 칸: ops.cand(키워드 후보), ops.run(시작 신호를 받은 뒤 진행 상황), ops.board(현황) */
 const kwPicks=()=>{ const v=opsObj("ops.pick"); return v&&Array.isArray(v["글"])?v["글"].filter(x=>x&&x["키워드"]):[]; };
 function kwSave(list){ saveDay("ops.pick",{"고른때":opsNow(),"글":list},0); renderKw(); }
@@ -615,7 +653,7 @@ $("#kwNew").onkeydown=e=>{ if(e.key==="Enter") $("#kwAdd").click(); };
 $("#kwStart").onclick=()=>{ const picks=kwPicks(); if(!picks.length){ alert("먼저 키워드를 골라 주세요."); return; }
   if(!confirm(`${day} · 키워드 ${picks.length}개로 임시저장을 시작할까요?\n\n${picks.map(x=>x["종류"]+" · "+x["키워드"]).join("\n")}`)) return;
   saveDay("ops.start",{"때":opsNow(),"글":picks},0); renderKw(); };
-$("#opsReload").onclick=()=>{ if(pending){ alert("아직 저장 중입니다. 잠시 뒤에 눌러 주세요."); return; } opsOpen=null; loadAll(); };
+$("#opsReload").onclick=()=>{ if(pending){ alert("아직 저장 중입니다. 잠시 뒤에 눌러 주세요."); return; } opsOpen=null; loadAll(); loadOpsDays(); };
 $("#carryMove").onclick=async()=>{
   const st=D["carry"]||{}, left=lines(D["review.next"]).filter(t=>!st[t]), nd=shift(day,1);
   try{
@@ -1354,7 +1392,7 @@ function group(g,sub){
   $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#dateBar").hidden=g!=="review"&&g!=="inflow"; $("#subBar").hidden=g==="sites"||g==="note"; document.querySelector("main").classList.toggle("wide",g==="note");
   if(g==="data") showSnap(sub||"today");
   else if(g==="sites") showSnap("sites");
-  else if(g==="inflow"){ hideAll(); $("#inflow").hidden=false; location.hash="inflow"; }
+  else if(g==="inflow"){ hideAll(); $("#inflow").hidden=false; location.hash="inflow"; loadOpsDays(); }
   else if(g==="income"){ hideAll(); $("#income").hidden=false; location.hash="income"; if(!IN) loadIncome(); else renderIncome(); }
   else if(g==="note"){ hideAll(); $("#note").hidden=false; if(!location.hash.startsWith("#mn=")) history.replaceState(null,"","#note"); $("#note").style.setProperty("--mn-top",document.querySelector("header").offsetHeight+"px"); mountNote(); if(noteApi) noteApi.resume(); else window.scrollTo(0,0); }
   else view(sub||"plan");
