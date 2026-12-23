@@ -74,6 +74,17 @@ td a:hover{text-decoration:underline}
 .carry label{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
 .carry input{margin-top:5px}
 .done{text-decoration:line-through;color:var(--sub)}
+.ob-sum{font-size:14.5px;margin:0 0 4px}.ob-sum b{margin-right:4px}.ob-fail{color:var(--bad);font-weight:600;font-size:14.5px;margin:4px 0 0}
+.ob-post{border:1px solid var(--soft);border-radius:12px;padding:12px 14px;margin-top:10px;background:#fafafb}
+.ob-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}.ob-head b{font-size:15.5px;margin-right:4px}
+.ob-kind{border-radius:6px;padding:2px 8px;font-size:12.5px;font-weight:600;background:var(--blue-soft);color:#1c4fb8}.ob-kind.i{background:#FDE9D4;color:#9a4a00}
+.ob-st{border-radius:999px;padding:2px 10px;font-size:12.5px;white-space:nowrap;background:#eceef1;color:var(--ink2)}.ob-st.ok{background:#dff3e8;color:var(--ok)}.ob-st.bad{background:#fde4e1;color:var(--bad);font-weight:600}
+.ob-line{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--soft)}
+.ob-line .k{flex:none;width:64px;font-size:12.5px;color:var(--sub);padding-top:2px}.ob-line .v{flex:1;min-width:0;font-size:14.5px;white-space:pre-wrap}
+.ob-cp{flex:none;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;white-space:nowrap}.ob-cp.ok{background:#dff3e8;border-color:transparent;color:var(--ok)}
+.ob-post details{border-top:1px solid var(--soft);padding:6px 0}.ob-post summary{cursor:pointer;font-size:13.5px;color:var(--ink2)}.ob-post details .ob-line:first-of-type{border-top:0}
+.ob-memo{font-size:12.5px;color:var(--sub);margin:6px 0 0;white-space:pre-wrap}
+@media(max-width:520px){.ob-post{padding:10px 11px}.ob-line .k{width:52px}}
 .goalrow{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
 .goalbox{border:1px dashed #c9ccd3;border-radius:12px;padding:8px 10px;background:#fafafb}
 .goalbox b{font-size:13px;color:var(--sub);display:block;margin-bottom:4px}
@@ -289,6 +300,11 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div id="carry"></div>
     <div style="margin-top:8px"><button class="btn" id="carryMove">못 한 것 내일 날짜의 "내일 해볼 것"으로 넘기기</button></div>
   </div>
+  <div class="card" id="opsCard" hidden>
+    <h2>오늘 임시저장 현황 <span class="hint" id="opsAt"></span></h2>
+    <div id="opsSum"></div>
+    <div id="opsPosts"></div>
+  </div>
   <div class="grid2">
     <div class="card">
       <h2>오늘 할 일</h2>
@@ -471,7 +487,7 @@ async function loadAll(){
 function oldMemo(){ return [["무효 트래픽 조치 — 계정A","invalid.a"],["무효 트래픽 조치 — 계정B","invalid.b"],["개인 생각","memo.private"],["심화반 메모","memo.class"]]
   .filter(([,k])=>String(D[k]||"").trim()).map(([t,k])=>`[${t}]\n${String(D[k]).trim()}`).join("\n\n"); }
 /* ── 그리기 ── */
-function render(){ renderCarry(); renderTodos(); renderRoutines(); renderPosts(); renderTime(); renderReview(); if(!$("#read").hidden) renderRead(); }
+function render(){ renderCarry(); renderOps(); renderTodos(); renderRoutines(); renderPosts(); renderTime(); renderReview(); if(!$("#read").hidden) renderRead(); }
 const lines=s=>String(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
 
 /* 복기는 다음 날 적는다(12/12 에 12/11 복기). 그래서 그날 복기의 "내일 해볼 것"이 곧 그날 계획이다 */
@@ -482,6 +498,37 @@ function renderCarry(){
   $("#carryMove").hidden=!items.length;
   $$("#carry input").forEach(c=>c.onchange=()=>{ const s={...(D["carry"]||{})}; s[items[c.dataset.i]]=c.checked; saveDay("carry",s,0); renderCarry(); });
 }
+/* ── 오늘 임시저장 현황: content-auto 의 review_board.py --올리기 가 day_fields(ops.board)에 올린 것을 읽기만 한다.
+   글 제목·키워드는 이 파일에 두지 않는다. 다음 단계 자리: 제목·썸네일 문구 저장(ops.edit), 시작 단추(ops.start) ── */
+let opsCopy=[];
+function renderOps(){
+  let b=D["ops.board"]; if(typeof b==="string"){ try{ b=JSON.parse(b); }catch(e){ b=null; } }
+  const card=$("#opsCard"), posts=b&&Array.isArray(b["글"])?b["글"]:[];
+  if(!b||typeof b!=="object"||(!posts.length&&!b["요약"])){ card.hidden=true; return; }
+  card.hidden=false; opsCopy=[];
+  const cp=t=>{ t=String(t||"").trim(); if(!t) return ""; opsCopy.push(t); return `<button class="ob-cp" data-i="${opsCopy.length-1}">복사</button>`; };
+  const line=(k,t)=>String(t||"").trim()?`<div class="ob-line"><span class="k">${k}</span><span class="v">${esc(String(t).trim())}</span>${cp(t)}</div>`:"";
+  $("#opsAt").textContent=b["올린때"]?"올린 때 "+b["올린때"]:"";
+  const sm=b["요약"]||{}, cnt=o=>o&&typeof o==="object"?`${esc(o["성공"]??0)}/${esc(o["전체"]??0)}`:"";
+  let h=Object.keys(sm).map(k=>{ const o=sm[k]||{}; const parts=Object.keys(o).map(c=>`${esc(c)} ${cnt(o[c])}`).join(", "); return parts?`<p class="ob-sum"><b>${esc(k)}글</b>${parts}</p>`:""; }).join("");
+  const f=Array.isArray(b["실패"])?b["실패"]:[];
+  if(f.length) h+=`<p class="ob-fail">실패 ${f.length}건: ${f.map(esc).join(", ")}</p>`;
+  $("#opsSum").innerHTML=h;
+  $("#opsPosts").innerHTML=posts.map(p=>{
+    const st=(Array.isArray(p["상태"])?p["상태"]:[]).map(x=>{ const s=String(x["상태"]||""); const c=s==="성공"?"ok":s==="실패"?"bad":"";
+      return `<span class="ob-st ${c}">${esc(x["칸"]||"")} ${esc(s)}${x["때"]?" · "+esc(x["때"]):""}</span>`; }).join("");
+    const cand=(Array.isArray(p["제목후보"])?p["제목후보"]:[]).filter(t=>String(t||"").trim());
+    const th=p["썸네일"]||{}, tt=[th.l1,th.l2,th.cta].map(t=>String(t||"").trim());
+    return `<div class="ob-post"><div class="ob-head"><span class="ob-kind ${p["종류"]==="이슈"?"i":""}">${esc(p["종류"]||"")}</span><b>${esc(p["키워드"]||"")}</b>${st}</div>`
+      +line("블로그 제목",p["블로그제목"])+line("카페 제목",p["카페제목"])+line("요약글",p["요약"])
+      +(cand.length?`<details><summary>남은 제목 후보 ${cand.length}개</summary>${cand.map((t,i)=>line(i+1,t)).join("")}</details>`:"")
+      +(tt.some(Boolean)?`<div class="ob-line"><span class="k">썸네일</span><span class="v">${[["윗줄",tt[0]],["아랫줄",tt[1]],["버튼",tt[2]]].filter(x=>x[1]).map(x=>`<span class="hint">${x[0]}</span> ${esc(x[1])}`).join("\n")}</span></div>`:"")
+      +(String(p["메모"]||"").trim()?`<p class="ob-memo">${esc(String(p["메모"]).trim())}</p>`:"")+`</div>`; }).join("");
+}
+$("#opsPosts").onclick=async ev=>{ const bt=ev.target.closest(".ob-cp"); if(!bt) return; const t=opsCopy[bt.dataset.i]||"";
+  let ok=true; try{ await navigator.clipboard.writeText(t); }
+  catch(e){ const ta=document.createElement("textarea"); ta.value=t; ta.style.cssText="position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); try{ ok=document.execCommand("copy"); }catch(e2){ ok=false; } ta.remove(); }
+  bt.textContent=ok?"복사됨":"복사 실패"; bt.classList.toggle("ok",ok); setTimeout(()=>{ bt.textContent="복사"; bt.classList.remove("ok"); },1500); };
 $("#carryMove").onclick=async()=>{
   const st=D["carry"]||{}, left=lines(D["review.next"]).filter(t=>!st[t]), nd=shift(day,1);
   try{
