@@ -154,9 +154,18 @@
       return `<div class="mn-card-box mn-img-box"><div class="mn-card-hd"><span>🖼️ ${esc(name)}</span><div><a class="mn-btn" ${fileAttr(b, 'href')} target="_blank" rel="noopener">크게 ↗</a> ${del}</div></div><img class="mn-img-view"${size} ${fileAttr(b, 'src')} alt="${esc(b.name || '')}"/></div>`;
     }
     const isPdf = b.type === 'pdf' && !/\.(?!pdf$)[a-z0-9]{2,5}$/i.test(b.name || '');
-    return `<div class="mn-card-box"><div class="mn-card-hd"><span>${isPdf ? '📄' : '📎'} ${esc(name)}</span><div>${isPdf ? `<a class="mn-btn" ${fileAttr(b, 'href')} target="_blank" rel="noopener">새 탭 ↗</a> ` : ''}<a class="mn-btn" ${fileAttr(b, 'href', true)}>내려받기</a> ${del}</div></div>${isPdf ? `<iframe class="mn-pdf-frame" ${fileAttr(b, 'src')}></iframe>` : ''}</div>`;
+    return `<div class="mn-card-box"><div class="mn-card-hd"><span>${isPdf ? '📄' : '📎'} ${esc(name)}</span><div>${isPdf ? `<a class="mn-btn" ${fileAttr(b, 'href')} target="_blank" rel="noopener">새 탭 ↗</a> ` : ''}<a class="mn-btn" ${fileAttr(b, 'href', true)}>내려받기</a> ${del}</div></div>${isPdf ? (filePath(b.url) && window.MyPdf ? MyPdf.slot(filePath(b.url)) : `<iframe class="mn-pdf-frame" ${fileAttr(b, 'src')}></iframe>`) : ''}</div>`;
+  }
+  async function signOne(p, sb) {
+    if (!signedOf(p) && sb) {
+      const { data } = await sb.storage.from(STORAGE_BUCKET).createSignedUrl(p, SIGN_SEC);
+      if (data?.signedUrl) signedUrls[p] = { url: data.signedUrl, until: Date.now() + (SIGN_SEC - 1800) * 1000 };
+    }
+    if (!signedOf(p)) throw new Error('파일 주소를 받지 못했습니다');
+    return signedOf(p);
   }
   async function fillFiles(root, sb) {
+    if (window.MyPdf) MyPdf.fill(root, p => signOne(p, sb));
     const els = [...root.querySelectorAll('[data-mnf]')].filter(el => !el.hasAttribute(el.dataset.mnfa));
     const need = [...new Set(els.map(el => el.dataset.mnf))].filter(p => !signedOf(p));
     if (need.length && sb) {
@@ -967,7 +976,7 @@
         return;
       }
       clearSel();
-      if (!row || e.target.closest('.mn-handle, button, input, a, iframe, td, th, [data-mn-tgb], .mn-db')) return;
+      if (!row || e.target.closest('.mn-handle, button, input, a, iframe, td, th, [data-mn-tgb], .mn-db, .mn-pdfv')) return;
       selDrag = { startId: row.dataset.blkrow, active: false };
     });
     document.addEventListener('mousemove', e => {
@@ -2241,6 +2250,7 @@
     }
 
     function render() {
+      if (window.MyPdf) MyPdf.hold();
       slashClose();
       db.close();
       const pg = state.pages[state.currentId];

@@ -1008,3 +1008,37 @@
 .mn-db input.mn-db-q:hover, .mn-db input.mn-db-q:focus, .mn-db input.mn-db-q:not(:placeholder-shown) { background: var(--mn-bg2); }
 .mn-db textarea.mn-db-in, .mn-db-rp textarea.mn-db-in { margin: 0; min-height: 0; border: 0; border-radius: 0; outline: none; padding: 5px 8px; font-size: 14px; background: transparent; }
 .mn-db td a { font-weight: 400; text-decoration: underline; }
+
+/* ---------- PDF 화면 (pdfview.js) ---------- */
+.mn-pdfv { display: flex; flex-direction: column; background: #fff; color: #37352f; }
+.mn-pdfv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 10px; border-bottom: 1px solid #e9ebef; font-size: 13px; }
+.mn-pdfv-bar .g { display: inline-flex; align-items: center; gap: 2px; }
+.mn-pdfv-bar button, .mn-pdfv-msg button { border: 0; background: transparent; color: #48546e; border-radius: 4px; min-width: 28px; height: 28px; padding: 0 7px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.mn-pdfv-bar button:hover, .mn-pdfv-msg button { background: #f1f1ef; }
+.mn-pdfv-bar .pct { min-width: 58px; }
+.mn-pdfv-bar input { box-sizing: border-box; height: 28px; margin: 0; border: 1px solid #dddfe4; border-radius: 4px; padding: 2px 7px; font-size: 13px; background: #fff; color: inherit; }
+.mn-pdfv-bar .pg { width: 46px; text-align: right; }
+.mn-pdfv-bar .of { color: #656f85; padding-left: 4px; white-space: nowrap; }
+.mn-pdfv-bar .find { flex: 1 1 210px; min-width: 0; }
+.mn-pdfv-bar .q { flex: 1; min-width: 0; max-width: 240px; width: auto; }
+.mn-pdfv-bar .cnt { color: #656f85; padding: 0 4px; min-width: 38px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mn-pdfv-body { position: relative; height: 480px; background: #eceef1; }
+.mn-pdfv-scroll { position: absolute; inset: 0; overflow: auto; outline: none; overscroll-behavior: contain; touch-action: pan-x pan-y; word-break: normal; overflow-wrap: normal; }
+.mn-pdfv .pdfViewer, .mn-pdfv .pdfViewer * { box-sizing: content-box; }   /* 바깥의 border-box 가 섞이면 찾기 표시가 글자에서 어긋난다 */
+.mn-pdfv-msg { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: #656f85; }
+.mn-pdfv-msg[hidden] { display: none; }
+.mn-pdfv-grip { height: 14px; display: flex; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; border-top: 1px solid #e9ebef; }
+.mn-pdfv-grip i { width: 44px; height: 4px; border-radius: 2px; background: #c9cdd4; }
+.mn-pdfv-grip:hover i { background: #656f85; }
+.mn-pdfv.full { position: fixed; inset: 0; z-index: 1100; }
+.mn-pdfv.full .mn-pdfv-body { flex: 1; height: auto !important; min-height: 0; }
+.mn-pdfv.full .mn-pdfv-grip { display: none; }
+@media (max-width: 780px) {
+  .mn-pdfv-body { height: 340px; }
+  .mn-pdfv-bar input { font-size: 16px; }
+  .mn-pdfv-bar button { min-width: 34px; height: 34px; }
+  .mn-pdfv-bar .find { order: 5; flex-basis: 100%; }
+  .mn-pdfv-bar .q { max-width: none; }
+  .mn-pdfv-bar .full { margin-left: auto; }
+  .mn-pdfv-grip { height: 24px; }
+}
