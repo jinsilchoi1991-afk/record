@@ -280,7 +280,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <header>
   <div class="top">
     <nav class="groups">
-      <a id="gData">데이터</a><a id="gReview">복기</a><a id="gSites">승인</a><a id="gIncome">수입결산</a><a id="gNote">노트</a>
+      <a id="gData">데이터</a><a id="gReview">복기</a><a id="gInflow">외부유입</a><a id="gSites">승인</a><a id="gIncome">수입결산</a><a id="gNote">노트</a>
     </nav>
     <span id="save"></span>
   </div>
@@ -299,11 +299,6 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <h2>어제 복기에 적은 "내일 해볼 것"</h2>
     <div id="carry"></div>
     <div style="margin-top:8px"><button class="btn" id="carryMove">못 한 것 내일 날짜의 "내일 해볼 것"으로 넘기기</button></div>
-  </div>
-  <div class="card" id="opsCard" hidden>
-    <h2>오늘 임시저장 현황 <span class="hint" id="opsAt"></span></h2>
-    <div id="opsSum"></div>
-    <div id="opsPosts"></div>
   </div>
   <div class="grid2">
     <div class="card">
@@ -333,6 +328,15 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div class="sum" id="ttSum"></div>
     <p class="hint">활동을 적으면 전에 고른 분류가 자동으로 들어갑니다. 처음 적는 활동은 분류를 한 번 골라 주세요.</p>
   </div>
+</section>
+
+<section id="inflow" hidden>
+  <div class="card" id="opsCard" hidden>
+    <h2>오늘 임시저장 현황 <span class="hint" id="opsAt"></span></h2>
+    <div id="opsSum"></div>
+    <div id="opsPosts"></div>
+  </div>
+  <p class="hint" id="opsNone" hidden>이 날짜에 올라온 임시저장 현황이 없습니다.</p>
 </section>
 
 <section id="review" hidden>
@@ -504,8 +508,8 @@ let opsCopy=[];
 function renderOps(){
   let b=D["ops.board"]; if(typeof b==="string"){ try{ b=JSON.parse(b); }catch(e){ b=null; } }
   const card=$("#opsCard"), posts=b&&Array.isArray(b["글"])?b["글"]:[];
-  if(!b||typeof b!=="object"||(!posts.length&&!b["요약"])){ card.hidden=true; return; }
-  card.hidden=false; opsCopy=[];
+  if(!b||typeof b!=="object"||(!posts.length&&!b["요약"])){ card.hidden=true; $("#opsNone").hidden=false; return; }
+  card.hidden=false; $("#opsNone").hidden=true; opsCopy=[];
   const cp=t=>{ t=String(t||"").trim(); if(!t) return ""; opsCopy.push(t); return `<button class="ob-cp" data-i="${opsCopy.length-1}">복사</button>`; };
   const line=(k,t)=>String(t||"").trim()?`<div class="ob-line"><span class="k">${k}</span><span class="v">${esc(String(t).trim())}</span>${cp(t)}</div>`:"";
   $("#opsAt").textContent=b["올린때"]?"올린 때 "+b["올린때"]:"";
@@ -1256,23 +1260,24 @@ async function showSnap(k){
 $$("#segData button").forEach(b=>b.onclick=()=>showSnap(b.dataset.snap));
 
 /* ── 큰 분류 ── */
-const SECS=["plan","review","month","read","income","snap","idea","note"];
+const SECS=["plan","inflow","review","month","read","income","snap","idea","note"];
 function hideAll(){ SECS.forEach(x=>$("#"+x).hidden=true); }
 let grpNow=null, grpPrev="review"; const grpY={}, grpSub={};   // 분류마다 보던 스크롤 위치(노트는 notes.js 가 스스로 기억)
 function group(g,sub){
   if(grpNow==="note"&&noteApi) noteApi.mark();
   if(grpNow&&grpNow!==g){ grpY[grpNow]=window.scrollY; grpSub[grpNow]=location.hash.slice(1); if(grpNow!=="note") grpPrev=grpNow; }
   const back=grpNow==="note"&&g!=="note"; grpNow=g; if(back&&!sub) sub=grpSub[g];
-  ["Data","Review","Sites","Income","Note"].forEach(n=>$("#g"+n).classList.toggle("on",n.toLowerCase()===g));
-  $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#dateBar").hidden=g!=="review"; $("#subBar").hidden=g==="sites"||g==="note"; document.querySelector("main").classList.toggle("wide",g==="note");
+  ["Data","Review","Inflow","Sites","Income","Note"].forEach(n=>$("#g"+n).classList.toggle("on",n.toLowerCase()===g));
+  $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#dateBar").hidden=g!=="review"&&g!=="inflow"; $("#subBar").hidden=g==="sites"||g==="note"; document.querySelector("main").classList.toggle("wide",g==="note");
   if(g==="data") showSnap(sub||"today");
   else if(g==="sites") showSnap("sites");
+  else if(g==="inflow"){ hideAll(); $("#inflow").hidden=false; location.hash="inflow"; }
   else if(g==="income"){ hideAll(); $("#income").hidden=false; location.hash="income"; if(!IN) loadIncome(); else renderIncome(); }
   else if(g==="note"){ hideAll(); $("#note").hidden=false; if(!location.hash.startsWith("#mn=")) history.replaceState(null,"","#note"); $("#note").style.setProperty("--mn-top",document.querySelector("header").offsetHeight+"px"); mountNote(); if(noteApi) noteApi.resume(); else window.scrollTo(0,0); }
   else view(sub||"plan");
   if(back) window.scrollTo(0,grpY[g]||0);
 }
-$("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income"); $("#gNote").onclick=()=>group("note");
+$("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gInflow").onclick=()=>group("inflow"); $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income"); $("#gNote").onclick=()=>group("note");
 /* Alt+Q: 노트 ↔ 직전에 보던 화면 */
 document.addEventListener("keydown",e=>{ if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.code==="KeyQ"&&!$("#app").hidden){ e.preventDefault(); group(grpNow==="note"?grpPrev:"note"); } });
 $("#gNote").title="Alt+Q 로 노트와 직전 화면을 오갑니다";
@@ -1422,7 +1427,7 @@ $("#dPick").onchange=e=>e.target.value&&go(e.target.value);
 
 /* ── 로그인 ── */
 async function start(session){ uid=session.user.id; noteUser=session.user; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); const h=location.hash.slice(1);
-  if(["today","net","invalid","push","campaign","organic"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="income") group("income"); else if(["note","idea","read"].includes(h)||h.startsWith("mn=")) group("note");
+  if(["today","net","invalid","push","campaign","organic"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="inflow") group("inflow"); else if(h==="income") group("income"); else if(["note","idea","read"].includes(h)||h.startsWith("mn=")) group("note");
   else group("review",["review","month","goal"].includes(h)?h:"plan");
   await loadAll(); loadFacts(); renderShots(); }
 $("#lbtn").onclick=async()=>{ $("#lerr").textContent=""; const {data,error}=await sb.auth.signInWithPassword({email:$("#lemail").value.trim(),password:$("#lpw").value});
