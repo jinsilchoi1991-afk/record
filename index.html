@@ -34,6 +34,12 @@ header{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop
 .seg{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .seg button{flex:none;white-space:nowrap;border:0;background:transparent;border-radius:999px;padding:7px 14px;font-size:14.5px;font-weight:500;color:var(--ink2)}
 .seg button:hover{background:var(--bg2)}
+#goLinks{display:flex;flex-wrap:wrap;gap:8px}
+#goLinks a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:104px;padding:10px 14px;border-radius:10px;background:var(--navy);color:#fff;font-weight:700;font-size:15px;text-decoration:none;line-height:1.3}
+#goLinks a.c{background:#1a7f4b}
+#goLinks a.e{background:#6b5ca5}
+#goLinks a small{font-weight:500;font-size:12px;opacity:.85}
+#goLinks a:hover{filter:brightness(1.15)}
 .seg button.on{background:var(--navy);color:#fff;font-weight:600}
 .date{display:flex;align-items:center;gap:6px;margin-left:auto}
 .date button,.btn{flex:none;white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font-size:14px;font-weight:500;text-decoration:none;color:var(--ink);display:inline-block}
@@ -343,6 +349,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 </section>
 
 <section id="inflow" hidden>
+  <div class="card" id="goCard"><h2>바로가기 <span class="hint" id="goHint"></span></h2><div id="goLinks"></div></div>
   <div class="card" id="opsCard" hidden>
     <h2><span id="opsDay"></span> 글 현황 <span class="hint" id="opsAt"></span></h2>
     <div id="opsSum"></div>
@@ -561,7 +568,11 @@ function renderOpsDays(){ const el=$("#opsDays"); if(!opsDaysRows){ el.innerHTML
       return `<tr data-d="${r.d}" class="${r.d===day?"on":""}"><td class="l"><b>${r.d.slice(5).replace("-","/")}</b> ${wd[new Date(r.d+"T00:00:00").getDay()]}</td><td>${r.t.n}<div class="hint" style="font-size:11.5px">${Object.keys(k).map(x=>esc(x)+" "+k[x]).join(" · ")}</div></td><td>${r.t.ok}/${r.t.all}${r.t.bad?`<div style="color:var(--bad);font-size:11.5px;font-weight:600">실패 ${r.t.bad}</div>`:""}</td><td>${r.t.r}</td><td>${r.t.p}</td><td>${r.t.dn}/${r.t.n}</td></tr>`; }).join(""); }
 $("#opsDays").onclick=ev=>{ const tr=ev.target.closest("tr[data-d]"); if(tr&&tr.dataset.d!==day){ go(tr.dataset.d); window.scrollTo(0,0); } };
 function opsDaysSync(){ if(!opsDaysRows) return; const b=opsObj("ops.board"), i=opsDaysRows.findIndex(r=>r.d===day); if(b&&i>=0) opsDaysRows[i]={d:day,b,t:opsCount(b,opsObj("ops.mark"),opsObj("ops.done"),opsObj("ops.auto"))}; renderOpsDays(); }
-function renderOps(){
+function renderGo(){ const via=useProf();
+  $("#goLinks").innerHTML=channels().filter(c=>urlOf(c)&&c.n!=="스레드"&&c.n!=="티스토리").map(c=>{ const url=urlOf(c), prof=profOf(c), v=via&&prof;
+    return `<a class="${c.g==="카페"?"c":c.g==="기타"?"e":""}" href="${esc(v?"recordopen://open?p="+encodeURIComponent(prof)+"&u="+encodeURIComponent(url):url)}" ${v?"":'target="_blank" rel="noopener"'}>${esc(c.n)}${topicOf(c)?`<small>${esc(topicOf(c))}</small>`:""}</a>`; }).join("");
+  $("#goHint").textContent=MOBILE?"":via?"그 계정의 크롬 프로필로 열립니다":"지금 창의 새 탭으로 열립니다(프로필로 열기는 복기 탭 '오늘 쓴 글'에서 켭니다)"; }
+function renderOps(){ renderGo();
   renderKw(); opsDaysSync();
   const b=opsObj("ops.board");
   const card=$("#opsCard"), posts=b&&Array.isArray(b["글"])?b["글"]:[], vis=p=>!opsKind||p["종류"]===opsKind, shown=posts.filter(vis);
