@@ -83,6 +83,12 @@ td a:hover{text-decoration:underline}
 .ob-line .k{flex:none;width:64px;font-size:12.5px;color:var(--sub);padding-top:2px}.ob-line .v{flex:1;min-width:0;font-size:14.5px;white-space:pre-wrap}
 .ob-cp{flex:none;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 10px;font-size:13px;white-space:nowrap}.ob-cp.ok{background:#dff3e8;border-color:transparent;color:var(--ok)}
 .ob-post details{border-top:1px solid var(--soft);padding:6px 0}.ob-post summary{cursor:pointer;font-size:13.5px;color:var(--ink2)}.ob-post details .ob-line:first-of-type{border-top:0}
+.ob-kw{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:14px;margin:0 6px 6px 0}.ob-kw.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:600}
+.ob-kwh{font-size:12.5px;color:var(--sub);margin:8px 0 4px}.ob-ed{font-size:11.5px;color:var(--amber);margin-left:6px;white-space:nowrap}
+.ob-form label{display:block;font-size:12.5px;color:var(--sub);margin-top:8px}.ob-form textarea{min-height:64px}.ob-form .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.ob-tbl th,.ob-tbl td{padding:8px 6px;vertical-align:middle}.ob-tbl td.l b{font-size:14.5px}.ob-tbl .ob-t{font-size:11.5px;color:var(--sub);margin-top:2px;font-variant-numeric:tabular-nums}
+.ob-tbl tr.dn td{background:#f4f5f7;color:var(--mute)}.ob-tbl tr.dn td.l b{text-decoration:line-through;font-weight:500}.ob-tbl .ob-kind{margin-right:6px}
+.ob-head .x{margin-left:auto;font-size:22px;line-height:1}
 .ob-memo{font-size:12.5px;color:var(--sub);margin:6px 0 0;white-space:pre-wrap}
 @media(max-width:520px){.ob-post{padding:10px 11px}.ob-line .k{width:52px}}
 .goalrow{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
@@ -331,12 +337,23 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 </section>
 
 <section id="inflow" hidden>
+  <div class="card" id="kwCard">
+    <div class="hd"><h2>오늘 쓸 키워드 <span class="hint" id="kwAt"></span></h2><div class="acts"><button class="btn" id="opsReload">새로 고침</button></div></div>
+    <div id="kwCand"></div>
+    <div class="ob-kwh">직접 적기</div>
+    <div class="row"><select id="kwKind"><option>이슈</option><option>정보</option></select><input type="text" id="kwNew" placeholder="키워드"><button class="btn" id="kwAdd">추가</button></div>
+    <div class="ob-kwh">고른 키워드</div>
+    <div id="kwPicked"></div>
+    <div style="margin-top:10px"><button class="btn pri" id="kwStart">임시저장 시작</button></div>
+    <p class="hint" id="kwMsg" style="margin:8px 0 0"></p>
+  </div>
   <div class="card" id="opsCard" hidden>
     <h2>오늘 임시저장 현황 <span class="hint" id="opsAt"></span></h2>
     <div id="opsSum"></div>
     <div id="opsPosts"></div>
   </div>
   <p class="hint" id="opsNone" hidden>이 날짜에 올라온 임시저장 현황이 없습니다.</p>
+  <p class="hint">제목과 썸네일 문구는 '고치기'로 바꿔 저장하면 노트북이 읽어 반영합니다. 썸네일 그림 자체는 노트북 검수 화면에서 고칩니다.</p>
 </section>
 
 <section id="review" hidden>
@@ -504,35 +521,101 @@ function renderCarry(){
 }
 /* ── 오늘 임시저장 현황: content-auto 의 review_board.py --올리기 가 day_fields(ops.board)에 올린 것을 읽기만 한다.
    글 제목·키워드는 이 파일에 두지 않는다. 다음 단계 자리: 제목·썸네일 문구 저장(ops.edit), 시작 단추(ops.start) ── */
-let opsCopy=[];
+let opsCopy=[], opsOpen=null, opsShowDone=false;
+const OPS_COLS=["블로그","카페","클립","당근"], opsCol=c=>c&&!/워프/.test(c);
+const opsObj=k=>{ let v=D[k]; if(typeof v==="string"){ try{ v=JSON.parse(v); }catch(e){ v=null; } } return v&&typeof v==="object"?v:null; };
+const opsNow=()=>{ const d=new Date(); return `${iso(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+const opsKey=p=>(p["종류"]||"")+"|"+(p["키워드"]||"");
+const opsEdits=()=>{ const e=opsObj("ops.edit"); return e&&e["글"]&&typeof e["글"]==="object"?e["글"]:{}; };
+const OPS_F=[["블로그제목","블로그 제목"],["카페제목","카페 제목"],["요약","요약글"]], OPS_T=[["l1","썸네일 윗줄"],["l2","썸네일 아랫줄"],["cta","썸네일 버튼"]];
 function renderOps(){
-  let b=D["ops.board"]; if(typeof b==="string"){ try{ b=JSON.parse(b); }catch(e){ b=null; } }
+  renderKw();
+  const b=opsObj("ops.board");
   const card=$("#opsCard"), posts=b&&Array.isArray(b["글"])?b["글"]:[];
-  if(!b||typeof b!=="object"||(!posts.length&&!b["요약"])){ card.hidden=true; $("#opsNone").hidden=false; return; }
+  if(!b||(!posts.length&&!b["요약"])){ card.hidden=true; $("#opsNone").hidden=false; return; }
   card.hidden=false; $("#opsNone").hidden=true; opsCopy=[];
   const cp=t=>{ t=String(t||"").trim(); if(!t) return ""; opsCopy.push(t); return `<button class="ob-cp" data-i="${opsCopy.length-1}">복사</button>`; };
-  const line=(k,t)=>String(t||"").trim()?`<div class="ob-line"><span class="k">${k}</span><span class="v">${esc(String(t).trim())}</span>${cp(t)}</div>`:"";
+  const line=(k,t,ed,extra)=>String(t||"").trim()?`<div class="ob-line"><span class="k">${k}</span><span class="v">${esc(String(t).trim())}${ed?'<span class="ob-ed">고침</span>':""}</span>${extra||""}${cp(t)}</div>`:"";
   $("#opsAt").textContent=b["올린때"]?"올린 때 "+b["올린때"]:"";
-  const sm=b["요약"]||{}, cnt=o=>o&&typeof o==="object"?`${esc(o["성공"]??0)}/${esc(o["전체"]??0)}`:"";
-  let h=Object.keys(sm).map(k=>{ const o=sm[k]||{}; const parts=Object.keys(o).map(c=>`${esc(c)} ${cnt(o[c])}`).join(", "); return parts?`<p class="ob-sum"><b>${esc(k)}글</b>${parts}</p>`:""; }).join("");
-  const f=Array.isArray(b["실패"])?b["실패"]:[];
+  const done=opsObj("ops.done")||{}, sts=p=>(Array.isArray(p["상태"])?p["상태"]:[]).filter(x=>opsCol(x["칸"]));
+  const cols=[...OPS_COLS,...new Set(posts.flatMap(p=>sts(p).map(x=>x["칸"])).filter(c=>!OPS_COLS.includes(c)))];
+  const cell=(p,c)=>{ const x=sts(p).find(x=>x["칸"]===c); if(!x) return '<td style="color:var(--mute)">–</td>'; const s=String(x["상태"]||""), k=s==="성공"?"ok":s==="실패"?"bad":"";
+    return `<td><span class="ob-st ${k}">${esc(s)}</span>${x["때"]?`<div class="ob-t">${esc(x["때"])}</div>`:""}</td>`; };
+  let h=posts.length?`<div class="scroll"><table class="ob-tbl"><tr><th class="l" style="text-align:left">글</th>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>`
+    +posts.map(p=>`<tr class="${done[opsKey(p)]?"dn":""}"><td class="l"><span class="ob-kind ${p["종류"]==="이슈"?"i":""}">${esc(p["종류"]||"")}</span><b>${esc(p["키워드"]||"")}</b>${done[opsKey(p)]?' <span class="hint">완료</span>':""}</td>${cols.map(c=>cell(p,c)).join("")}</tr>`).join("")+`</table></div>`:"";
+  const f=(Array.isArray(b["실패"])?b["실패"]:[]).filter(opsCol);
   if(f.length) h+=`<p class="ob-fail">실패 ${f.length}건: ${f.map(esc).join(", ")}</p>`;
   $("#opsSum").innerHTML=h;
-  $("#opsPosts").innerHTML=posts.map(p=>{
-    const st=(Array.isArray(p["상태"])?p["상태"]:[]).map(x=>{ const s=String(x["상태"]||""); const c=s==="성공"?"ok":s==="실패"?"bad":"";
+  const eds=opsEdits();
+  const nDone=posts.filter(p=>done[opsKey(p)]).length;
+  $("#opsPosts").innerHTML=posts.map((p,pi)=>{
+    if(done[opsKey(p)]&&!opsShowDone) return "";
+    const key=opsKey(p), isDone=!!done[key], ed=eds[key]||{}, et=ed["썸네일"]||{}, th=p["썸네일"]||{};
+    const val=k=>ed[k]!=null?ed[k]:(p[k]||""), tv=k=>et[k]!=null?et[k]:(th[k]||"");
+    const st=sts(p).map(x=>{ const s=String(x["상태"]||""); const c=s==="성공"?"ok":s==="실패"?"bad":"";
       return `<span class="ob-st ${c}">${esc(x["칸"]||"")} ${esc(s)}${x["때"]?" · "+esc(x["때"]):""}</span>`; }).join("");
     const cand=(Array.isArray(p["제목후보"])?p["제목후보"]:[]).filter(t=>String(t||"").trim());
-    const th=p["썸네일"]||{}, tt=[th.l1,th.l2,th.cta].map(t=>String(t||"").trim());
-    return `<div class="ob-post"><div class="ob-head"><span class="ob-kind ${p["종류"]==="이슈"?"i":""}">${esc(p["종류"]||"")}</span><b>${esc(p["키워드"]||"")}</b>${st}</div>`
-      +line("블로그 제목",p["블로그제목"])+line("카페 제목",p["카페제목"])+line("요약글",p["요약"])
+    const head=`<div class="ob-head"><span class="ob-kind ${p["종류"]==="이슈"?"i":""}">${esc(p["종류"]||"")}</span><b>${esc(p["키워드"]||"")}</b>${st}${isDone?"":'<button class="x" data-a="done" title="완료로 표시하고 닫기" aria-label="완료로 표시하고 닫기">×</button>'}</div>`;
+    if(opsOpen===key) return `<div class="ob-post ob-form" data-p="${pi}">${head}`
+      +OPS_F.map(([k,n])=>`<label>${n}${k==="요약"?`<textarea data-f="${k}">${esc(val(k))}</textarea>`:`<input type="text" data-f="${k}" value="${esc(val(k))}">`}</label>`).join("")
+      +(cand.length?`<div class="ob-kwh">남은 제목 후보 (누르면 블로그 제목 칸에 들어갑니다)</div>${cand.map(t=>`<button class="ob-kw" data-cand="${esc(t)}">${esc(t)}</button>`).join("")}`:"")
+      +OPS_T.map(([k,n])=>`<label>${n}<input type="text" data-t="${k}" value="${esc(tv(k))}"></label>`).join("")
+      +`<div class="acts"><button class="btn pri" data-a="save">저장</button><button class="btn" data-a="cancel">취소</button>${eds[key]?'<button class="btn" data-a="reset">고친 것 지우기</button>':""}</div></div>`;
+    const tt=OPS_T.map(([k])=>String(tv(k)).trim());
+    return `<div class="ob-post" data-p="${pi}">${head}`
+      +OPS_F.map(([k,n])=>line(n,val(k),ed[k]!=null)).join("")
       +(cand.length?`<details><summary>남은 제목 후보 ${cand.length}개</summary>${cand.map((t,i)=>line(i+1,t)).join("")}</details>`:"")
-      +(tt.some(Boolean)?`<div class="ob-line"><span class="k">썸네일</span><span class="v">${[["윗줄",tt[0]],["아랫줄",tt[1]],["버튼",tt[2]]].filter(x=>x[1]).map(x=>`<span class="hint">${x[0]}</span> ${esc(x[1])}`).join("\n")}</span></div>`:"")
-      +(String(p["메모"]||"").trim()?`<p class="ob-memo">${esc(String(p["메모"]).trim())}</p>`:"")+`</div>`; }).join("");
+      +(tt.some(Boolean)?`<div class="ob-line"><span class="k">썸네일</span><span class="v">${[["윗줄",tt[0]],["아랫줄",tt[1]],["버튼",tt[2]]].filter(x=>x[1]).map(x=>`<span class="hint">${x[0]}</span> ${esc(x[1])}`).join("\n")}${Object.keys(et).length?'<span class="ob-ed">고침</span>':""}</span></div>`:"")
+      +(String(p["메모"]||"").trim()?`<p class="ob-memo">${esc(String(p["메모"]).trim())}</p>`:"")
+      +`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-a="edit">고치기</button>${isDone?'<button class="btn" data-a="undone">완료 취소</button>':'<button class="btn soft" data-a="done">완료</button>'}</div></div>`; }).join("")
+    +(nDone?`<div style="margin-top:10px"><button class="btn" data-a="showdone">${opsShowDone?"완료한 글 숨기기":`완료한 글 ${nDone}개 보기`}</button></div>`:"")
+    +(posts.length&&nDone===posts.length&&!opsShowDone?'<p class="hint" style="margin:8px 0 0">모든 글을 완료로 표시했습니다.</p>':"");
 }
-$("#opsPosts").onclick=async ev=>{ const bt=ev.target.closest(".ob-cp"); if(!bt) return; const t=opsCopy[bt.dataset.i]||"";
+$("#opsPosts").onclick=async ev=>{
+  const box=ev.target.closest(".ob-post"), b=opsObj("ops.board"), p=box&&b&&(b["글"]||[])[box.dataset.p], a=(ev.target.closest("[data-a]")||{dataset:{}}).dataset.a;
+  const cd=ev.target.closest("[data-cand]"); if(cd&&box){ box.querySelector('[data-f="블로그제목"]').value=cd.dataset.cand; return; }
+  if(a==="showdone"){ opsShowDone=!opsShowDone; renderOps(); return; }
+  if(a&&p){ const key=opsKey(p), all={...opsEdits()};
+    if(a==="done"||a==="undone"){ const d={...(opsObj("ops.done")||{})}; if(a==="done") d[key]=opsNow(); else delete d[key]; saveDay("ops.done",d,0); if(opsOpen===key) opsOpen=null; }
+    else if(a==="edit") opsOpen=key; else if(a==="cancel") opsOpen=null;
+    else if(a==="reset"){ delete all[key]; saveDay("ops.edit",{"고친때":opsNow(),"글":all},0); opsOpen=null; }
+    else if(a==="save"){ const e={}, t={}, th=p["썸네일"]||{};
+      box.querySelectorAll("[data-f]").forEach(i=>{ const v=i.value.trim(); if(v!==String(p[i.dataset.f]||"").trim()) e[i.dataset.f]=v; });
+      box.querySelectorAll("[data-t]").forEach(i=>{ const v=i.value.trim(); if(v!==String(th[i.dataset.t]||"").trim()) t[i.dataset.t]=v; });
+      if(Object.keys(t).length) e["썸네일"]=t;
+      if(Object.keys(e).length) all[key]=e; else delete all[key];
+      saveDay("ops.edit",{"고친때":opsNow(),"글":all},0); opsOpen=null; }
+    renderOps(); return; }
+  const bt=ev.target.closest(".ob-cp"); if(!bt) return; const t=opsCopy[bt.dataset.i]||"";
   let ok=true; try{ await navigator.clipboard.writeText(t); }
   catch(e){ const ta=document.createElement("textarea"); ta.value=t; ta.style.cssText="position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); try{ ok=document.execCommand("copy"); }catch(e2){ ok=false; } ta.remove(); }
   bt.textContent=ok?"복사됨":"복사 실패"; bt.classList.toggle("ok",ok); setTimeout(()=>{ bt.textContent="복사"; bt.classList.remove("ok"); },1500); };
+/* 키워드 고르기와 시작 단추. 화면이 쓰는 칸: ops.pick(고른 키워드), ops.start(시작 신호), ops.edit(고친 제목·썸네일 문구), ops.done(완료로 닫은 글).
+   노트북이 쓰는 칸: ops.cand(키워드 후보), ops.run(시작 신호를 받은 뒤 진행 상황), ops.board(현황) */
+const kwPicks=()=>{ const v=opsObj("ops.pick"); return v&&Array.isArray(v["글"])?v["글"].filter(x=>x&&x["키워드"]):[]; };
+function kwSave(list){ saveDay("ops.pick",{"고른때":opsNow(),"글":list},0); renderKw(); }
+function kwToggle(kind,kw){ kw=String(kw||"").trim(); if(!kw) return; const cur=kwPicks(), i=cur.findIndex(x=>x["종류"]===kind&&x["키워드"]===kw);
+  if(i>=0) cur.splice(i,1); else cur.push({"종류":kind,"키워드":kw}); kwSave(cur); }
+function renderKw(){
+  const c=opsObj("ops.cand"), picks=kwPicks(), on=(k,w)=>picks.some(x=>x["종류"]===k&&x["키워드"]===w);
+  $("#kwAt").textContent=c&&c["올린때"]?"후보 올린 때 "+c["올린때"]:"";
+  $("#kwCand").innerHTML=c?["이슈","정보"].map(k=>{ const l=(Array.isArray(c[k])?c[k]:[]).map(x=>typeof x==="string"?{"키워드":x}:x).filter(x=>x&&x["키워드"]);
+    return l.length?`<div class="ob-kwh">${k} 후보</div>`+l.map(x=>`<button class="ob-kw ${on(k,x["키워드"])?"on":""}" data-k="${k}" data-w="${esc(x["키워드"])}" title="${esc(x["메모"]||"")}">${esc(x["키워드"])}${x["메모"]?` <span style="opacity:.65;font-size:12px">${esc(x["메모"])}</span>`:""}</button>`).join(""):""; }).join("")
+    :'<p class="hint" style="margin:0">아직 노트북이 올린 키워드 후보가 없습니다. 아래에 직접 적어 추가할 수 있습니다.</p>';
+  $("#kwPicked").innerHTML=picks.length?picks.map(x=>`<button class="ob-kw on" data-k="${esc(x["종류"])}" data-w="${esc(x["키워드"])}">${esc(x["종류"])} · ${esc(x["키워드"])} ×</button>`).join(""):'<span class="hint">아직 고른 키워드가 없습니다.</span>';
+  const st=opsObj("ops.start"), run=opsObj("ops.run"), m=$("#kwMsg");
+  if(!st) m.textContent="키워드를 고르고 '임시저장 시작'을 누르면 노트북이 읽어 임시저장까지 진행합니다. 노트북이 켜져 있어야 합니다.";
+  else if(run&&run["시작때"]===st["때"]) m.textContent=`노트북: ${run["상태"]||""}${run["때"]?" ("+run["때"]+")":""}${run["글자"]?" · "+run["글자"]:""}`;
+  else m.textContent=`시작 신호 보냄 ${st["때"]||""} · 키워드 ${(st["글"]||[]).length}개 · 노트북이 읽기를 기다리는 중`;
+}
+$("#kwCard").onclick=ev=>{ const b=ev.target.closest(".ob-kw"); if(b) kwToggle(b.dataset.k,b.dataset.w); };
+$("#kwAdd").onclick=()=>{ const i=$("#kwNew"), w=i.value.trim(); if(!w) return; const cur=kwPicks(), k=$("#kwKind").value; i.value="";
+  if(!cur.some(x=>x["종류"]===k&&x["키워드"]===w)){ cur.push({"종류":k,"키워드":w}); kwSave(cur); } };
+$("#kwNew").onkeydown=e=>{ if(e.key==="Enter") $("#kwAdd").click(); };
+$("#kwStart").onclick=()=>{ const picks=kwPicks(); if(!picks.length){ alert("먼저 키워드를 골라 주세요."); return; }
+  if(!confirm(`${day} · 키워드 ${picks.length}개로 임시저장을 시작할까요?\n\n${picks.map(x=>x["종류"]+" · "+x["키워드"]).join("\n")}`)) return;
+  saveDay("ops.start",{"때":opsNow(),"글":picks},0); renderKw(); };
+$("#opsReload").onclick=()=>{ if(pending){ alert("아직 저장 중입니다. 잠시 뒤에 눌러 주세요."); return; } opsOpen=null; loadAll(); };
 $("#carryMove").onclick=async()=>{
   const st=D["carry"]||{}, left=lines(D["review.next"]).filter(t=>!st[t]), nd=shift(day,1);
   try{
