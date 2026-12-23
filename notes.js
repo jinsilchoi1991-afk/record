@@ -113,7 +113,7 @@
   // ---------- 공유 전용 읽기 뷰어 (?s=token) ----------
   async function renderShared(container, sb, token) {
     container.innerHTML = `<div class="mn-root" style="max-width:820px;margin:28px auto;padding:0 16px"><div style="background:#fff;border:1px solid #e9ebef;border-radius:16px;padding:28px"><p class="mn-hint">공유 페이지를 불러오는 중…</p></div></div>`;
-    const { data, error } = await sb.from('mn_pages').select('*').eq('share_token', token).eq('is_shared', true).maybeSingle();
+    const { data, error } = await sb.rpc('mn_shared_page', { p_token: token }).maybeSingle();   // 링크를 아는 사람만: 표는 직접 못 읽는다
     if (error || !data) {
       container.innerHTML = `<div class="mn-root" style="max-width:640px;margin:48px auto;padding:0 16px"><div style="background:#fff;border:1px solid #e9ebef;border-radius:16px;padding:28px;text-align:center"><h2>공유된 페이지를 찾을 수 없습니다</h2><p class="mn-hint">공유가 꺼졌거나 잘못된 링크입니다.</p></div></div>`;
       return;
