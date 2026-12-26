@@ -1267,13 +1267,13 @@ async function renderShots(){
   }catch(e){ console.error(e); }
 }
 /* ── 데이터·목표·승인 화면: 내보낸 자료(카드·표·그래프)를 이 화면의 부품으로 그린다 ── */
-const SNAP={}, SW={}; let plotly=null;
+const SNAP={}, SNAPAT={}, SW={}; let plotly=null;
 const FONT='"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif';
 const needPlotly=()=>plotly||(plotly=new Promise((ok,no)=>{const t=document.createElement("script"); t.src="https://cdn.plot.ly/plotly-2.35.2.min.js"; t.onload=ok; t.onerror=no; document.head.appendChild(t);}));
 async function getSnap(k){
   if(SNAP[k]) return SNAP[k];
   let v=null;
-  try{ const {data,error}=await sb.from("snapshots").select("value").eq("key",k).maybeSingle(); if(!error&&data) v=data.value; }catch(e){}
+  try{ const {data,error}=await sb.from("snapshots").select("value,updated_at").eq("key",k).maybeSingle(); if(!error&&data){ v=data.value; SNAPAT[k]=data.updated_at; } }catch(e){}
   if(!v){ try{ const r=await fetch((k==="net_daily"?"net_daily":`data/${k}`)+".json?"+Date.now()); if(r.ok) v=await r.json(); }catch(e){} }
   return SNAP[k]=v;
 }
@@ -1401,6 +1401,32 @@ async function showSnap(k){
   }catch(e){ console.error(e); $("#snapBody").innerHTML='<p class="hint">불러오지 못했습니다.</p>'; }
 }
 $$("#segData button").forEach(b=>b.onclick=()=>showSnap(b.dataset.snap));
+
+/* 열어 둔 화면 자동 갱신: 다시 볼 때와 10분마다 올라온 시각만 확인하고, 바뀐 자료만 새로 읽어 다시 그린다 */
+let freshAt=Date.now(), freshBusy=false;
+async function freshen(){
+  if(freshBusy||document.hidden||$("#app").hidden||Date.now()-freshAt<60000) return;
+  const keys=Object.keys(SNAP).filter(k=>SNAP[k]); if(!keys.length) return;
+  freshBusy=true;
+  try{
+    const {data,error}=await sb.from("snapshots").select("key,updated_at").in("key",keys); if(error) return;
+    freshAt=Date.now();
+    const ch=new Set((data||[]).filter(r=>r.updated_at!==SNAPAT[r.key]).map(r=>r.key)); if(!ch.size) return;
+    ch.forEach(k=>{ delete SNAP[k]; });
+    if(!$("#snap").hidden){
+      const k=location.hash.slice(1), use=k==="today"?["today","head","organic"]:[k];
+      if(use.some(x=>ch.has(x))){
+        const y=window.scrollY, box=$("#snap"); box.style.minHeight=box.offsetHeight+"px";   // 다시 그리는 동안 보던 자리를 지킨다
+        try{ await showSnap(k); if(location.hash.slice(1)===k) window.scrollTo(0,y); }finally{ box.style.minHeight=""; }
+      }
+    }
+    if(ch.has("today")) await loadFacts();
+    if(ch.has("today")||ch.has("shot")) await renderShots();
+    if(ch.has("net_daily")&&!$("#month").hidden) await loadMonth();
+    if(ch.has("finance")&&FIN) await loadFin(true);
+  }catch(e){ console.error(e); }finally{ freshBusy=false; }
+}
+document.addEventListener("visibilitychange",freshen); window.addEventListener("focus",freshen); window.addEventListener("pageshow",freshen); setInterval(freshen,600000);
 
 /* ── 큰 분류 ── */
 const SECS=["plan","inflow","review","month","read","income","snap","idea","note"];
