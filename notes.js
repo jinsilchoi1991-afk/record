@@ -1028,6 +1028,7 @@
 
     // ---------- 어디서나 '/' 명령 목록 ----------
     const SLASH_ITEMS = [
+      { k: 'page', label: '📄 하위 페이지 넣기', cmd: '/페이지', keys: '/페이지 /page' },
       { k: 'text', label: '본문', cmd: '/본문', keys: '/본문 /text /글' },
       { k: 'h1', label: 'H1 큰 제목', cmd: '/h1', keys: '/h1 /큰제목 /제목1' },
       { k: 'h2', label: 'H2 소제목', cmd: '/h2', keys: '/h2 /제목 /소제목 /제목2' },
@@ -1044,8 +1045,7 @@
       { k: 'table', label: '▦ 표 추가', cmd: '/표', keys: '/표 /table' },
       { k: 'sheet', label: '▤ 시트 (구글시트처럼)', cmd: '/시트', keys: '/시트 /sheet /용어' },
       { k: 'divider', label: '― 구분선', cmd: '/구분선', keys: '/구분선 /선 /divider' },
-      { k: 'db', label: '🗂️ 데이터베이스 (표·보드·캘린더)', cmd: '/db', keys: '/db /데이터베이스 /디비 /보드 /캘린더 /갤러리 /타임라인 /database' },
-      { k: 'page', label: '📄 하위 페이지 넣기', cmd: '/페이지', keys: '/페이지 /page' }
+      { k: 'db', label: '🗂️ 데이터베이스 (표·보드·캘린더)', cmd: '/db', keys: '/db /데이터베이스 /디비 /보드 /캘린더 /갤러리 /타임라인 /database' }
     ];
     let slash = null;
     function slashCtx(el) {
@@ -1068,6 +1068,12 @@
       if (!pop || !slash) return;
       pop.innerHTML = slash.items.map((it, i) => `<button class="mn-slash-item ${i === slash.idx ? 'on' : ''}" data-si="${i}"><span>${esc(it.label)}</span><span class="cmd">${esc(it.cmd)}</span></button>`).join('');
       pop.hidden = false;
+      slashPlace();
+      pop.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+    }
+    function slashPlace() {
+      const pop = document.getElementById('mnSlashPop');
+      if (!pop || !slash || pop.hidden) return;
       const sel = window.getSelection();
       let rect = sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
       if (!rect || (!rect.width && !rect.height)) rect = (sel.rangeCount && sel.getRangeAt(0).getClientRects()[0]) || slash.el.getBoundingClientRect();
@@ -1076,7 +1082,6 @@
       if (top + hgt > window.innerHeight - 8) top = Math.max(8, rect.top - hgt - 6);
       pop.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left)) + 'px';
       pop.style.top = top + 'px';
-      pop.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
     }
     function slashUpdate(el, bid) {
       const ctx = slashCtx(el);
@@ -1592,7 +1597,8 @@
       const b = e.target.closest('button[data-si]');
       if (b) slashPick(Number(b.dataset.si));
     };
-    window.addEventListener('scroll', () => { if (slash) slashClose(); }, true);
+    // 목록 안을 굴릴 땐 그대로 두고, 화면을 굴리면 닫지 않고 글자 위치를 따라간다
+    window.addEventListener('scroll', e => { if (!slash) return; if (e.target instanceof Element && e.target.closest('#mnSlashPop')) return; slashPlace(); }, true);
 
     document.getElementById('mnFmtBar').onclick = e => {
       const sel = window.getSelection();
