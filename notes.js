@@ -1909,7 +1909,7 @@
           const body = ph => `<div class="mn-blk-body ${b.type === 'quote' ? 'quote' : ''}" contenteditable="true" data-mn-bid="${esc(b.id)}" data-mn-btype="${b.type}" data-ph="${ph}">${b.html !== undefined ? b.html : esc(b.text || '')}</div>`;
           const acts = `<div class="mn-blk-acts">${b.type === 'callout' ? `<button class="mn-mini" data-callbg="${esc(b.id)}" title="상자 색 바꾸기">🎨</button>` : ''}${del}</div>`;
           if (b.type === 'li') return wrap(`<span class="mn-mark">${['•', '◦', '▪'][(b.ind || 0) % 3]}</span>${body('목록')}${acts}`);
-          if (b.type === 'ol') return wrap(`<span class="mn-mark num">${nums[b.id] || 1}.</span>${body('목록')}${acts}`);
+          if (b.type === 'ol') return wrap(`<span class="mn-mark mn-num">${nums[b.id] || 1}.</span>${body('목록')}${acts}`);
           if (b.type === 'quote') return wrap(`${body('인용')}${acts}`);
           return wrap(`<div class="mn-callout" style="background:${CALL_BG[b.bg] || CALL_BG.gray}"><button class="mn-call-ico" data-callico="${esc(b.id)}" title="아이콘 바꾸기">${esc(b.icon || '💡')}</button>${body('내용')}</div>${acts}`);
         }
