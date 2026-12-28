@@ -706,6 +706,17 @@
         return;
       }
       r.deleteContents();
+      const head0 = document.createRange();
+      head0.selectNodeContents(el); head0.setEnd(r.startContainer, r.startOffset);
+      if (!noText(el) && !head0.toString() && !head0.cloneContents().querySelector('br, img')) {   // 글이 있는 줄 맨 앞에서 엔터 → 그 줄은 그대로 두고 위에 빈 줄
+        const up = inCol(blk, { id: uid('b'), type: LISTS.includes(blk.type) ? blk.type : 'text', html: '' });
+        if (blk.ind) up.ind = blk.ind;
+        if (up.type === 'todo') up.checked = false;
+        blk.html = el.innerHTML;
+        pg.blocks.splice(i, 0, up);
+        scheduleSavePage(pg.id); render(); caretAt(blk.id, 0);
+        return;
+      }
       const tail = document.createRange();
       tail.selectNodeContents(el); tail.setStart(r.startContainer, r.startOffset);
       const box = document.createElement('div');
@@ -2377,13 +2388,14 @@
         scheduleSavePage(pg.id);
       });
 
-      // 제목에서 엔터 → 본문 첫 줄로 (한글 조합 중 엔터는 무시)
+      // 제목에서 엔터 → 본문 맨 위 새 줄로 (한글 조합 중 엔터는 무시)
       q('#mnTitleIn')?.addEventListener('keydown', e => {
         if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || !isEditablePage(pg)) return;
         e.preventDefault();
         pg.blocks = pg.blocks || [];
         const first = pg.blocks[0];
-        if (first && EDITABLE.includes(first.type) && focusBlock(first.id, true)) return;
+        const blank = first && first.type === 'text' && !first.row && !plainOf(first.html !== undefined ? first.html : first.text || '').trim();
+        if (blank && focusBlock(first.id, true)) return;   // 첫 줄이 이미 빈 줄이면 거기로, 아니면 맨 위에 새 줄
         const nb = { id: uid('b'), type: 'text', html: '' };
         pg.blocks.unshift(nb);
         scheduleSavePage(pg.id);
