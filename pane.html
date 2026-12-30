@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>노트 옆 창</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="./notes.css?v=1230a">
+<style>
+:root{--bg:#f7f8f9;--bg2:#f1f2f4;--card:#fff;--line:#dddfe4;--soft:#e9ebef;--ink:#091227;--ink2:#48546e;--sub:#656f85;--mute:#9aa1ae;
+  --navy:#1f2633;--blue:#2f6fed;--blue-soft:#e8f0fe;--ok:#1f845a;--bad:#c9372c;--amber:#b45309}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body,button,input,textarea,select{font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",-apple-system,system-ui,sans-serif!important}
+body{margin:0;color:var(--ink);background:#fff;font-size:15px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+#note{--mn-top:0px}
+.hint{color:#9aa1ae;padding:24px;font-size:14px}
+</style>
+</head>
+<body class="mn-in-pane">
+<div id="note"></div>
+<script src="./sheet.js?v=1223b"></script>
+<script src="./db.js?v=1223b"></script>
+<script src="./pdfview.js?v=1223b"></script>
+<script src="./notes.js?v=1230a"></script>
+<script>
+/* 노트의 '옆 창'. 큰 창(index.html)이 iframe 으로 연다 — 자료와 로그인은 큰 창 것을 그대로 쓴다. */
+(function(){
+  var el=document.getElementById('note'), hub=null;
+  try{ hub=parent!==window&&parent.__mnHub; }catch(e){}
+  if(!hub){ el.innerHTML='<p class="hint">이 화면은 노트에서 옆 창으로 열 때만 쓰입니다.</p>'; return; }
+  MyNotion.mount(el, hub.sb, hub.user, { pane:true, hub:hub,
+    onShow:function(id,title){ hub.paneShow(window,id,title); },
+    onGone:function(){ hub.paneGone(window); }
+  }).catch(function(e){ console.error(e); el.innerHTML='<p class="hint">옆 창을 열지 못했습니다. 닫고 다시 열어 주세요.</p>'; });
+})();
+</script>
+</body>
+</html>

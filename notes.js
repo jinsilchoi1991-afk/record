@@ -135,6 +135,7 @@
   // ---------- 사진·파일 ----------
   // 저장소는 로그인한 본인만 읽는다. 블록에는 'mnfile:경로'만 적어 두고, 볼 때 몇 시간짜리 임시 주소를 받아 채운다.
   const FILE_PREFIX = 'mnfile:';
+  const PANE_VER = '1230a';   // pane.html 을 고치면 같이 올린다
   const SIGN_SEC = 6 * 3600;
   const signedUrls = {};                       // 경로 → { url, until }
   const filePath = u => String(u || '').startsWith(FILE_PREFIX) ? u.slice(FILE_PREFIX.length) : '';
@@ -289,6 +290,13 @@
       saveTimer: null
     };
 
+    // 나란히 보기: 옆 창(pane)은 큰 창의 자료(hub.state)를 그대로 같이 쓴다 → 한쪽에서 고치면 다른 쪽도 같은 자료
+    const pane = !!opts.pane;
+    const me = {};
+    const hub = opts.hub || { state, subs: [], changed(id, src) { this.subs.slice().forEach(x => { if (x.me !== src) { try { x.fn(id); } catch (e) {} } }); } };
+    if (pane) state.sideOpen = false;
+    else window.__mnHub = hub;
+
     // DOM 뼈대 준비 (플로팅 툴바 & 이모지 모달은 body에 1회 부착)
     ensureGlobalOverlays();
 
@@ -341,6 +349,13 @@
 
     // 데이터 로드 (Supabase 우선, 테이블 미생성 시 로컬스토리지 폴백)
     async function loadData() {
+      if (pane) {
+        const hs = hub.state;
+        state.pages = hs.pages; state.glossary = hs.glossary; state.patterns = hs.patterns; state.ideas = hs.ideas; state.books = hs.books;
+        state.useLocalFallback = hs.useLocalFallback;
+        pickInitialPage();
+        return;
+      }
       if (sb && user) {
         let pgRows = [], pgErr = null;
         for (let from = 0; ; from += 1000) {
@@ -420,7 +435,7 @@
     try { place = JSON.parse(localStorage.getItem(PLACE_KEY)) || {}; } catch (e) {}
     const placeSave = () => { clearTimeout(placeTimer); try { localStorage.setItem(PLACE_KEY, JSON.stringify(place)); } catch (e) {} };
     function placeNote() {   // 노트가 화면에 있을 때만 적는다(다른 탭의 스크롤이 섞이지 않게)
-      if (!placeReady || container.hidden) return;
+      if (pane || !placeReady || container.hidden) return;
       place = { id: state.currentId, y: Math.round(window.scrollY), side: container.querySelector('.mn-side')?.scrollTop || 0 };
       clearTimeout(placeTimer);
       placeTimer = setTimeout(placeSave, 300);
@@ -428,7 +443,7 @@
     function resume() {   // 노트 탭으로 돌아왔을 때 보던 자리로
       if (container.hidden) return;
       if (state.currentId) { try { history.replaceState({ mnPageId: state.currentId }, '', '#mn=' + encodeURIComponent(state.currentId)); } catch (e) {} }
-      const same = place.id === state.currentId;
+      const same = !pane && place.id === state.currentId;
       const side = container.querySelector('.mn-side');
       if (side) side.scrollTop = place.side || 0;
       window.scrollTo(0, same ? place.y || 0 : 0);
@@ -439,6 +454,7 @@
 
     function pickInitialPage() {
       const hashId = location.hash.startsWith('#mn=') ? decodeURIComponent(location.hash.slice(4)) : null;
+      if (pane && !(hashId && state.pages[hashId])) { state.currentId = null; return; }
       if (hashId && state.pages[hashId]) {
         state.currentId = hashId;
       } else if (place.id && state.pages[place.id]) {
@@ -1193,6 +1209,7 @@
       tidyCols(pg);
       recordHistory(pageId, opt.key);
       pg.updated_at = new Date().toISOString();
+      hub.changed(pageId, me);
       setSaveStatus('저장 중…');
       if (state.useLocalFallback) {
         saveLocal();
@@ -1214,6 +1231,7 @@
     }
 
     async function deletePageRemote(pageId) {
+      hub.changed(pageId, me);
       if (state.useLocalFallback) { saveLocal(); return; }
       await sb.from('mn_pages').delete().eq('id', pageId).eq('user_id', user.id);
     }
@@ -1240,7 +1258,7 @@
       if (!state.pages[id]) return;
       if (!skipHistory && state.currentId && state.currentId !== id) {
         state.historyStack.push(state.currentId);
-        try { history.pushState({ mnPageId: id }, '', '#mn=' + encodeURIComponent(id)); } catch (e) {}
+        try { history[pane ? 'replaceState' : 'pushState']({ mnPageId: id }, '', '#mn=' + encodeURIComponent(id)); } catch (e) {}
       }
       state.currentId = id;
       state.selIds = [];
@@ -1836,6 +1854,7 @@
               <button class="mn-tree-exp" data-exp="${esc(p.id)}">${sub.length ? (open ? '▾' : '▸') : ''}</button>
               <span class="mn-tree-ico">${esc(p.icon || '📄')}</span>
               <span class="mn-tree-title">${esc(p.title)}</span>
+              <button class="mn-tree-add mn-tree-side" data-sidepane="${esc(p.id)}" title="옆 창으로 열기 (Ctrl+클릭, 또는 오른쪽으로 끌어다 놓기)">◫</button>
               <button class="mn-tree-add" data-addchild="${esc(p.id)}" title="하위 페이지 추가">+</button>
             </div>
             ${sub.length && open ? renderTree(p.id, depth + 1) : ''}
@@ -2267,6 +2286,7 @@
     }
 
     function render() {
+      if (pane && opts.onShow) { const cp = state.pages[state.currentId]; try { opts.onShow(cp ? cp.id : null, cp ? (cp.icon || '📄') + ' ' + (cp.title || '제목 없음') : ''); } catch (e) {} }
       if (window.MyPdf) MyPdf.hold();
       slashClose();
       db.close();
@@ -2444,13 +2464,16 @@
       container.querySelectorAll('[data-exp]').forEach(el => {
         el.addEventListener('click', e => { e.stopPropagation(); state.expanded[el.dataset.exp] = !state.expanded[el.dataset.exp]; render(); });
       });
+      container.querySelectorAll('[data-sidepane]').forEach(el => {
+        el.addEventListener('click', e => { e.stopPropagation(); openPane(el.dataset.sidepane); });
+      });
       container.querySelectorAll('[data-addchild]').forEach(el => {
         el.addEventListener('click', e => { e.stopPropagation(); createPage(el.dataset.addchild, '새 하위 페이지'); });
       });
       container.querySelectorAll('.mn-tree-item[data-pid]').forEach(el => {
         const pid = el.dataset.pid;
-        el.addEventListener('click', () => openPage(pid));
-        el.addEventListener('dragstart', e => { state.dragPageId = pid; e.dataTransfer.setData('text/plain', pid); });
+        el.addEventListener('click', e => { if (e.ctrlKey || e.metaKey) openPane(pid); else openPage(pid); });
+        el.addEventListener('dragstart', e => { state.dragPageId = pid; e.dataTransfer.setData('text/plain', pid); setTimeout(() => dropShow(true), 0); });
         el.addEventListener('dragover', e => { if (state.dragPageId && state.dragPageId !== pid) { e.preventDefault(); el.classList.add('drop-target'); } });
         el.addEventListener('dragleave', () => el.classList.remove('drop-target'));
         el.addEventListener('drop', e => {
@@ -2758,12 +2781,138 @@
       const now = window.innerWidth <= 780;
       if (now === narrow) return;
       narrow = now;
+      if (pane) return;
       if (state.sideOpen === now) { state.sideOpen = !now; render(); }
+      dockLayout();
     });
+
+    // ---------- 나란히 보기(옆 창) ----------
+    // 다른 창이 고친 페이지를 내가 보고 있으면(또는 제목·위치가 바뀌었으면) 다시 그린다
+    const sigOf = p => p ? [p.title, p.icon, p.parent_id, p.sort_order, p.is_fav].join('|') : '';
+    const seen = {};
+    let peerTimer = null;
+    hub.subs.push({ me, fn(id) {
+      const s = sigOf(state.pages[id]);
+      const tree = seen[id] !== undefined && seen[id] !== s;
+      seen[id] = s;
+      if (!pane) split.panes.forEach(p => { const pg = state.pages[p.pid]; if (p.pid === id && pg) p.el.querySelector('.mn-pane-ttl').textContent = (pg.icon || '📄') + ' ' + (pg.title || '제목 없음'); });
+      if (pane && !state.pages[state.currentId]) { if (opts.onGone) opts.onGone(); return; }
+      if (id !== state.currentId && !(tree && !pane) && !(tree && state.pages[id] && state.pages[id].parent_id === state.currentId)) return;
+      clearTimeout(peerTimer);
+      peerTimer = setTimeout(() => {
+        const a = document.activeElement;
+        if (document.hasFocus() && a && a.tagName !== 'IFRAME' && a !== document.body && container.contains(a)) return;   // 내가 쓰는 중이면 건드리지 않는다
+        render();
+      }, 500);
+    } });
+    if (pane) window.addEventListener('pagehide', () => { hub.subs = hub.subs.filter(x => x.me !== me); });
+
+    const PANE_KEY = 'mn_panes_v1', PANE_MAX = 3;
+    const split = { panes: [], w: 46, dock: null, drop: null };
+    const wide = () => window.innerWidth > 780;
+    function paneSave() { try { localStorage.setItem(PANE_KEY, JSON.stringify({ ids: split.panes.map(p => p.pid), w: split.w })); } catch (e) {} }
+    function dockLayout() {
+      if (pane) return;
+      const on = !!split.dock && split.panes.length > 0 && !container.hidden && wide();
+      if (split.dock) {
+        split.dock.hidden = !on;
+        split.dock.style.width = split.w + 'vw';
+        split.dock.style.top = container.style.getPropertyValue('--mn-top') || '47px';
+      }
+      container.style.paddingRight = on ? split.w + 'vw' : '';
+    }
+    function dockEnsure() {
+      if (split.dock) return;
+      const d = document.createElement('div');
+      d.className = 'mn-dock';
+      d.innerHTML = '<div class="mn-dock-grip" title="끌어서 폭 조절"></div><div class="mn-dock-panes"></div>';
+      document.body.appendChild(d);
+      split.dock = d;
+      d.querySelector('.mn-dock-grip').addEventListener('mousedown', e => {
+        e.preventDefault();
+        const shield = document.createElement('div');
+        shield.className = 'mn-dock-shield';
+        document.body.appendChild(shield);
+        const move = ev => { split.w = Math.min(75, Math.max(22, Math.round((window.innerWidth - ev.clientX) / window.innerWidth * 1000) / 10)); dockLayout(); };
+        const up = () => { shield.remove(); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); paneSave(); };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', up);
+      });
+      new MutationObserver(dockLayout).observe(container, { attributes: true, attributeFilter: ['hidden', 'style'] });
+    }
+    function closePane(p) {
+      split.panes = split.panes.filter(x => x !== p);
+      p.el.remove();
+      paneSave();
+      dockLayout();
+    }
+    function openPane(pid, quiet) {
+      if (pane || !state.pages[pid]) return;
+      if (!wide()) { openPage(pid); return; }
+      const had = split.panes.find(p => p.pid === pid);
+      if (had) { had.el.classList.remove('flash'); void had.el.offsetWidth; had.el.classList.add('flash'); return; }
+      if (split.panes.length >= PANE_MAX) closePane(split.panes[0]);
+      dockEnsure();
+      const el = document.createElement('div');
+      el.className = 'mn-pane';
+      el.innerHTML = '<div class="mn-pane-hd"><span class="mn-pane-ttl"></span><button type="button" class="mn-pane-btn" data-act="main" title="왼쪽 큰 창에서 열기">⇤</button><button type="button" class="mn-pane-btn" data-act="close" title="이 창 닫기">✕</button></div>';
+      const frame = document.createElement('iframe');
+      frame.title = '옆 창';
+      const p = { pid, el, frame };
+      el.appendChild(frame);
+      el.querySelector('.mn-pane-ttl').textContent = (state.pages[pid].icon || '📄') + ' ' + (state.pages[pid].title || '');
+      el.querySelector('[data-act="close"]').addEventListener('click', () => closePane(p));
+      el.querySelector('[data-act="main"]').addEventListener('click', () => { const id = p.pid; closePane(p); openPage(id); });
+      split.dock.querySelector('.mn-dock-panes').appendChild(el);
+      split.panes.push(p);
+      frame.src = new URL('pane.html?v=' + PANE_VER + '#mn=' + encodeURIComponent(pid), shareBaseUrl).href;
+      if (!quiet) paneSave();
+      dockLayout();
+    }
+    // 옆 창(iframe)이 부른다
+    hub.sb = sb; hub.user = user;
+    if (!pane) {
+      hub.paneShow = (win, id, title) => {
+        const p = split.panes.find(x => x.frame.contentWindow === win);
+        if (!p || !id) return;
+        p.el.querySelector('.mn-pane-ttl').textContent = title;
+        if (p.pid !== id) { p.pid = id; paneSave(); }
+      };
+      hub.paneGone = win => { const p = split.panes.find(x => x.frame.contentWindow === win); if (p) closePane(p); };
+    }
+    // 목록에서 페이지를 끌면 오른쪽에 놓는 자리가 나타난다
+    function dropShow(on) {
+      if (pane || !wide()) return;
+      if (!on) { if (split.drop) split.drop.hidden = true; return; }
+      if (!split.drop) {
+        const z = document.createElement('div');
+        z.className = 'mn-split-drop';
+        z.innerHTML = '<div>◫ 여기에 놓으면<br>옆 창으로 열립니다</div>';
+        z.addEventListener('dragover', e => { if (state.dragPageId) { e.preventDefault(); z.classList.add('over'); } });
+        z.addEventListener('dragleave', () => z.classList.remove('over'));
+        z.addEventListener('drop', e => { e.preventDefault(); const id = state.dragPageId; state.dragPageId = null; dropShow(false); if (id) openPane(id); });
+        document.body.appendChild(z);
+        split.drop = z;
+        document.addEventListener('dragend', () => dropShow(false), true);
+        document.addEventListener('drop', () => setTimeout(() => dropShow(false), 0), true);
+      }
+      const dockOn = split.dock && !split.dock.hidden;
+      split.drop.classList.remove('over');
+      split.drop.style.top = container.style.getPropertyValue('--mn-top') || '47px';
+      split.drop.style.width = (dockOn ? split.w : 36) + 'vw';
+      split.drop.hidden = false;
+    }
 
     await loadData();
     render();
     resume();
+    if (!pane && wide()) {
+      try {
+        const sv = JSON.parse(localStorage.getItem(PANE_KEY)) || {};
+        if (sv.w >= 22 && sv.w <= 75) split.w = sv.w;
+        (sv.ids || []).slice(0, PANE_MAX).forEach(id => openPane(id, true));
+      } catch (e) {}
+    }
     return { reload: loadData, openPage, resume, mark: () => { placeNote(); placeSave(); } };   // mark: 노트 탭을 떠나기 직전에 부른다
   }
 
