@@ -135,7 +135,7 @@
   // ---------- 사진·파일 ----------
   // 저장소는 로그인한 본인만 읽는다. 블록에는 'mnfile:경로'만 적어 두고, 볼 때 몇 시간짜리 임시 주소를 받아 채운다.
   const FILE_PREFIX = 'mnfile:';
-  const PANE_VER = '1230a';   // pane.html 을 고치면 같이 올린다
+  const PANE_VER = '1231a';   // pane.html 을 고치면 같이 올린다
   const SIGN_SEC = 6 * 3600;
   const signedUrls = {};                       // 경로 → { url, until }
   const filePath = u => String(u || '').startsWith(FILE_PREFIX) ? u.slice(FILE_PREFIX.length) : '';
@@ -1353,7 +1353,7 @@
     }
 
     // 파일(PDF·이미지) 업로드 → Supabase Storage 또는 ObjectURL 폴백
-    async function uploadFiles(files) {
+    async function uploadFiles(files, at) {
       const pg = state.pages[state.currentId];
       if (!files || !files.length || !pg || (pg.page_type !== 'page' && pg.page_type !== 'glossary')) return;
       pg.blocks = pg.blocks || [];
@@ -1373,7 +1373,15 @@
         } else fileUrl = URL.createObjectURL(small.file);
         const nb = { id: uid('b'), type: img ? 'image' : (file.type === 'application/pdf' || /\.pdf$/i.test(file.name) ? 'pdf' : 'file'), name: file.name, url: fileUrl };
         if (small.w) { nb.w = small.w; nb.h = small.h; }
-        pg.blocks.push(nb);
+        // at.id = 커서가 있던 블록 → 그 바로 아래에(빈 줄이면 그 자리에). 올리는 동안 블록이 바뀔 수 있어 그때 다시 찾는다
+        const i = at && at.id ? pg.blocks.findIndex(b => b.id === at.id) : -1;
+        if (i < 0) { pg.blocks.push(nb); continue; }
+        const ref = pg.blocks[i];
+        if (ref.row) inCol(ref, nb);
+        const host = container.querySelector(`[data-mn-bid="${at.id}"]`);
+        if (at.empty && ref.type === 'text' && host && !host.textContent.replace(/\u00A0/g, ' ').trim()) { pg.blocks.splice(i, 1, nb); at.empty = false; }
+        else pg.blocks.splice(i + 1, 0, nb);
+        at.id = nb.id;
       }
       if (failed.length) alert('올리지 못한 파일이 있습니다.\n' + failed.join('\n'));
       scheduleSavePage(pg.id);
@@ -1391,7 +1399,7 @@
         embedded.push({ ...b, url });
       }
       const bodyParts = pg.page_type === 'database' ? db.readonly(pg.id) : renderReadonlyAll(embedded);
-      const doc = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${esc(pg.title)}</title><style>body{max-width:820px;margin:32px auto;padding:0 20px;font-family:"Pretendard",-apple-system,sans-serif;line-height:1.7;color:#091227}.hl-yellow{background:#fef08a;padding:0 3px;border-radius:4px}.hl-orange{background:#fed7aa;padding:0 3px;border-radius:4px}.hl-pink{background:#fbcfe8;padding:0 3px;border-radius:4px}.hl-blue{background:#bfdbfe;padding:0 3px;border-radius:4px}.hl-green{background:#bbf7d0;padding:0 3px;border-radius:4px}.hl-gray{background:#e2e8f0;padding:0 3px;border-radius:4px}.blk-yellow{background:#fef9c3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-pink{background:#fce7f3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-gray{background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:600}.tx-red{color:#dc2626;font-weight:600}.tx-blue{color:#2563eb;font-weight:600}.tx-green{color:#16a34a;font-weight:600}.mn-tbl{width:100%;border-collapse:collapse;margin:10px 0}.mn-tbl th,.mn-tbl td{border:1px solid #dddfe4;padding:8px 10px;text-align:left}.mn-tbl th{background:#f7f8f9}.mn-card-box{border:1px solid #e9ebef;border-radius:10px;overflow:hidden;margin:10px 0}.mn-card-hd{background:#f7f8f9;padding:8px 12px;font-weight:600;font-size:13px}.mn-img-view{max-width:100%;display:block;margin:10px auto}.mn-pdf-frame{width:100%;height:560px;border:0}</style></head><body><h1>${esc(pg.icon)} ${esc(pg.title)}</h1>${bodyParts}</body></html>`;
+      const doc = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>${esc(pg.title)}</title><style>body{max-width:820px;margin:32px auto;padding:0 20px;font-family:"Pretendard",-apple-system,sans-serif;line-height:1.7;color:#091227}.hl-yellow{background:#fef08a;padding:0 3px;border-radius:4px}.hl-red{background:#fca5a5;padding:0 3px;border-radius:4px}.hl-orange{background:#fed7aa;padding:0 3px;border-radius:4px}.hl-pink{background:#fbcfe8;padding:0 3px;border-radius:4px}.hl-blue{background:#bfdbfe;padding:0 3px;border-radius:4px}.hl-green{background:#bbf7d0;padding:0 3px;border-radius:4px}.hl-gray{background:#e2e8f0;padding:0 3px;border-radius:4px}.blk-yellow{background:#fef9c3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-pink{background:#fce7f3;padding:6px 10px;border-radius:8px;font-weight:600}.blk-gray{background:#f1f5f9;padding:6px 10px;border-radius:8px;font-weight:600}.tx-red{color:#dc2626;font-weight:600}.tx-blue{color:#2563eb;font-weight:600}.tx-green{color:#16a34a;font-weight:600}.mn-tbl{width:100%;border-collapse:collapse;margin:10px 0}.mn-tbl th,.mn-tbl td{border:1px solid #dddfe4;padding:8px 10px;text-align:left}.mn-tbl th{background:#f7f8f9}.mn-card-box{border:1px solid #e9ebef;border-radius:10px;overflow:hidden;margin:10px 0}.mn-card-hd{background:#f7f8f9;padding:8px 12px;font-weight:600;font-size:13px}.mn-img-view{max-width:100%;display:block;margin:10px auto}.mn-pdf-frame{width:100%;height:560px;border:0}</style></head><body><h1>${esc(pg.icon)} ${esc(pg.title)}</h1>${bodyParts}</body></html>`;
       const fname = `${(pg.title || 'note').replace(/[\\/:*?"<>|]/g, '_')}.html`;
       if (window.showSaveFilePicker) {
         try {
@@ -1491,6 +1499,7 @@
           <button data-fmt="tx-green" class="tx-green">가</button>
           <span class="mn-fmt-sep"></span>
           <button data-fmt="hl-yellow" class="mn-sw" title="노란 형광펜"><i style="background:#fef08a"></i></button>
+          <button data-fmt="hl-red" class="mn-sw" title="빨간 형광펜"><i style="background:#fca5a5"></i></button>
           <button data-fmt="hl-orange" class="mn-sw" title="주황 형광펜"><i style="background:#fed7aa"></i></button>
           <button data-fmt="hl-pink" class="mn-sw" title="분홍 형광펜"><i style="background:#fbcfe8"></i></button>
           <button data-fmt="hl-blue" class="mn-sw" title="파란 형광펜"><i style="background:#bfdbfe"></i></button>
@@ -2692,7 +2701,18 @@
           if (!items) return;
           const imgs = [];
           for (const it of items) if (it.type.startsWith('image/')) imgs.push(it.getAsFile());
-          if (imgs.length) { e.preventDefault(); uploadFiles(imgs); }
+          if (!imgs.length) return;
+          e.preventDefault();
+          const t = e.target && e.target.closest ? e.target : null;
+          const host = t && t.closest('[data-mn-bid]'), rowEl = t && t.closest('.mn-blocks .mn-blk[data-blkrow]');
+          let at = null;
+          if (state.selIds.length) {
+            const pgb = (state.pages[state.currentId] || {}).blocks || [];
+            const last = Math.max(...state.selIds.map(id => pgb.findIndex(b => b.id === id)));
+            if (last >= 0) at = { id: pgb[last].id };
+          } else if (host) at = { id: host.dataset.mnBid, empty: !host.textContent.replace(/\u00A0/g, ' ').trim() };
+          else if (rowEl) at = { id: rowEl.dataset.blkrow };
+          uploadFiles(imgs, at);
         });
       }
 
@@ -2810,7 +2830,7 @@
     const PANE_KEY = 'mn_panes_v1', PANE_MAX = 3;
     const split = { panes: [], w: 46, dock: null, drop: null };
     const wide = () => window.innerWidth > 780;
-    function paneSave() { try { localStorage.setItem(PANE_KEY, JSON.stringify({ ids: split.panes.map(p => p.pid), w: split.w })); } catch (e) {} }
+    function paneSave() { try { localStorage.setItem(PANE_KEY, JSON.stringify({ ids: split.panes.map(p => p.pid), w: split.w, fs: split.panes.map(p => p.f) })); } catch (e) {} }
     function dockLayout() {
       if (pane) return;
       const on = !!split.dock && split.panes.length > 0 && !container.hidden && wide();
@@ -2855,10 +2875,29 @@
       dockEnsure();
       const el = document.createElement('div');
       el.className = 'mn-pane';
-      el.innerHTML = '<div class="mn-pane-hd"><span class="mn-pane-ttl"></span><button type="button" class="mn-pane-btn" data-act="main" title="왼쪽 큰 창에서 열기">⇤</button><button type="button" class="mn-pane-btn" data-act="close" title="이 창 닫기">✕</button></div>';
+      el.innerHTML = '<div class="mn-pane-hd"><span class="mn-pane-ttl"></span><button type="button" class="mn-pane-btn" data-act="main" title="왼쪽 큰 창에서 열기">⇤</button><button type="button" class="mn-pane-btn" data-act="close" title="이 창 닫기">✕</button></div><div class="mn-pane-grip" title="끌어서 옆 창끼리 폭 조절"></div>';
       const frame = document.createElement('iframe');
       frame.title = '옆 창';
-      const p = { pid, el, frame };
+      const p = { pid, el, frame, f: split.panes.length ? split.panes.reduce((a, x) => a + x.f, 0) / split.panes.length : 1 };
+      el.style.flexGrow = p.f;
+      el.querySelector('.mn-pane-grip').addEventListener('mousedown', e => {
+        const prev = split.panes[split.panes.indexOf(p) - 1];
+        if (!prev) return;
+        e.preventDefault();
+        const shield = document.createElement('div');
+        shield.className = 'mn-dock-shield';
+        document.body.appendChild(shield);
+        const left = prev.el.getBoundingClientRect().left, sumW = p.el.getBoundingClientRect().right - left, sumF = prev.f + p.f;
+        const min = Math.min(140, sumW / 2);
+        const move = ev => {
+          const w = Math.min(sumW - min, Math.max(min, ev.clientX - left));
+          prev.f = Math.round(sumF * w / sumW * 1000) / 1000; p.f = Math.round((sumF - prev.f) * 1000) / 1000;
+          prev.el.style.flexGrow = prev.f; p.el.style.flexGrow = p.f;
+        };
+        const up = () => { shield.remove(); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); paneSave(); };
+        document.addEventListener('mousemove', move);
+        document.addEventListener('mouseup', up);
+      });
       el.appendChild(frame);
       el.querySelector('.mn-pane-ttl').textContent = (state.pages[pid].icon || '📄') + ' ' + (state.pages[pid].title || '');
       el.querySelector('[data-act="close"]').addEventListener('click', () => closePane(p));
@@ -2911,6 +2950,7 @@
         const sv = JSON.parse(localStorage.getItem(PANE_KEY)) || {};
         if (sv.w >= 22 && sv.w <= 75) split.w = sv.w;
         (sv.ids || []).slice(0, PANE_MAX).forEach(id => openPane(id, true));
+        if (Array.isArray(sv.fs) && sv.fs.length === split.panes.length && sv.fs.every(f => f > 0.05 && f < 20)) split.panes.forEach((p, i) => { p.f = sv.fs[i]; p.el.style.flexGrow = p.f; });
       } catch (e) {}
     }
     return { reload: loadData, openPage, resume, mark: () => { placeNote(); placeSave(); } };   // mark: 노트 탭을 떠나기 직전에 부른다
