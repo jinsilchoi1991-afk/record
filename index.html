@@ -108,6 +108,11 @@ td a:hover{text-decoration:underline}
 .goalbox b{font-size:13px;color:var(--sub);display:block;margin-bottom:4px}
 .goalbox textarea{min-height:60px;border:0;background:transparent;padding:0}
 .private{border-left:4px solid #c9ccd3}
+.rv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.rv2 .card{margin-top:0}
+.rvf{margin-top:14px}.rvl{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.rvmv{margin-left:auto;border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:2px 4px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.rvmv:hover{color:var(--ink)}
+.rv2 textarea,.goalbox textarea{field-sizing:content}.rvmsg{margin:0}.rvmsg:empty{display:none}
+.rvpaste{display:flex;gap:8px;align-items:stretch}.rvpaste textarea{flex:1;min-width:0;min-height:44px;margin:0;border-style:dashed;resize:none}.rvpaste .btn{flex:none}
+.rvpic{display:flex;gap:10px;align-items:flex-end;margin-top:10px}.rvpic[hidden]{display:none}.rvpic img{max-width:min(260px,65%);border:1px solid var(--soft);border-radius:10px}
 #login{max-width:340px;margin:12vh auto;background:#fff;border:1px solid var(--soft);border-radius:18px;padding:26px}
 #login h1{font-size:19px;margin:0 0 14px}#login input{margin-bottom:10px;width:100%;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:10px}
 #login .btn{width:100%;padding:11px}#lerr{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
@@ -252,7 +257,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   body{font-size:15px}
   .top,.sub{padding-left:10px;padding-right:10px}.groups a{padding:12px 11px 9px}
   main{padding:12px 10px 70px}.card{padding:14px 13px;border-radius:14px}
-  .grid2,.tt,.goalrow,.in3,.in2,.works{grid-template-columns:minmax(0,1fr)}
+  .grid2,.rv2,.tt,.goalrow,.in3,.in2,.works{grid-template-columns:minmax(0,1fr)}
   .date{margin-left:0;width:100%}.date input{flex:1}
   .cal{gap:3px}.cal .d{min-height:56px;padding:4px 3px;border-radius:8px;font-size:11px;text-align:center}.cal .d b{font-size:12px}
   .cal .n2 .ci{display:none}.cal .hab{position:static;display:block;margin-top:2px}.cal .hab .ci{width:13px;height:13px;margin:0 1px}
@@ -327,7 +332,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <main>
 <section id="plan">
   <div class="card carry" id="carryCard">
-    <h2>어제 복기에 적은 "내일 해볼 것"</h2>
+    <h2>어제 복기에 적은 "내일 해볼 것" <span class="hint">블로그·소문내기 모두</span></h2>
     <div id="carry"></div>
     <div style="margin-top:8px"><button class="btn" id="carryMove">못 한 것 내일 날짜의 "내일 해볼 것"으로 넘기기</button></div>
   </div>
@@ -394,21 +399,38 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div class="facts" id="facts"></div>
   </div>
   <div class="card" id="shotCard" hidden>
-    <div class="hd"><h2>수익인증 사진 <span class="hint" id="shotAt"></span></h2><span class="hint" id="shotMsg"></span></div>
+    <div class="hd"><h2>수익인증 사진 <span class="hint" id="shotAt"></span> <span class="hint">· 아래 블로그 복사 단추에 모두 함께 담깁니다</span></h2><span class="hint" id="shotMsg"></span></div>
     <div class="shots" id="shots"></div>
   </div>
-  <div class="card">
-    <div class="hd"><h2>하루 복기</h2>
-      <div class="acts"><span class="hint" id="copyMsg"></span><button class="btn pri" id="copyBtn">월부닷컴용 복사</button></div></div>
-    <div class="grid2">
-      <div><b>1. 오늘의 실행</b><div class="hint" id="execAuto" style="margin:4px 0;white-space:pre-line"></div><textarea data-k="review.exec"></textarea></div>
-      <div><b>2. 잘한 점</b><textarea data-k="review.good"></textarea></div>
-      <div><b>3. 아쉬운 점</b><textarea data-k="review.bad"></textarea></div>
-      <div><b>4. 내일 해볼 것</b> <span class="hint">한 줄에 하나 → 이 날짜 계획의 체크 목록</span><textarea data-k="review.next"></textarea></div>
+  <div class="rv2">
+    <div class="card" id="rvBlog">
+      <div class="hd"><h2>블로그 복기</h2>
+        <div class="acts"><button class="btn pri" id="copyBtn">월부닷컴용 사진+글 복사</button></div></div>
+      <p class="hint rvmsg" id="copyMsg"></p>
+        <div class="rvf"><div class="rvl"><b>1. 오늘의 실행</b><button class="rvmv" data-mv="review.exec>sm.exec">소문내기로 옮기기</button></div><div class="hint" id="execAuto" style="margin:4px 0;white-space:pre-line"></div><textarea data-k="review.exec"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>2. 잘한 점</b><button class="rvmv" data-mv="review.good>sm.good">소문내기로 옮기기</button></div><textarea data-k="review.good"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>3. 아쉬운 점</b><button class="rvmv" data-mv="review.bad>sm.bad">소문내기로 옮기기</button></div><textarea data-k="review.bad"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>4. 내일 해볼 것</b><span class="hint">한 줄에 하나</span><button class="rvmv" data-mv="review.next>sm.next">소문내기로 옮기기</button></div><textarea data-k="review.next"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>5. 동료들에게 공유할 꿀팁</b></div><textarea data-k="review.tip"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>6. 확언</b><span class="hint">회색은 어제 쓴 것, 직접 다시 적어야 기록됩니다</span></div><textarea data-k="review.affirm" id="affirm"></textarea></div>
     </div>
-    <div style="margin-top:12px"><b>5. 동료들에게 공유할 꿀팁</b><textarea data-k="review.tip"></textarea></div>
-    <div class="goalrow" style="margin-top:12px">
-      <div><b>6. 확언</b> <span class="hint">회색은 어제 쓴 것 — 직접 다시 적어야 기록됩니다</span><textarea data-k="review.affirm" id="affirm"></textarea></div>
+    <div class="card" id="rvSm">
+      <div class="hd"><h2>소문내기 복기</h2>
+        <div class="acts"><button class="btn pri" id="smCopy">월부닷컴용 사진+글 복사</button></div></div>
+      <p class="hint rvmsg" id="smMsg"></p>
+      <div class="rvpaste"><textarea id="smPaste" rows="1" placeholder="워크북에서 '사진과 본문 복사'를 누르고 여기에 붙여넣기"></textarea><button class="btn" id="smPasteBtn">붙여넣기</button></div>
+      <div class="rvpic" id="smPic" hidden><img alt="워크북 카드 사진"><button class="btn" id="smPicX">사진 빼기</button></div>
+        <div class="rvf"><div class="rvl"><b>오늘의 실행</b><button class="rvmv" data-mv="sm.exec>review.exec">블로그로 옮기기</button></div><div class="hint" id="smAuto" style="margin:4px 0"></div><textarea data-k="sm.exec"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>잘한 점</b><span class="hint">직접 적기</span><button class="rvmv" data-mv="sm.good>review.good">블로그로 옮기기</button></div><textarea data-k="sm.good"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>아쉬운 점</b><span class="hint">직접 적기</span><button class="rvmv" data-mv="sm.bad>review.bad">블로그로 옮기기</button></div><textarea data-k="sm.bad"></textarea></div>
+        <div class="rvf" id="smMoney"><div class="rvl"><b>광고 숫자</b></div><textarea data-k="sm.money"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>배운 점</b></div><textarea data-k="sm.learn"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>앞으로 적용할 점</b></div><textarea data-k="sm.apply"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>내일 해볼 것</b><span class="hint">한 줄에 하나</span><button class="rvmv" data-mv="sm.next>review.next">블로그로 옮기기</button></div><textarea data-k="sm.next"></textarea></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="grid2">
       <div class="goalbox"><b>연간 목표</b><textarea data-s="goal.year" placeholder="한 번 적어 두는 칸"></textarea></div>
       <div class="goalbox"><b>이번 달 목표</b><textarea data-s="goal.month" placeholder="한 번 적어 두는 칸"></textarea></div>
     </div>
@@ -545,9 +567,9 @@ const lines=s=>String(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
 
 /* 복기는 다음 날 적는다(12/12 에 12/11 복기). 그래서 그날 복기의 "내일 해볼 것"이 곧 그날 계획이다 */
 function renderCarry(){
-  const items=lines(D["review.next"]), st=D["carry"]||{};
-  $("#carry").innerHTML=items.length?items.map((t,i)=>`<label><input type="checkbox" data-i="${i}" ${st[t]?"checked":""}><span class="${st[t]?"done":""}">${esc(t)}</span></label>`).join("")
-    :'<span class="hint">이 날짜 복기의 4번 칸(내일 해볼 것)이 비어 있습니다.</span>';
+  const sm=lines(D["sm.next"]), items=[...new Set([...lines(D["review.next"]),...sm])], st=D["carry"]||{};
+  $("#carry").innerHTML=items.length?items.map((t,i)=>`<label><input type="checkbox" data-i="${i}" ${st[t]?"checked":""}><span class="${st[t]?"done":""}">${esc(t)}</span>${sm.includes(t)?' <span class="hint">소문내기</span>':""}</label>`).join("")
+    :'<span class="hint">이 날짜 복기의 "내일 해볼 것" 칸이 비어 있습니다.</span>';
   $("#carryMove").hidden=!items.length;
   $$("#carry input").forEach(c=>c.onchange=()=>{ const s={...(D["carry"]||{})}; s[items[c.dataset.i]]=c.checked; saveDay("carry",s,0); renderCarry(); });
 }
@@ -702,12 +724,14 @@ $("#kwStart").onclick=()=>{ const picks=kwPicks(); if(!picks.length){ alert("먼
   saveDay("ops.start",{"때":opsNow(),"글":picks},0); renderKw(); };
 $("#opsReload").onclick=()=>{ if(pending){ alert("아직 저장 중입니다. 잠시 뒤에 눌러 주세요."); return; } opsOpen=null; loadAll(); loadOpsDays(); };
 $("#carryMove").onclick=async()=>{
-  const st=D["carry"]||{}, left=lines(D["review.next"]).filter(t=>!st[t]), nd=shift(day,1);
+  const st=D["carry"]||{}, nd=shift(day,1);
   try{
-    const cur=lines((await loadDay(nd))["review.next"]), add=left.filter(t=>!cur.includes(t));
-    if(!add.length){ alert("넘길 것이 없습니다."); return; }
-    const {error}=await sb.from("day_fields").upsert({user_id:uid,day:nd,key:"review.next",value:[...cur,...add].join("\n"),updated_at:new Date().toISOString()},{onConflict:"user_id,day,key"});
-    if(error) throw error; alert(add.length+"개를 "+nd+" 복기 4번 칸에 넣었습니다.");
+    const N=await loadDay(nd), rows=[]; let n=0;
+    ["review.next","sm.next"].forEach(k=>{ const cur=lines(N[k]), add=lines(D[k]).filter(t=>!st[t]&&!cur.includes(t)); n+=add.length;
+      if(add.length) rows.push({user_id:uid,day:nd,key:k,value:[...cur,...add].join("\n"),updated_at:new Date().toISOString()}); });
+    if(!n){ alert("넘길 것이 없습니다."); return; }
+    const {error}=await sb.from("day_fields").upsert(rows,{onConflict:"user_id,day,key"});
+    if(error) throw error; alert(n+"개를 "+nd+' 복기의 "내일 해볼 것"에 넣었습니다.');
   }catch(e){ fail(e); alert("넘기지 못했습니다."); }
 };
 
@@ -743,8 +767,10 @@ const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const PROF_KEY="recordopen_on"; if(/[?&]recordopen=1/.test(location.search)) try{localStorage.setItem(PROF_KEY,"1")}catch(e){}
 const useProf=()=>{ try{ return !MOBILE&&localStorage.getItem(PROF_KEY)==="1"; }catch(e){ return false; } };
 /* 오늘의 실행 맨 위에 자동으로 붙는 줄: 전날 쓴 글 합계와 목표(복기는 전날 것을 적는다) */
-const postLine=()=>{ const cnt=Y["posts"]||{}; let t=0,g=0; channels().forEach(c=>{ t+=+cnt[c.n]||0; g+=+c.goal||0; }); const hr={"부업·블로그":0,"부업·소문내기":0}; Object.values(Y["time"]||{}).forEach(v=>{ if(v&&v.c in hr) hr[v.c]+=0.5; });   // 시간표 한 칸 = 30분
-  return `어제 쓴 글 ${t}개 / 목표 ${g}개\n어제 투자시간: 블로그 ${hr["부업·블로그"]}시간 · 소문내기 ${hr["부업·소문내기"]}시간`; };
+const hoursOf=c=>Object.values(Y["time"]||{}).reduce((t,v)=>t+(v&&v.c===c?0.5:0),0);   // 시간표 한 칸 = 30분
+const postLine=()=>{ const cnt=Y["posts"]||{}; let t=0,g=0; channels().forEach(c=>{ t+=+cnt[c.n]||0; g+=+c.goal||0; });
+  return `어제 쓴 글 ${t}개 / 목표 ${g}개\n어제 투자시간: 블로그 ${hoursOf("부업·블로그")}시간`; };
+const smLine=()=>{ const h=hoursOf("부업·소문내기"); return h?`어제 투자시간: 소문내기 ${h}시간`:""; };
 function renderPosts(){
   const ch=channels(), cnt=D["posts"]||{};
   let tot=0,goal=0;
@@ -758,6 +784,7 @@ function renderPosts(){
   $("#postSum").textContent=`합계 ${tot} / 목표 ${goal}`;
   const po=$("#profOpt"); if(po){ $("#profOptWrap").hidden=MOBILE; po.checked=useProf(); po.onchange=()=>{ try{ po.checked?localStorage.setItem(PROF_KEY,"1"):localStorage.removeItem(PROF_KEY); }catch(e){} renderPosts(); }; }
   $("#execAuto").textContent=postLine()+"\n(자동 · 복사할 때 맨 위에 들어갑니다)";
+  $("#smAuto").textContent=smLine()?smLine()+" (자동)":"";
   const set=(i,v)=>{ const p={...(D["posts"]||{})}; p[ch[i].n]=Math.max(0,+v||0); saveDay("posts",p,300); };
   $$("#posts .num").forEach(e=>e.onchange=()=>{ set(e.dataset.i,e.value); renderPosts(); });
   $$("#posts .plus").forEach(e=>e.onclick=()=>{ set(e.dataset.i,(+(D["posts"]||{})[ch[e.dataset.i].n]||0)+1); renderPosts(); });
@@ -876,31 +903,87 @@ function sumTime(){
     +(side?`<span class="chip" style="background:#fff"><b>부업 합계 ${side}시간</b></span>`:"")||'<span class="hint">아직 기록이 없습니다.</span>';
 }
 
+let rvLast=null;   // 마지막으로 커서를 둔 칸(줄 옮기기용)
 function renderReview(){
-  $$("[data-k]").forEach(e=>{ e.value=(e.dataset.k==="memo.mine"&&!("memo.mine" in D))?oldMemo():(D[e.dataset.k]||""); e.oninput=()=>{ saveDay(e.dataset.k,e.value); if(e.dataset.k==="review.next") renderCarry(); }; });
+  $$("[data-k]").forEach(e=>{ e.value=(e.dataset.k==="memo.mine"&&!("memo.mine" in D))?oldMemo():(D[e.dataset.k]||""); e.onfocus=()=>{ rvLast=e; };
+    e.oninput=()=>{ saveDay(e.dataset.k,e.value); if(/\.next$/.test(e.dataset.k)) renderCarry(); }; });
   $$("[data-s]").forEach(e=>{ if(e.tagName!=="TEXTAREA"||!e.dataset.s.startsWith("goal.")) return; e.value=S[e.dataset.s]||""; e.oninput=()=>saveSet(e.dataset.s,e.value); });
   $("#affirm").placeholder=Y["review.affirm"]||"";
+  $("#smMoney").hidden=!String(D["sm.money"]||"").trim(); $("#smPic").hidden=!D["sm.img"]; if(D["sm.img"]) $("#smPic img").src=D["sm.img"];
 }
-$("#copyBtn").onclick=async()=>{
+const say=(sel,t,ms=6000)=>{ const e=$(sel); e.textContent=t; clearTimeout(e._t); e._t=setTimeout(()=>e.textContent="",ms); };
+/* 커서가 있는 줄(여러 줄을 골랐으면 그 줄들)을 반대쪽 복기의 같은 칸으로 보낸다 */
+$$("[data-mv]").forEach(b=>b.onclick=()=>{ const [from,to]=b.dataset.mv.split(">"), msg=from.startsWith("sm.")?"#smMsg":"#copyMsg", ta=$(`[data-k="${from}"]`);
+  if(rvLast!==ta||!ta.value.trim()){ say(msg,"옮길 줄에 커서를 두고 다시 눌러 주세요."); return; }
+  const v=ta.value, a=v.lastIndexOf("\n",ta.selectionStart-1)+1, z0=v.indexOf("\n",Math.max(ta.selectionEnd-(ta.selectionEnd>ta.selectionStart&&v[ta.selectionEnd-1]==="\n"?1:0),a)), z=z0<0?v.length:z0, part=v.slice(a,z).trim();
+  if(!part){ say(msg,"빈 줄입니다. 옮길 줄에 커서를 두고 눌러 주세요."); return; }
+  const cur=String(D[to]||"").replace(/\s+$/,"");
+  saveDay(to,(cur?cur+"\n":"")+part,0); saveDay(from,(v.slice(0,a)+v.slice(z+1)).replace(/\n+$/,""),0); renderReview(); renderCarry();
+  rvLast=null; say(msg,`"${part.length>24?part.slice(0,24)+"…":part}" 옮겼습니다.`); });
+
+/* 워크북 글을 칸별로 나눈다. 워크북 본문은 "1. 제목" 다음 줄부터 "- 내용" 모양이다 */
+const SM_HEAD=[[/^오늘의 실행$/,"sm.exec"],[/^오늘의 (수익|광고 숫자)$/,"sm.money"],[/배운 점$/,"sm.learn"],[/적용할 점$/,"sm.apply"],[/^잘한 점$/,"sm.good"],[/^아쉬운 점$/,"sm.bad"],[/^내일 해 ?볼 것$/,"sm.next"]];
+function smParse(text){ const out={}; let k=null, n=0;
+  String(text||"").replace(/\r/g,"").split("\n").forEach(l=>{ const m=/^\s*\d+\.\s*(.+?)\s*$/.exec(l), h=m&&SM_HEAD.find(([r])=>r.test(m[1]));
+    if(h){ k=h[1]; n++; out[k]=out[k]||[]; return; }
+    if(!l.trim()) return;
+    if(!k) k="sm.exec"; (out[k]=out[k]||[]).push(l.replace(/^\s*[-•]\s+/,"").trim()); });
+  return {n,f:Object.fromEntries(Object.entries(out).map(([a,b])=>[a,b.join("\n")]).filter(([,b])=>b))}; }
+const htmlPic=h=>{ const m=/<img[^>]+src="(data:image\/[a-z]+;base64,[^"]+)"/i.exec(h||""); return m?m[1]:""; };
+/* 카드 사진은 이 날짜 기록에 같이 저장하므로 가볍게 줄인다 */
+async function smShrink(src){ const im=new Image(); await new Promise((ok,no)=>{ im.onload=ok; im.onerror=no; im.src=src; });
+  const r=Math.min(1,1000/im.width), c=document.createElement("canvas"); c.width=Math.round(im.width*r); c.height=Math.round(im.height*r);
+  const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height); return c.toDataURL("image/jpeg",.88); }
+async function smTake(text,pic){
+  const {n,f}=smParse(text), keys=Object.keys(f);
+  if(!keys.length&&!pic){ say("#smMsg","붙여넣을 글이 없습니다. 워크북에서 '사진과 본문 복사'를 먼저 눌러 주세요."); return; }
+  const lost=keys.filter(k=>String(D[k]||"").trim()&&String(D[k]).trim()!==f[k]);
+  if(lost.length&&!confirm("소문내기 칸에 이미 적은 내용이 있습니다. 워크북 글로 바꿀까요?\n워크북 글에 없는 칸(보통 잘한 점·아쉬운 점)은 그대로 둡니다.")) return;
+  const d=day; let img=""; if(pic) try{ img=await smShrink(pic); }catch(e){ console.error(e); }
+  if(d!==day) return;   // 사진을 줄이는 사이 날짜를 옮겼으면 넣지 않는다
+  keys.forEach(k=>saveDay(k,f[k],0)); if(img) saveDay("sm.img",img,0);
+  renderReview(); renderCarry(); $("#smPaste").value="";
+  say("#smMsg",(keys.length?(n?`워크북 글을 ${keys.length}칸에 나눠 넣었습니다.`:"제목을 찾지 못해 '오늘의 실행'에 통째로 넣었습니다."):"")+(img?" 사진도 넣었습니다.":" 사진은 들어오지 않았습니다."),9000); }
+const fileUrl=b=>new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=no; r.readAsDataURL(b); });
+$("#rvSm").addEventListener("paste",async e=>{ const c=e.clipboardData, t=c.getData("text/plain"), h=c.getData("text/html"), file=[...c.files].find(x=>/^image\//.test(x.type));
+  if(e.target.id!=="smPaste"&&smParse(t).n<2&&!(file&&!t)) return;   // 다른 칸에 붙이는 보통 글은 그대로 둔다
+  e.preventDefault(); const pic=htmlPic(h)||(file?await fileUrl(file):""); smTake(t,pic); });
+$("#smPasteBtn").onclick=async()=>{ try{ let t="",pic=""; for(const it of await navigator.clipboard.read()){
+      if(it.types.includes("text/plain")) t=await (await it.getType("text/plain")).text();
+      if(it.types.includes("text/html")) pic=htmlPic(await (await it.getType("text/html")).text())||pic;
+      const im=it.types.find(x=>/^image\//.test(x)); if(im&&!pic) pic=await fileUrl(await it.getType(im)); }
+    await smTake(t,pic); }catch(e){ console.warn(e); $("#smPaste").focus(); say("#smMsg","브라우저가 막았습니다. 점선 칸에 직접 붙여넣어 주세요."); } };
+$("#smPicX").onclick=()=>{ saveDay("sm.img","",0); renderReview(); };
+
+/* 월부닷컴용 복사: 사진과 글을 한 번에. 워크북의 '사진과 본문 복사'와 같은 방식(사진을 글 안에 담는다) */
+let SHOTS=[], SHOTDAY="";
+$("#copyBtn").onclick=()=>{
   const parts=[["1. 오늘의 실행","review.exec"],["2. 잘한 점","review.good"],["3. 아쉬운 점","review.bad"],["4. 내일 해볼 것","review.next"],["5. 동료들에게 공유할 꿀팁","review.tip"],["6. 확언","review.affirm"]]
     .map(([h,k])=>[h,((k==="review.exec"?postLine()+"\n":"")+String(D[k]||"")).trim()]).filter(([,v])=>v);
-  copyRich(parts,"#copyMsg");
+  /* 사진은 가장 최근 것뿐이라, 지난 날짜 복기에는 다른 날 사진이 붙지 않게 뺀다(복기는 전날 것을 적는다) */
+  const fit=SHOTS.length&&SHOTDAY===shift(day,-1), why=SHOTS.length?`사진은 ${SHOTDAY} 것이라 뺐습니다.`:"사진이 아직 준비되지 않아 글만 담았습니다.";
+  copyRich(parts,"#copyMsg",fit?SHOTS.map(c=>c.toDataURL("image/jpeg",.92)):[],fit?"":why);
 };
-/* 굵은 제목 + 줄글을 서식 그대로 복사(월부닷컴 게시판에 붙여 넣는 용도) — 복기·독서가 같이 쓴다 */
-async function copyRich(parts,msg){
+$("#smCopy").onclick=()=>{ const dash=v=>lines(v).map(l=>/^[-•]/.test(l)?l:"- "+l).join("\n");
+  const parts=[["오늘의 실행",[smLine(),D["sm.exec"]].filter(Boolean).join("\n")],["오늘의 광고 숫자",D["sm.money"]],["배운 점",D["sm.learn"]],["앞으로 적용할 점",D["sm.apply"]],["잘한 점",D["sm.good"]],["아쉬운 점",D["sm.bad"]],["내일 해볼 것",D["sm.next"]]]
+    .map(([h,v])=>[h,dash(v)]).filter(([,v])=>v).map(([h,v],i)=>[`${i+1}. ${h}`,v]);
+  copyRich(parts,"#smMsg",D["sm.img"]?[D["sm.img"]]:[],D["sm.img"]?"":"워크북 사진이 없어 글만 담았습니다."); };
+/* 굵은 제목 + 줄글을 서식 그대로 복사(월부닷컴 게시판에 붙여 넣는 용도) — 복기·독서가 같이 쓴다. pics 는 글 맨 위에 차례로 들어간다 */
+async function copyRich(parts,msg,pics=[],note=""){
   if(!parts.length){ $(msg).textContent="적은 내용이 없습니다."; return; }
+  if(pics.length&&MOBILE){ pics=[]; note="휴대폰에서는 글만 복사됩니다. 사진은 따로 올려 주세요."; }
   const text=parts.map(([h,v])=>h+"\n"+v).join("\n\n");
-  const html=parts.map(([h,v])=>`<p><strong style="font-weight:bold">${esc(h)}</strong></p>`+v.split("\n").map(l=>`<p>${esc(l)||"<br>"}</p>`).join("")).join("<p><br></p>");
-  /* 폰에서는 서식 있는 클립보드 쓰기가 글자만 남기는 일이 있어, 화면 밖에 그려 놓고 '선택해서 복사'를 먼저 한다(굵기·빈 줄이 같이 간다) */
+  const html=pics.map(u=>`<p><img src="${u}" width="630"></p>`).join("")+(pics.length?"<p><br></p>":"")+parts.map(([h,v])=>`<p><strong style="font-weight:bold">${esc(h)}</strong></p>`+v.split("\n").map(l=>`<p>${esc(l)||"<br>"}</p>`).join("")).join("<p><br></p>");
+  const write=()=>navigator.clipboard.write([new ClipboardItem({"text/plain":new Blob([text],{type:"text/plain"}),"text/html":new Blob([html],{type:"text/html"})})]);
+  /* 폰에서는 서식 있는 클립보드 쓰기가 글자만 남기는 일이 있어, 화면 밖에 그려 놓고 '선택해서 복사'를 먼저 한다(굵기·빈 줄이 같이 간다). 사진이 있으면 워크북처럼 클립보드에 바로 쓴다 */
   let ok=false;
-  try{ const box=document.createElement("div"); box.contentEditable="true"; box.innerHTML=html;
+  if(pics.length) try{ await write(); ok=true; }catch(e){ console.warn(e); }
+  if(!ok) try{ const box=document.createElement("div"); box.contentEditable="true"; box.innerHTML=html;
     box.style.cssText="position:fixed;left:-9999px;top:0;width:600px;background:#fff;color:#000;font-size:16px;white-space:normal";
     document.body.appendChild(box); const r=document.createRange(); r.selectNodeContents(box);
     const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); ok=document.execCommand("copy"); sel.removeAllRanges(); box.remove(); }catch(e){}
-  if(!ok){
-    try{ await navigator.clipboard.write([new ClipboardItem({"text/plain":new Blob([text],{type:"text/plain"}),"text/html":new Blob([html],{type:"text/html"})})]); }
-    catch(e){ await navigator.clipboard.writeText(text); } }
-  $(msg).textContent="복사했습니다."; setTimeout(()=>$(msg).textContent="",2500);
+  if(!ok){ try{ await write(); }catch(e){ await navigator.clipboard.writeText(text); if(pics.length){ pics=[]; note="사진은 담지 못했습니다. 위 단추로 하나씩 복사해 주세요."; } } }
+  say(msg,(pics.length?`사진 ${pics.length}장과 글을 복사했습니다. 월부닷컴에 한 번만 붙여넣으세요.`:"복사했습니다.")+(note?" "+note:""),note?9000:4000);
 }
 
 /* ── 독서: 책 목록은 설정 'books' 한 칸(배열)에 저장한다 ── */
@@ -1286,7 +1369,7 @@ async function renderShots(){
     const s=await getSnap("shot"); if(!s||!s.now) return;
     try{ await document.fonts.load('700 40px "Pretendard Variable"'); await document.fonts.load('400 40px "Pretendard Variable"'); }catch(e){}
     const list=[["파란 창",shotBlue(s)],["애드센스 실적",shotPerf(s)],["순수익",shotNet(s,await getSnap("today"))]].filter(x=>x[1]);
-    const host=$("#shots"); host.innerHTML="";
+    const host=$("#shots"); host.innerHTML=""; SHOTS=list.map(x=>x[1]); SHOTDAY=s.day;
     list.forEach(([name,c])=>{ const f=document.createElement("figure"), b=document.createElement("button"); b.className="btn"; b.textContent=name+" 복사"; b.onclick=()=>copyCanvas(c,c._name); f.append(c,b); host.appendChild(f); });
     $("#shotAt").textContent="기준일 "+s.day+" · 계정A 애드센스"; $("#shotCard").hidden=false;
   }catch(e){ console.error(e); }
