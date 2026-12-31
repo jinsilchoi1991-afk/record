@@ -125,10 +125,10 @@
     fit(ctx, money(net, true), 64, 218, 952, 122, 54, 800, profitColor(net));
     fit(ctx, kept ? `매출의 ${kept}%가 남음` : "텐핑 매출 − 광고비", 64, 312, 952, 36, 28, 500, "#626a74");
 
-    // 전환율 = DB ÷ 클릭. 목표는 초보 2.5%, 고수 10%(2027-01-01 사용자 지정)
+    // 전환율 = DB ÷ 클릭, DB 옆 괄호에 넣는다. 목표는 초보 2.5%, 고수 10%(2027-01-01 사용자 지정)라 그 밑은 빨강, 10% 부터 초록
     const ad = d.ad || {};
     const rate = ad.click > 0 && ad.db != null ? Math.round(ad.db / ad.click * 1000) / 10 : null;
-    const stripH = rate == null ? 46 : 40;
+    const stripH = 46;
     const GRAY = "#b4bcc9";
     const strip = (y, parts) => {
       const list = parts.filter(([v]) => v > 0);
@@ -153,8 +153,8 @@
       ["광고비", GRAY, money(-cost), "#626a74", pct(cost)],
       ["순수익", net < 0 ? "#c9372c" : "#1f845a", money(net, true), profitColor(net), pct(net)]
     ];
-    const rowH = rate != null ? 72 : stats.length ? 92 : 112;
-    const top = rate != null ? 468 : 492;
+    const rowH = stats.length ? 92 : 112;
+    const top = 492;
     rows.forEach(([label, box, text, ink, share], i) => {
       const y = top + rowH * (i + 0.5);
       if (i) {
@@ -167,25 +167,29 @@
       fit(ctx, share, 1016, y, 136, 36, 28, 500, "#626a74", "right");
     });
     if (stats.length) {
-      const y = rate == null ? 814 : 738;
-      rounded(ctx, 64, y - 38, 952, rate == null ? 76 : 154, 12, "#f4f6f8");
-      const cell = 952 / stats.length;
-      stats.forEach(([label, v, unit], i) => {
-        const text = `${Math.round(v).toLocaleString("ko-KR")}${unit}`;
-        ctx.font = `500 32px ${font}`;
-        const lw = ctx.measureText(label).width + 14;
-        ctx.font = `700 38px ${font}`;
-        const x = 64 + cell * (i + 0.5) - (lw + ctx.measureText(text).width) / 2;
-        fit(ctx, label, x, y + 1, 160, 32, 28, 500, "#626a74");
-        fit(ctx, text, x + lw, y, cell - lw - 16, 38, 28, 700, "#252a30");
+      const y = 814;
+      rounded(ctx, 64, y - 38, 952, 76, 12, "#f4f6f8");
+      const pieces = stats.map(([label, v, unit]) => {
+        const list = [[label, 500, 32, "#626a74", 14], [`${Math.round(v).toLocaleString("ko-KR")}${unit}`, 700, 38, "#252a30", 0]];
+        if (label === "DB" && rate != null) {
+          list[1][4] = 10;
+          list.push([`(${Number.isInteger(rate) ? rate : rate.toFixed(1)}%)`, 700, 38, rate >= 10 ? "#1f845a" : rate >= 2.5 ? NAVY : "#c9372c", 0]);
+        }
+        return list.map((it) => {
+          ctx.font = `${it[1]} ${it[2]}px ${font}`;
+          return [...it, ctx.measureText(it[0]).width];
+        });
       });
-    }
-
-    if (rate != null) {
-      const color = rate >= 10 ? "#1f845a" : rate >= 2.5 ? NAVY : "#c9372c";
-      fit(ctx, "전환율", 104, 808, 120, 36, 28, 600, "#252a30");
-      fit(ctx, `${rate >= 100 ? Math.round(rate) : rate.toFixed(1)}%`, 226, 807, 220, 54, 34, 800, color);
-      fit(ctx, "목표 초보 2.5% · 고수 10%", 976, 808, 480, 32, 28, 500, "#626a74", "right");
+      const used = pieces.flat().reduce((t, it) => t + it[4] + it[5], 0);
+      const gap = Math.max(16, (952 - used) / (pieces.length + 1));
+      let x = 64 + gap;
+      pieces.forEach((list) => {
+        list.forEach(([text, weight, size, color, after, w]) => {
+          fit(ctx, text, x, y, w + 2, size, 28, weight, color);
+          x += w + after;
+        });
+        x += gap;
+      });
     }
 
     drawDay(ctx, d.day);
