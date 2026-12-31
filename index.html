@@ -784,6 +784,8 @@ const useProf=()=>{ try{ return !MOBILE&&localStorage.getItem(PROF_KEY)==="1"; }
 const hoursOf=c=>Object.values(Y["time"]||{}).reduce((t,v)=>t+(v&&v.c===c?0.5:0),0);   // 시간표 한 칸 = 30분
 const postLine=()=>{ const cnt=Y["posts"]||{}; let t=0,g=0; channels().forEach(c=>{ t+=+cnt[c.n]||0; g+=+c.goal||0; });
   return `어제 쓴 글 ${t}개 / 목표 ${g}개\n어제 투자시간: 블로그 ${hoursOf("부업·블로그")}시간`; };
+/* 채널별 개수는 복기 화면에서만 보인다(2027-01-01) — 복사하는 글에는 합계만 들어간다 */
+const postByCh=()=>{ const cnt=Y["posts"]||{}, l=channels().filter(c=>+cnt[c.n]>0).map(c=>`${c.n} ${+cnt[c.n]}`); return l.length?"채널별: "+l.join(" · "):""; };
 /* 워크북 카드 사진은 화면에 그리지 않고 월부닷컴용 복사에만 쓴다 */
 const smNote=()=>{ $("#smAuto").textContent=[smLine()&&smLine()+" (자동)",D["sm.img"]&&"워크북 사진은 복사할 때만 함께 들어갑니다"].filter(Boolean).join(" · "); };
 const smLine=()=>{ const h=hoursOf("부업·소문내기"); return h?`어제 투자시간: 소문내기 ${h}시간`:""; };
@@ -799,7 +801,7 @@ function renderPosts(){
       <td>${n>=(+c.goal||0)&&!off?"✅ ":""}${+c.goal||0}</td></tr>`;}).join("");
   $("#postSum").textContent=`합계 ${tot} / 목표 ${goal}`;
   const po=$("#profOpt"); if(po){ $("#profOptWrap").hidden=MOBILE; po.checked=useProf(); po.onchange=()=>{ try{ po.checked?localStorage.setItem(PROF_KEY,"1"):localStorage.removeItem(PROF_KEY); }catch(e){} renderPosts(); renderReview(); }; }
-  $("#execAuto").textContent=postLine()+"\n(자동 · 복사할 때 맨 위에 들어갑니다)";
+  $("#execAuto").textContent=[postLine(),postByCh(),`(자동 · ${postByCh()?"채널별 줄을 빼고 ":""}복사할 때 맨 위에 들어갑니다)`].filter(Boolean).join("\n");
   smNote();
   const set=(i,v)=>{ const p={...(D["posts"]||{})}; p[ch[i].n]=Math.max(0,+v||0); saveDay("posts",p,300); };
   $$("#posts .num").forEach(e=>e.onchange=()=>{ set(e.dataset.i,e.value); renderPosts(); });
