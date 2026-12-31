@@ -242,7 +242,7 @@
     if (b.type === 'child_page') return `<div style="padding:8px 12px;border:1px solid #e9ebef;border-radius:10px;background:#f7f8f9">📄 ${esc(b.title || '하위 페이지')}</div>`;
     if (b.type === 'todo') return `<div class="mn-blk"><span>${b.checked ? '☑' : '☐'}</span><div class="mn-blk-body ${b.checked ? 'done' : ''}">${b.html || esc(b.text)}</div></div>`;
     if (b.type === 'toggle') return `<details open class="mn-toggle-box"><summary style="font-weight:600;cursor:pointer">${esc(b.title)}</summary><div class="mn-toggle-body">${esc(b.body)}</div></details>`;
-    if (b.type === 'table') return `<div class="mn-card-box"><div class="mn-card-hd"><span>▦ ${esc(b.caption || '표')}</span></div><div style="overflow-x:auto"><table class="mn-tbl"><thead><tr>${(b.headers || []).map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${(b.rows || []).map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+    if (b.type === 'table') return `<div class="mn-card-box"><div class="mn-card-hd"><span>▦ ${esc(b.caption || '표')}</span></div><div style="overflow-x:auto">${MySheet.tableHtml(b)}</div></div>`;
     if (b.type === 'image' || b.type === 'pdf' || b.type === 'file') return fileCard(b, '');
     if (b.type === 'sheet') return MySheet.readonly(b);
     return `<div class="mn-blk"><div class="mn-blk-body ${['h1', 'h2', 'h3'].includes(b.type) ? b.type : ''} ${['h1', 'h2', 'h3'].includes(b.type) ? (b.style || '') : ''}">${b.html || esc(b.text)}</div></div>`;
@@ -1758,11 +1758,12 @@
     });
 
     // ---------- 시트 블록 · 전체 검색 ----------
-    const sheets = MySheet.attach(container, {
+    const gridApi = {
       page: () => state.pages[state.currentId],
       save: key => scheduleSavePage(state.currentId, key ? { key } : {}),
       render: () => render()
-    });
+    };
+    const sheets = MySheet.attach(container, gridApi), tables = MySheet.attachTable(container, gridApi);
     const db = MyDb.attach(container, {
       page: id => state.pages[id],
       current: () => state.pages[state.currentId],
@@ -1963,15 +1964,13 @@
                 <div class="mn-card-hd">
                   <span>▦ ${esc(b.caption || '표')}</span>
                   <div>
+                    ${tables.tools(b)}
                     <button class="mn-mini" data-addrow="${esc(b.id)}">+ 행 추가</button>
                     ${del}
                   </div>
                 </div>
                 <div style="overflow-x:auto">
-                  <table class="mn-tbl">
-                    <thead><tr>${(b.headers || []).map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
-                    <tbody>${(b.rows || []).map((r, ri) => `<tr>${r.map((c, ci) => `<td contenteditable="true" data-tcell="${esc(b.id)}:${ri}:${ci}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
-                  </table>
+                  ${MySheet.tableHtml(b, true)}
                 </div>
               </div>`);
         }
@@ -2357,6 +2356,7 @@
       bindEvents();
       fillFiles(container, state.useLocalFallback ? null : sb);
       sheets.after();
+      tables.after();
       fillTitles(pg);
       placeNote();
     }
@@ -2642,13 +2642,6 @@
         btn.addEventListener('click', () => {
           const blk = pg.blocks.find(x => x.id === btn.dataset.addrow);
           if (blk) { blk.rows.push(blk.headers.map(() => '')); scheduleSavePage(pg.id); render(); }
-        });
-      });
-      container.querySelectorAll('[data-tcell]').forEach(td => {
-        td.addEventListener('input', () => {
-          const [bid, ri, ci] = td.dataset.tcell.split(':');
-          const blk = pg.blocks.find(x => x.id === bid);
-          if (blk) { blk.rows[Number(ri)][Number(ci)] = td.innerText; scheduleSavePage(pg.id, { key: 'tc:' + td.dataset.tcell }); }
         });
       });
 

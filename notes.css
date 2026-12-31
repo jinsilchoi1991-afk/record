@@ -1073,3 +1073,11 @@
 body.mn-in-pane { margin: 0; background: #fff; }
 body.mn-in-pane .mn-collapsed-rail, body.mn-in-pane .mn-side, body.mn-in-pane .mn-side-dim { display: none !important; }
 body.mn-in-pane .mn-wrap { min-height: 100vh; }
+
+/* ── 표·시트 칸 합치기 (2026-12-31) ── */
+.mn-tbl td[data-tcell] { white-space: pre-wrap; }
+.mn-tbl th[data-tcell] { white-space: pre; }
+.mn-tbl [data-tcell] { outline: none; }
+.mn-tbl [data-tcell]:focus { box-shadow: inset 0 0 0 2px var(--mn-blue); }
+.mn-tbl [data-tcell].in { box-shadow: inset 0 0 0 999px rgba(35, 131, 226, 0.14); }
+.mn-mini.on, .mn-sh-tools button.on { background: var(--mn-blue); color: #fff; }
