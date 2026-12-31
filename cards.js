@@ -116,18 +116,67 @@
     const ctx = context(c);
     header(ctx, "소문내기 순수익", d.date, PINK);
 
-    // 텐핑 매출 − 광고비 = 순수익 세 띠(2027-01-01 사용자가 고른 8번). 순수익 띠는 플러스 초록, 마이너스 빨강
+    // 블로그 카드와 같은 구성(2027-01-01 사용자 지시). 위 막대 = 매출, 아래 막대 = 그 돈이 광고비와 순수익으로 나뉜 것.
+    // 손해인 날은 광고비가 더 길고, 모자란 만큼을 위 막대에 빨강으로 잇는다. ad = {click,cpc,db}, 모르는 값은 null
     const net = Number(d.net) || 0;
-    const band = (y, h, bg, label, text, ink, size) => {
-      rounded(ctx, 64, y, 952, h, 18, bg);
-      fit(ctx, label, 104, y + h / 2, 230, 40, 30, 600, ink);
-      fit(ctx, text, 976, y + h / 2, 640, size, 54, 800, ink, "right");
+    const sale = Number(d.sale) || 0;
+    const cost = Number(d.cost) || 0;
+    const kept = sale > 0 && net > 0 ? Math.round(net / sale * 100) : 0;
+    fit(ctx, money(net, true), 64, 218, 952, 122, 54, 800, profitColor(net));
+    fit(ctx, kept ? `매출의 ${kept}%가 남음` : "텐핑 매출 − 광고비", 64, 312, 952, 36, 28, 500, "#626a74");
+
+    const GRAY = "#b4bcc9";
+    const strip = (y, parts) => {
+      const list = parts.filter(([v]) => v > 0);
+      const total = list.reduce((t, [v]) => t + v, 0);
+      if (!total) return rounded(ctx, 64, y, 952, 46, 10, "#dce1e6");
+      const room = 952 - 4 * (list.length - 1);
+      const w = list.map(([v]) => Math.max(8, room * v / total));
+      const scale = room / w.reduce((t, v) => t + v, 0);
+      let x = 64;
+      list.forEach(([, color], i) => {
+        rounded(ctx, x, y, w[i] * scale, 46, 10, color);
+        x += w[i] * scale + 4;
+      });
     };
-    band(164, 150, NAVY, "텐핑 매출", money(d.sale), "#ffffff", 76);
-    fit(ctx, "−", 540, 342, 100, 56, 40, 700, "#8b929a", "center");
-    band(370, 150, "#eef1f4", "광고비", money(d.cost), "#626a74", 76);
-    fit(ctx, "=", 540, 548, 100, 56, 40, 700, "#8b929a", "center");
-    band(576, 264, net ? profitColor(net) : "#6b7480", "순수익", money(net, true), "#ffffff", 124);
+    strip(368, [[sale, NAVY], [-net, "#c9372c"]]);
+    strip(422, [[cost, GRAY], [net, "#1f845a"]]);
+
+    const ad = d.ad || {};
+    const stats = [["클릭", ad.click, "번"], ["클릭당", ad.cpc, "원"], ["DB", ad.db, "건"]].filter(([, v]) => v != null);
+    const pct = (v) => sale > 0 && v > 0 ? `${Math.round(v / sale * 100)}%` : "";
+    const rows = [
+      ["텐핑 매출", NAVY, money(sale), NAVY, ""],
+      ["광고비", GRAY, money(-cost), "#626a74", pct(cost)],
+      ["순수익", net < 0 ? "#c9372c" : "#1f845a", money(net, true), profitColor(net), pct(net)]
+    ];
+    const rowH = stats.length ? 92 : 112;
+    const top = 492;
+    rows.forEach(([label, box, text, ink, share], i) => {
+      const y = top + rowH * (i + 0.5);
+      if (i) {
+        ctx.fillStyle = "#eceff3";
+        ctx.fillRect(64, y - rowH / 2, 952, 2);
+      }
+      rounded(ctx, 64, y - 13, 26, 26, 7, box);
+      fit(ctx, label, 108, y, 330, 40, 28, 600, "#252a30");
+      fit(ctx, text, 860, y, 400, 40, 28, 700, ink, "right");
+      fit(ctx, share, 1016, y, 136, 36, 28, 500, "#626a74", "right");
+    });
+    if (stats.length) {
+      const y = 814;
+      rounded(ctx, 64, 776, 952, 76, 12, "#f4f6f8");
+      const cell = 952 / stats.length;
+      stats.forEach(([label, v, unit], i) => {
+        const text = `${Math.round(v).toLocaleString("ko-KR")}${unit}`;
+        ctx.font = `500 32px ${font}`;
+        const lw = ctx.measureText(label).width + 14;
+        ctx.font = `700 38px ${font}`;
+        const x = 64 + cell * (i + 0.5) - (lw + ctx.measureText(text).width) / 2;
+        fit(ctx, label, x, y + 1, 160, 32, 28, 500, "#626a74");
+        fit(ctx, text, x + lw, y, cell - lw - 16, 38, 28, 700, "#252a30");
+      });
+    }
 
     drawDay(ctx, d.day);
 
