@@ -167,8 +167,8 @@
       fit(ctx, share, 1016, y, 136, 36, 28, 500, "#626a74", "right");
     });
     if (stats.length) {
-      const y = rate == null ? 814 : 734;
-      rounded(ctx, 64, y - 38, 952, rate == null ? 76 : 166, 12, "#f4f6f8");
+      const y = rate == null ? 814 : 738;
+      rounded(ctx, 64, y - 38, 952, rate == null ? 76 : 154, 12, "#f4f6f8");
       const cell = 952 / stats.length;
       stats.forEach(([label, v, unit], i) => {
         const text = `${Math.round(v).toLocaleString("ko-KR")}${unit}`;
@@ -182,20 +182,10 @@
     }
 
     if (rate != null) {
-      const goals = [[2.5, "초보"], [10, "고수"]];
       const color = rate >= 10 ? "#1f845a" : rate >= 2.5 ? NAVY : "#c9372c";
-      const left = 372;
-      const width = 612;
-      const at = (v) => left + width * Math.min(1, v / 12.5);
-      fit(ctx, "전환율", 96, 802, 110, 34, 28, 600, "#252a30");
-      fit(ctx, `${rate >= 100 ? Math.round(rate) : rate.toFixed(1)}%`, 344, 802, 140, 44, 30, 800, color, "right");
-      rounded(ctx, left, 791, width, 22, 11, "#dce1e6");
-      if (rate > 0) rounded(ctx, left, 791, Math.max(22, at(rate) - left), 22, 11, color);
-      goals.forEach(([v, name]) => {
-        ctx.fillStyle = "#252a30";
-        ctx.fillRect(at(v) - 2, 782, 4, 40);
-        fit(ctx, `${name} ${v}%`, at(v), 842, 200, 28, 26, 600, rate >= v ? "#1f845a" : "#626a74", "center");
-      });
+      fit(ctx, "전환율", 104, 808, 120, 36, 28, 600, "#252a30");
+      fit(ctx, `${rate >= 100 ? Math.round(rate) : rate.toFixed(1)}%`, 226, 807, 220, 54, 34, 800, color);
+      fit(ctx, "목표 초보 2.5% · 고수 10%", 976, 808, 480, 32, 28, 500, "#626a74", "right");
     }
 
     drawDay(ctx, d.day);
