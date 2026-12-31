@@ -43,11 +43,11 @@ function fit(k,size,mw,o){ const z=E.z[k]||1; size*=z; mw*=Math.min(1,z); setFon
   if(o.keep){ if(w>mw){ size*=mw/w; w=mw; } return {size,sx,w}; }
   sx=Math.min(1.18,mw/w); w*=sx; if(sx<.55){ size*=sx/.55; sx=.55; }
   return {size,sx,w}; }
-/* 한 줄. o: keep, w 굵기, al:"left", ul 밑줄, on 바탕 위 글자(사진이 있으면 테두리를 두른다). 그린 폭을 돌려준다 */
+/* 한 줄. o: keep, w 굵기, al:"left", ul 밑줄, on 바탕 위 글자(사진이 있으면 테두리를 두른다), st 늘 두르는 테두리 색. 그린 폭을 돌려준다 */
 function text(k,cx,cy,size,mw,fill,o={}){ if(!has(k)) return 0;
   const x=E.x, f=fit(k,size,mw,o); setFont(f.size,o.w); const m=x.measureText("한"), dy=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
   x.save(); x.translate(cx,cy+dy); x.scale(f.sx,1); x.textAlign=o.al||"center"; x.textBaseline="alphabetic"; x.lineJoin="round";
-  if(o.on&&E.ph){ x.strokeStyle=edge(fill); x.lineWidth=f.size*.15; x.strokeText(E.w[k],0,0); }
+  if(o.st||o.on&&E.ph){ x.strokeStyle=o.st||edge(fill); x.lineWidth=f.size*.15; x.strokeText(E.w[k],0,0); }
   x.fillStyle=fill; x.fillText(E.w[k],0,0); x.restore();
   if(o.ul) rect(o.al==="left"?cx:cx-f.w/2,cy+f.size*.55,f.w,Math.max(4,f.size*.06),fill);
   return f.w; }
@@ -139,7 +139,7 @@ BTN.push(
 const BEST=["B4","B6","B11","B3"], OLD=["B1","B2","B5","B7","B8","B9","B10","B12","B13","B14"];
 BTN.sort((a,b)=>{ const o=v=>BEST.includes(v[0])?BEST.indexOf(v[0]):OLD.includes(v[0])?200+OLD.indexOf(v[0]):+v[0].slice(1); return o(a)-o(b); });
 
-/* ── 썸네일 1:1 틀 13개 (1000x1000). T13 은 글자 칸이 다섯이라 more 로 칸과 이름을 따로 준다. 빈 줄이 있으면 남은 줄로 자리를 다시 잡는다 ── */
+/* ── 썸네일 1:1 틀 (1000x1000). T14~T25 는 아래 PT 에서 넣는다. T13 은 글자 칸이 다섯이라 more 로 칸과 이름을 따로 준다. 빈 줄이 있으면 남은 줄로 자리를 다시 잡는다 ── */
 const R="#E5121B", U="#1B2FD6", K="#111111", Y="#FFF200", W0="#FFFFFF";
 const Ys=()=>{ const a=has("l1"), b=has("l2"), t=has("cta"); return a&&b&&t?[215,515,815]:!t?(a&&b?[330,680,0]:[500,500,0]):a||b?[370,370,780]:[0,0,500]; };
 const SQ=[
@@ -182,9 +182,36 @@ const WIDE=[
   if(has("cta")){ rr(945,150,400,500,60,c(R,"m")); act(1145,340,"#fff",c(Y,"y"),c(R,"m")); } }],
 ["T12",()=>{ const t=has("cta"); rect(0,0,1400,800,c(K,"k")); bg(W0,40,40,t?920:1320,720); pair(t?500:700,t?840:1220,60,740,260,c(U,"s"),c(R,"m")); if(t) act(1180,360,c(Y,"y"),c(Y,"y"),c(K,"k")); }]];
 
+/* ── 손가락·화살표 썸네일 12가지. 1:1 과 워프(가로)에 같은 그림을 쓴다. G 가 그림 크기에 맞는 자리와 크기를 준다 ── */
+const G=()=>{ const w=E.W===1400, a=has("l1"), b=has("l2"), t=has("cta"), y=!w?Ys():a&&b?t?[150,392,655]:[235,565,0]:a||b?t?[280,280,655]:[400,400,0]:[0,0,400]; return {w,W:E.W,H:E.H,cx:E.W/2,y,two:a&&b,any:a||b,s:w?212:235,mw:E.W-120,bw:w?1060:820,bh:w?170:180}; };
+const two=(g,ca,cb,o={on:1},s=g.s)=>{ text("l1",g.cx,g.y[0],s,g.mw,ca,o); text("l2",g.cx,g.y[1],s,g.mw,cb,o); };
+/* 두꺼운 단추를 손(또는 마우스)이 누르는 모양 */
+function press(g,col,ink,ray,mouse){ if(!has("cta")) return; const y=g.y[2]-6, R0=g.cx+g.bw/2-118; thick(g.cx-g.bw/2,y-g.bh/2,g.bw,g.bh,g.bh*.3,col); text("cta",g.cx-88,y,g.bh*.66,g.bw-300,ink,{keep:1}); rays(R0,y-12,30,60,mouse?[-180,-135,-90,-45]:[-170,-130,-90,-50],ray,10); mouse?cursor(R0,y-12,138):hand(R0,y-12,g.bh*.98,-18); }
+/* 글자 뒤로 꺾쇠 셋이 달려간다 */
+function run(cy,size,mw,fill,col,cx=E.W/2){ if(!has("cta")) return; const o={keep:1,on:1}, f=fit("cta",size,mw-size*2,o), s=f.size*.72, L=cx-(f.w+s*2.1)/2; text("cta",L+f.w/2,cy,size,mw-size*2,fill,o); [.35,.65,1].forEach((a,i)=>{ E.x.globalAlpha=a; chev(L+f.w+s*(.7+i*.55),cy,s,col); }); E.x.globalAlpha=1; }
+const burst=()=>{ const {x,W,H}=E; x.fillStyle="rgba(255,255,255,.5)"; const u=Math.PI/14; for(let i=0;i<28;i+=2){ x.beginPath(); x.moveTo(W/2,H/2); x.lineTo(W/2+Math.cos(i*u)*1200,H/2+Math.sin(i*u)*1200); x.lineTo(W/2+Math.cos((i+1)*u)*1200,H/2+Math.sin((i+1)*u)*1200); x.fill(); } };
+const PT=[
+["T14","빨간 단추를 누르는 손",()=>{ const g=G(); bg(c("#FFF9D6","l")); two(g,b_(),r_()); press(g,r_(),"#fff",y_()); }],
+["T15","노란 판, 양쪽 손가락",()=>{ const g=G(), y=g.y[2], w=g.bw-260; bg(y_()); two(g,k_(),r_(),{st:"#fff"}); if(!has("cta")) return; pill(g.cx,y,w,g.bh*.92,b_()); text("cta",g.cx,y,g.bh*.6,w-90,"#fff",{keep:1}); hand(g.cx-w/2-16,y-8,158,90); hand(g.cx+w/2+16,y-8,158,90,1); }],
+["T16","빨간 화살표 띠",()=>{ const g=G(), x=E.x, y=g.y[1], h=g.w?106:135; bg(W0); text("l1",g.cx,g.y[0],g.s,g.mw,k_(),{on:1}); if(has("l2")){ x.beginPath(); [[44,y-h],[g.W-150,y-h],[g.W-40,y],[g.W-150,y+h],[44,y+h]].forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p)); x.closePath(); x.lineJoin="round"; x.lineWidth=20; x.strokeStyle=x.fillStyle=r_(); x.stroke(); x.fill(); text("l2",g.cx-50,y,g.s*.88,g.W-270,"#fff"); } run(g.y[2],g.w?140:130,g.mw,b_(),r_()); }],
+["T17","아래로 세모 셋",()=>{ const g=G(), t=has("cta"), y=t&&g.any?g.w?[128,338,655]:[175,425,830]:g.y, m=t&&g.any&&!g.two?g.w?235:300:0, s=t?g.w?188:212:g.s, x=g.cx; bg(W0); text("l1",x,m||y[0],s,g.mw,b_(),{on:1}); text("l2",x,m||y[1],s,g.mw,r_(),{on:1}); if(!t) return;
+  if(g.any) for(const i of [-1,0,1]) tri(x+i*100,g.w?502:622,66,r_()); thick(x-g.bw/2,y[2]-g.bh/2,g.bw,g.bh,44,b_()); more("cta",x,y[2],g.bh*.64,g.bw-230,"#fff",{keep:1}); }],
+["T18","휘어진 화살표와 형광펜",()=>{ const g=G(), x=E.x, r=r_(), o={on:1}, d=g.two?105:0, mw=g.mw-d*2.3; bg(W0); if(has("l2")){ const f=fit("l2",g.s,g.mw-20,o); rect(g.cx-f.w/2-24,g.y[1]+f.size*.06,f.w+48,f.size*.56,y_()); }
+  text("l1",g.cx-d,g.y[0],g.s*.92,mw,k_(),o); text("l2",g.cx,g.y[1],g.s,g.mw-20,b_(),o); if(g.two){ const X=g.cx-d+fit("l1",g.s*.92,mw,o).w/2+26, a=g.y[0]-14, z=g.y[1]-g.s*.52-14; x.strokeStyle=r; x.lineWidth=20; x.lineCap=x.lineJoin="round"; x.beginPath(); x.moveTo(X,a); x.quadraticCurveTo(X+120,a-6,X+112,z); x.moveTo(X+66,z-46); x.lineTo(X+112,z); x.lineTo(X+156,z-46); x.stroke(); } run(g.y[2],g.w?140:130,g.mw,r,r); }],
+["T19","빛줄기와 손",()=>{ const g=G(); bg(y_()); burst(); two(g,k_(),r_(),{st:"#fff"}); press(g,b_(),"#fff",y_()); }],
+["T20","위를 가리키는 큰 손",()=>{ const g=G(), y=g.y[2], w=g.w?760:590, X=g.w?1130:835; bg(b_()); two(g,"#fff",y_()); if(!has("cta")) return; pill(X-w/2-(g.w?140:130),y+6,w,g.bh*.95,"#fff"); more("cta",X-w/2-(g.w?140:130),y+6,g.bh*.58,w-130,b_(),{keep:1}); const s=g.w?200:236, t=y+6-s*.46; hand(X,t,s,0); rays(X,t,26,50,[-160,-125,-55,-20],y_(),10); }],
+["T21","빨간 액자, 동그라미 화살표",()=>{ const g=G(), r=r_(), y=g.y[2], R0=g.w?82:86; rect(0,0,g.W,g.H,r); bg(W0,28,28,g.W-56,g.H-56); two({...g,mw:g.mw-30},b_(),r); if(!has("cta")) return; const o={keep:1,on:1}, z=g.w?140:134, m=g.mw-R0*2-70, f=fit("cta",z,m,o), L=g.cx-(f.w+36+R0*2)/2; text("cta",L+f.w/2,y-6,z,m,k_(),o); pill(L+f.w+36+R0,y-6,R0*2,R0*2,r); arrow(L+f.w+36+R0,y-6,R0*1.3,"#fff"); }],
+["T22","검정 상자와 손가락",()=>{ const g=G(), k=k_(), h=g.w?112:132; rect(0,0,g.W,g.H,k); bg(y_(),24,24,g.W-48,g.H-48); text("l1",g.cx,g.y[0],g.s,g.mw-20,k,{on:1}); if(has("l2")){ rr(60,g.y[1]-h,g.W-120,h*2,30,k); text("l2",g.cx,g.y[1],g.s*.88,g.W-200,y_()); } lead("cta",g.cx,g.y[2]-6,g.w?145:138,g.mw-20,r_(),g.w?250:225,L=>hand(L-34,g.y[2]-16,g.w?200:185,90),{on:1}); }],
+["T23","마우스로 콕, 파란 단추",()=>{ const g=G(); bg(c("#EAF0FF","l")); two(g,k_(),r_()); press(g,b_(),"#fff",y_(),1); }],
+["T24","검색창을 누르는 손",()=>{ const g=G(), x=E.x, n=c("#14A44D","m"), y=g.y[0], h=g.w?190:210, D=h-36, X=g.W-40-h/2; bg(W0); if(has("l1")){ line(44,y-h/2,g.W-88,h,h/2,"#fff",n,15); text("l1",105,y,h*.64,g.W-390,k_(),{al:"left",keep:1}); pill(X,y,D,D,n); x.strokeStyle="#fff"; x.lineWidth=16; x.lineCap="round"; x.beginPath(); x.arc(X-10,y-12,34,0,7); x.moveTo(X+16,y+14); x.lineTo(X+38,y+36); x.stroke(); }
+  text("l2",g.cx,g.y[1]+(g.w?18:12),g.s*.96,g.mw,r_(),{on:1}); if(has("l1")) hand(X,y+22,g.w?145:165,-18); go(g.cx,g.y[2],g.bw-80,g.bh,n,"#fff"); }],
+["T25","빨간 판, 위아래 세모 줄",()=>{ const g=G(), x=E.x, w=c(U,"s"), y=!g.any?g.y:g.two&&has("cta")?g.w?[190,400,618]:[245,505,770]:g.w&&has("cta")?[270,270,600]:g.y; bg(r_()); const n=g.w?7:5; for(let i=-n;i<=n;i++){ const X=g.cx+i*86; tri(X,46,46,y_()); x.save(); x.translate(X,g.H-46); x.scale(1,-1); tri(0,0,46,y_()); x.restore(); } two({...g,y},"#fff",y_(),{on:1},g.w?185:212); go(g.cx,y[2],g.bw-90,g.w?150:165,"#fff",w); }]];
+/* 지금 쓰는 T1 다음에 손가락·화살표 썸네일, 그다음 예전 틀 */
+SQ.splice(1,0,...PT); WIDE.splice(1,0,...PT.map(([id,,f])=>[id,f]));
+
 const KINDS={
   sq:{name:"썸네일 1:1",rec:"썸네일",keys:["l1","l2","cta"],px:300,list:SQ.map(([id,n,f,more])=>({id,n,W:1000,H:1000,f,more}))},
-  wide:{name:"워프 썸네일",rec:"워프",keys:["l1","l2","cta"],px:360,list:WIDE.map(([id,f],i)=>({id,n:SQ[i][1],W:1400,H:800,f}))},
+  wide:{name:"워프 썸네일",rec:"워프",keys:["l1","l2","cta"],px:360,list:WIDE.map(([id,f])=>({id,n:SQ.find(v=>v[0]===id)[1],W:1400,H:800,f}))},
   btn:{name:"버튼",rec:"버튼",keys:["d","e"],px:480,list:BTN.map(([id,n,H,f,one])=>({id,n,W:1080,H,f,one,old:OLD.includes(id)}))}};
 const LABEL={l1:"윗줄",l2:"가운데 줄",cta:"행동 문구",d:"작은 안내 글",e:"버튼 글자",hd:"맨 윗줄",nm:"블로그 이름"};
 const NM="pic_blog_name", nmOld=()=>{ try{ return localStorage.getItem(NM)||""; }catch(e){ return ""; } };   // 블로그 이름은 이 기기에만 기억한다
