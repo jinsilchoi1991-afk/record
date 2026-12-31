@@ -12,6 +12,7 @@
 <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="./notes.css?v=1231a">
+<link rel="stylesheet" href="./pic.css?v=1231a">
 <style>
 :root{--bg:#f7f8f9;--bg2:#f1f2f4;--card:#fff;--line:#dddfe4;--soft:#e9ebef;--ink:#091227;--ink2:#48546e;--sub:#656f85;--mute:#9aa1ae;
   --navy:#1f2633;--blue:#2f6fed;--blue-soft:#e8f0fe;--ok:#1f845a;--bad:#c9372c;--amber:#b45309}
@@ -361,7 +362,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 </section>
 
 <section id="inflow" hidden>
-  <div class="card" id="goCard"><h2>바로가기 <span class="hint" id="goHint"></span></h2><div id="goLinks"></div></div>
+  <div class="card" id="goCard"><div class="hd"><h2>바로가기 <span class="hint" id="goHint"></span></h2><div class="acts"><button class="btn" id="picNew">새 그림 만들기</button></div></div><div id="goLinks"></div></div>
   <div class="card" id="opsCard" hidden>
     <h2><span id="opsDay"></span> 글 현황 <span class="hint" id="opsAt"></span></h2>
     <div id="opsSum"></div>
@@ -383,7 +384,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div style="margin-top:10px"><button class="btn pri" id="kwStart">임시저장 시작</button></div>
     <p class="hint" id="kwMsg" style="margin:8px 0 0"></p>
   </details>
-  <p class="hint">제목과 썸네일 문구는 '고치기'로 바꿔 저장하면 노트북이 읽어 반영합니다. 썸네일 그림 자체는 노트북 검수 화면에서 고칩니다.</p>
+  <p class="hint">제목과 썸네일 문구는 '고치기'로 바꿔 저장하면 노트북이 읽어 반영합니다. 썸네일과 버튼 그림은 '그림 고치기'에서 만들어 복사한 뒤 네이버 글에 직접 바꿔 넣습니다.</p>
 </section>
 
 <section id="review" hidden>
@@ -480,6 +481,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <script src="./db.js?v=1223b"></script>
 <script src="./pdfview.js?v=1223b"></script>
 <script src="./notes.js?v=1231a"></script>
+<script src="./pic.js?v=1231a"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -558,6 +560,9 @@ const opsNow=()=>{ const d=new Date(); return `${iso(d)} ${pad(d.getHours())}:${
 const opsKey=p=>(p["종류"]||"")+"|"+(p["키워드"]||"");
 const opsEdits=()=>{ const e=opsObj("ops.edit"); return e&&e["글"]&&typeof e["글"]==="object"?e["글"]:{}; };
 const OPS_F=[["블로그제목","블로그 제목"],["카페제목","카페 제목"],["요약","요약글"]], OPS_T=[["l1","썸네일 윗줄"],["l2","썸네일 아랫줄"],["cta","썸네일 버튼"]];
+/* 그림 고치기(pic.js)에서 복사하거나 저장한 틀: ops.pic {"고친때","글":{"종류|키워드":{"썸네일"|"워프"|"버튼":{"틀","색","글꼴","문구","때"}}}}
+   ops.edit 에 넣지 않는 까닭: 노트북(ops_watch)이 ops.edit 의 고친때가 바뀌면 '문구를 고쳤다'로 받아들이고, 고치기 저장은 그 글 칸을 새로 쓴다 */
+const opsPics=()=>{ const e=opsObj("ops.pic"); return e&&e["글"]&&typeof e["글"]==="object"?e["글"]:{}; };
 const opsLive=a=>a&&(a["상태"]==="발행"||a["상태"]==="등록");
 function opsCount(b,marks,done,au,kind){ const t={n:0,ok:0,all:0,bad:0,r:0,p:0,dn:0}, auto=(au&&au["글"])||{};
   ((b&&b["글"])||[]).filter(p=>!kind||p["종류"]===kind).forEach(p=>{ t.n++; if((done||{})[opsKey(p)]) t.dn++;
@@ -613,7 +618,7 @@ function renderOps(){ renderGo();
   const f=(Array.isArray(b["실패"])?b["실패"]:[]).filter(opsCol).filter(x=>shown.some(p=>p["키워드"]&&String(x).startsWith(p["키워드"])));
   if(f.length) h+=`<p class="ob-fail">실패 ${f.length}건: ${f.map(esc).join(", ")}</p>`;
   $("#opsSum").innerHTML=h;
-  const eds=opsEdits();
+  const eds=opsEdits(), pics=opsPics();
   const nDone=shown.filter(p=>done[opsKey(p)]).length;
   $("#opsPosts").innerHTML=posts.map((p,pi)=>{
     if(!vis(p)||(done[opsKey(p)]&&!opsShowDone)) return "";
@@ -633,8 +638,9 @@ function renderOps(){ renderGo();
       +OPS_F.map(([k,n])=>line(n,val(k),ed[k]!=null)).join("")
       +(cand.length?`<details><summary>남은 제목 후보 ${cand.length}개</summary>${cand.map((t,i)=>line(i+1,t)).join("")}</details>`:"")
       +(tt.some(Boolean)?`<div class="ob-line"><span class="k">썸네일</span><span class="v">${[["윗줄",tt[0]],["아랫줄",tt[1]],["버튼",tt[2]]].filter(x=>x[1]).map(x=>`<span class="hint">${x[0]}</span> ${esc(x[1])}`).join("\n")}${Object.keys(et).length?'<span class="ob-ed">고침</span>':""}</span></div>`:"")
+      +(Object.keys(pics[key]||{}).length?`<div class="ob-line"><span class="k">고른 틀</span><span class="v">${["썸네일","워프","버튼"].filter(k=>pics[key][k]).map(k=>`<span class="hint">${k}</span> ${esc(pics[key][k]["틀"])}`).join(" · ")}</span></div>`:"")
       +(String(p["메모"]||"").trim()?`<p class="ob-memo">${esc(String(p["메모"]).trim())}</p>`:"")
-      +`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-a="edit">고치기</button>${isDone?'<button class="btn" data-a="undone">완료 취소</button>':'<button class="btn soft" data-a="done">완료</button>'}</div></div>`; }).join("")
+      +`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-a="edit">고치기</button><button class="btn" data-a="pic">그림 고치기</button>${isDone?'<button class="btn" data-a="undone">완료 취소</button>':'<button class="btn soft" data-a="done">완료</button>'}</div></div>`; }).join("")
     +(nDone?`<div style="margin-top:10px"><button class="btn" data-a="showdone">${opsShowDone?"완료한 글 숨기기":`완료한 글 ${nDone}개 보기`}</button></div>`:"")
     +(shown.length&&nDone===shown.length&&!opsShowDone?'<p class="hint" style="margin:8px 0 0">모든 글을 완료로 표시했습니다.</p>':"");
 }
@@ -643,12 +649,19 @@ $("#opsSum").onclick=ev=>{ const bt=ev.target.closest(".ob-mk"), b=opsObj("ops.b
   const all={...(opsObj("ops.mark")||{})}, key=opsKey(p), row={...(all[key]||{})}, c=bt.dataset.mc, nx=(c==="블로그"?{"":"예약","예약":"발행","발행":""}:{"":"발행","예약":"발행","발행":""})[row[c]||""];
   if(nx) row[c]=nx; else delete row[c]; if(Object.keys(row).length) all[key]=row; else delete all[key];
   saveDay("ops.mark",all,300); renderOps(); };
+function openPic(p,key){ const e=p?opsEdits()[key]||{}:{}, et=e["썸네일"]||{}, th=(p&&p["썸네일"])||{}, v=k=>String(et[k]!=null?et[k]:(th[k]||"")).trim();
+  PicMaker.open({id:p?day+"|"+key:"new",title:p?p["키워드"]||"":"",file:p?p["키워드"]||"":"",words:{l1:v("l1"),l2:v("l2"),cta:v("cta"),kw:p?String(p["키워드"]||"").trim():""},saved:p?opsPics()[key]:null,
+    fav:Array.isArray(S["pic.fav"])?S["pic.fav"]:[],onFav:l=>saveSet("pic.fav",l,0),
+    onPick:p?(k,r)=>{ const all={...opsPics()}; all[key]={...(all[key]||{}),[k]:{...r,"때":opsNow()}}; saveDay("ops.pic",{"고친때":opsNow(),"글":all},0); }:null,
+    onClose:()=>{ if(p&&!opsOpen) renderOps(); }}); }
+$("#picNew").onclick=()=>openPic(null,"");
 $("#opsPosts").onclick=async ev=>{
   const box=ev.target.closest(".ob-post"), b=opsObj("ops.board"), p=box&&b&&(b["글"]||[])[box.dataset.p], a=(ev.target.closest("[data-a]")||{dataset:{}}).dataset.a;
   const cd=ev.target.closest("[data-cand]"); if(cd&&box){ box.querySelector('[data-f="블로그제목"]').value=cd.dataset.cand; return; }
   if(a==="showdone"){ opsShowDone=!opsShowDone; renderOps(); return; }
   if(a&&p){ const key=opsKey(p), all={...opsEdits()};
     if(a==="done"||a==="undone"){ const d={...(opsObj("ops.done")||{})}; if(a==="done") d[key]=opsNow(); else delete d[key]; saveDay("ops.done",d,0); if(opsOpen===key) opsOpen=null; }
+    else if(a==="pic"){ openPic(p,key); return; }
     else if(a==="edit") opsOpen=key; else if(a==="cancel") opsOpen=null;
     else if(a==="reset"){ delete all[key]; saveDay("ops.edit",{"고친때":opsNow(),"글":all},0); opsOpen=null; }
     else if(a==="save"){ const e={}, t={}, th=p["썸네일"]||{};
