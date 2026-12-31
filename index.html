@@ -922,9 +922,9 @@ function sumTime(){
 /* 월부닷컴 글 제목: 복기는 전날 것을 적으므로 날짜는 화면 날짜의 전날 */
 const rvTitle=sm=>{ const [,m,d]=shift(day,-1).split("-"); return sm?`${+m}월 ${+d}일 소문내기 복기`:`[월부이브] ${+m}/${+d} 블로그 수익인증`; };
 [["#blogTitle","#copyMsg"],["#smTitle","#smMsg"]].forEach(([id,msg])=>$(id+"Btn").onclick=async()=>{ try{ await navigator.clipboard.writeText($(id).textContent); say(msg,"제목을 복사했습니다.",4000); }catch(e){ say(msg,"복사하지 못했습니다. 제목을 직접 골라 복사해 주세요."); } });
-/* 월부닷컴 게시판 열기: 채널 링크와 같은 도우미로 '진실' 크롬 프로필(Profile 9)에서 연다. 폰이나 도우미를 안 켠 브라우저는 그냥 새 탭 */
-const WEOLBU_PROF="Profile 9", WEOLBU=[["#blogOpen","https://weolbu.com/community?nav=4033","#copyMsg"],["#smOpen","https://weolbu.com/community?nav=5100","#smMsg"]];
-WEOLBU.forEach(([id,,msg])=>$(id).addEventListener("click",()=>{ if(!useProf()&&!MOBILE) say(msg,"지금 쓰는 크롬 창에서 열었습니다. '진실' 프로필로 열려면 계획 탭 채널 표 아래의 '정해 둔 크롬 프로필로 열기'를 켜 주세요.",9000); }));
+/* 월부닷컴 게시판 열기: 채널 링크와 같은 도우미로 네블1(zhihanmom)과 같은 크롬 프로필(Default)에서 연다. 폰이나 도우미를 안 켠 브라우저는 그냥 새 탭 */
+const WEOLBU_PROF="Default", WEOLBU=[["#blogOpen","https://weolbu.com/community?nav=4033","#copyMsg"],["#smOpen","https://weolbu.com/community?nav=5100","#smMsg"]];
+WEOLBU.forEach(([id,,msg])=>$(id).addEventListener("click",()=>{ if(!useProf()&&!MOBILE) say(msg,"지금 쓰는 크롬 창에서 열었습니다. Jinsil Eve Choi 프로필로 열려면 계획 탭 채널 표 아래의 '정해 둔 크롬 프로필로 열기'를 켜 주세요.",9000); }));
 let rvLast=null;   // 마지막으로 커서를 둔 칸(줄 옮기기용)
 function renderReview(){
   $$("[data-k]").forEach(e=>{ e.value=(e.dataset.k==="memo.mine"&&!("memo.mine" in D))?oldMemo():(D[e.dataset.k]||""); e.onfocus=()=>{ rvLast=e; };
