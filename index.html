@@ -1407,7 +1407,7 @@ async function getSnap(k){
   if(SNAP[k]) return SNAP[k];
   let v=null;
   try{ const {data,error}=await sb.from("snapshots").select("value,updated_at").eq("key",k).maybeSingle(); if(!error&&data){ v=data.value; SNAPAT[k]=data.updated_at; } }catch(e){}
-  if(!v){ try{ const r=await fetch((k==="net_daily"?"net_daily":`data/${k}`)+".json?"+Date.now()); if(r.ok) v=await r.json(); }catch(e){} }
+  if(!v){ try{ const r=await fetch((k==="net_daily"||k==="net_smn"?k:`data/${k}`)+".json?"+Date.now()); if(r.ok) v=await r.json(); }catch(e){} }
   return SNAP[k]=v;
 }
 const mk=(tag,cls,html)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; };
@@ -1777,15 +1777,17 @@ async function loadMonth(){
     else if(r.key==="routine") Object.entries(r.value||{}).forEach(([n,v])=>{ if(v) hab(x,n); });
     else Object.values(r.value||{}).forEach(v=>{ hab(x,String(v.a||"")); if(String(v.c||"").startsWith("부업")) x.side+=0.5; }); });
   let net={}; try{ net=(await getSnap("net_daily"))||{}; }catch(e){}
+  let smn={}; try{ smn=(await getSnap("net_smn"))||{}; }catch(e){}   // 날짜별 소문내기 몫 {net: 텐핑 수익 − 광고비, in: 텐핑 수익}
   days.forEach(x=>x.net=net[x.iso]);
   const tp=days.reduce((a,x)=>a+x.posts,0), ts=days.reduce((a,x)=>a+x.side,0), tn=days.reduce((a,x)=>a+(x.net||0),0);
+  const sd=days.filter(x=>x.net!=null&&smn[x.iso]).map(x=>smn[x.iso]), sn=sd.reduce((a,s)=>a+(+s.net||0),0), si=sd.reduce((a,s)=>a+(+s.in||0),0);
   const ci=(d,k="")=>`<svg class="ci${k}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const CI={book:ci('<circle cx="12" cy="12" r="12" fill="#378ADD"/><g transform="translate(4.6 4.4) scale(.62)" fill="#fff"><path d="M2.5 5.5C5.5 4 9 4 11.3 5.6V19.5C9 18 5.5 18 2.5 19.2Z"/><path d="M21.5 5.5C18.5 4 15 4 12.7 5.6V19.5C15 18 18.5 18 21.5 19.2Z"/></g>',' cb'),yoga:ci('<circle cx="12" cy="12" r="12" fill="#EC6FA3"/><g transform="translate(4.6 4.4) scale(.62)" fill="#fff"><circle cx="12" cy="4.8" r="2.6"/><path d="M12 8.2c-1.6 0-2.6.8-3.2 2.2l-3 5.2 1.6 1 2.4-3.4v3.2c-3 .4-6 1.6-6 3 0 .9.8 1.3 1.8 1.3h12.8c1 0 1.8-.4 1.8-1.3 0-1.4-3-2.6-6-3v-3.2l2.4 3.4 1.6-1-3-5.2c-.6-1.4-1.6-2.2-3.2-2.2z"/></g>',' cb'),pen:ci('<path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/>'),
     clock:ci('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'),
     coin:ci('<circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 7v10"/>')};
   const sw=n=>(n<0?"−":"+")+Math.abs(Math.round(n)).toLocaleString("ko-KR");
   const sh=n=>{ const a=Math.abs(n); return (n<0?"−":"+")+(a>=10000?(a/10000).toFixed(1)+"만":(a/1000).toFixed(1)+"천"); };
-  $("#mSum").textContent=`글 ${tp}개 · 부업 ${ts}시간 · 순수익 ${sw(tn)}원 · 하루 글 목표 ${goal}개`;
+  $("#mSum").textContent=`글 ${tp}개 · 부업 ${ts}시간 · 순수익 ${sw(tn)}원${sd.length?` (블로그 ${sw(tn-sn)}원, 소문내기 ${sw(sn)}원${si?"":" — 광고비만 반영, 텐핑 수익은 아직 없음"})`:""} · 하루 글 목표 ${goal}개`;
   const first=new Date(y,m-1,1).getDay(), today=iso(new Date());
   $("#cal").innerHTML=["일","월","화","수","목","금","토"].map(w=>`<div class="hd">${w}</div>`).join("")+"<div class='d blank'></div>".repeat(first)
     +days.map(x=>`<div class="d ${x.posts>=goal&&goal?"hit":x.posts?"part":""} ${x.iso===today?"today":""}" data-d="${x.iso}"><b>${x.d}</b>${x.net!=null?`<span class="n1" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sw(x.net)}</span><span class="n2" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sh(x.net)}</span>`:""}${x.posts?`<span>${CI.pen}${x.posts}</span>`:""}${x.side?`<span>${CI.clock}${x.side}h</span>`:""}${x.book||x.yoga?`<em class="hab">${x.book?CI.book:""}${x.yoga?CI.yoga:""}</em>`:""}</div>`).join("");
