@@ -115,6 +115,11 @@ td a:hover{text-decoration:underline}
 .rvf{margin-top:14px}.rvl{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.rvmv{margin-left:auto;border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:2px 4px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.rvmv:hover{color:var(--ink)}
 .rv2 textarea,.goalbox textarea{field-sizing:content}.rvmsg{margin:0}.rvmsg:empty{display:none}
 .rvtt{display:flex;gap:8px;align-items:center;margin-bottom:10px;background:var(--bg2);border-radius:10px;padding:6px 6px 6px 12px;font-size:14.5px}.rvtt span{flex:1;min-width:0;overflow-wrap:anywhere}.rvtt .btn{flex:none}.rvtt a.btn{text-decoration:none;color:inherit}
+.smi{font-size:14px}.smi-paste{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.smi-row,.smi-ev,.smi-foot{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--soft)}.smi-foot b.pos{color:var(--ok)}.smi-foot b.neg{color:var(--bad)}.smi-row .n{font-weight:600}.smi .v{margin-left:auto;white-space:nowrap}.smi .v input,.smi input.m{width:112px;text-align:right;display:inline-block;padding:6px 9px;margin-right:4px}.smi input.m{width:136px;text-align:left;margin:0}.smi-ev .v{margin-left:0}.smi-ev .d{min-width:84px;font-variant-numeric:tabular-nums}.smi-ev em{font-style:normal;font-size:12.5px;color:var(--sub)}.smi-ev em.new{color:var(--ok)}.smi-ev em.bad{color:var(--bad)}.smi-pick{background:var(--bg2);border-radius:10px;padding:10px 12px;margin:0 0 8px}
+.cal .d .inc{display:block;width:fit-content;max-width:100%;overflow:hidden;border-radius:5px;padding:0 5px;margin:1px 0;font-size:11.5px;line-height:1.55;font-weight:600}.inc.zero{background:#fbe3e1;color:#a3271c}.inc.inv{background:#fdebd3;color:#8a4b00}.inc i{font-style:normal;font-weight:500}#incNote:empty{display:none}
+@media(max-width:760px){.cal .d .inc{margin:1px auto;padding:0 3px;font-size:10px}.inc i{display:none}}
+#mNet{margin:4px 0 12px;font-size:15px;font-weight:600}#mNet b{font-size:22px;margin:0 10px 0 4px;letter-spacing:-.02em}#mNet b.pos{color:var(--ok)}#mNet b.neg{color:var(--bad)}#mNet span{display:inline-block;color:var(--sub);font-size:13.5px;font-weight:400}
+#adIn:focus{outline:2px solid var(--blue);outline-offset:-2px}.adg{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0}.adg label{display:flex;align-items:center;gap:8px;font-weight:600}.adg label.q>span:first-child{color:var(--bad)}.adg .v{margin:0;font-weight:400}.adg .v input{width:92px}.smi select{width:auto;padding:6px 9px}
 .rvpaste{display:flex;gap:8px;align-items:stretch}.rvpaste textarea{flex:1;min-width:0;min-height:44px;margin:0;border-style:dashed;resize:none}.rvpaste .btn{flex:none}
 #login{max-width:340px;margin:12vh auto;background:#fff;border:1px solid var(--soft);border-radius:18px;padding:26px}
 #login h1{font-size:19px;margin:0 0 14px}#login input{margin-bottom:10px;width:100%;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:10px}
@@ -190,7 +195,7 @@ svg text{font-size:11px;fill:#656f85}
 .dvchart{background:#fff;border:1px solid var(--soft);border-radius:14px;padding:12px 10px 6px;margin:8px 0 12px;min-width:0;overflow:hidden}
 .dvchart .hd{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:0 4px 6px}.dvchart .hd b{font-size:13.5px;font-weight:600}.dvchart .hd span{font-size:12px;color:var(--sub);white-space:nowrap}
 .dvcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dvcols>div{min-width:0}.dvcols .dvchart{margin:0 0 10px}
-.dvsw>.bar{display:flex;align-items:center;gap:8px;margin:10px 0 8px;flex-wrap:wrap}.dvsw>.bar>span{font-size:12.5px;color:var(--sub)}
+.dvsw>.bar{height:auto;background:none;border-radius:0;overflow:visible;display:flex;align-items:center;gap:8px;margin:10px 0 8px;flex-wrap:wrap}.dvsw>.bar>span{font-size:12.5px;color:var(--sub)}
 .dvsw select{border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:inherit;font-size:14px;background:#fff;color:var(--ink);max-width:100%}
 .seg2{display:inline-flex;background:var(--bg2);border-radius:10px;padding:3px;gap:2px;max-width:100%;overflow-x:auto}
 .seg2 button{border:0;background:transparent;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--ink2);white-space:nowrap}
@@ -324,7 +329,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <span id="save"></span>
   </div>
   <div class="sub" id="subBar">
-    <div class="seg" id="segData" hidden><button data-snap="today">오늘 요약</button><button data-snap="net">순수익</button><button data-snap="invalid">무효관리</button><button data-snap="push">푸시 수익</button><button data-snap="campaign">캠페인</button><button data-snap="organic">오가닉</button></div>
+    <div class="seg" id="segData" hidden><button data-snap="today">오늘 요약</button><button data-snap="net">순수익</button><button data-snap="smn">소문내기</button><button data-snap="invalid">무효관리</button><button data-snap="push">푸시 수익</button><button data-snap="campaign">캠페인</button><button data-snap="organic">오가닉</button></div>
     <div class="seg" id="segReview"><button id="vPlan" class="on">계획</button><button id="vReview">복기</button><button id="vMonth">이번 달</button><button id="vGoal">목표</button></div>
     <div class="seg" id="segInflow" hidden><button data-pic="thumb">썸네일</button><button data-pic="btn">버튼</button><button data-k="이슈" class="on">이슈</button><button data-k="정보">정보</button><button data-k="">전체</button></div>
     <div class="seg" id="segIncome" hidden><button data-in="sum" class="on">수입요약</button><button data-in="pay">입금확인</button><button data-in="work">업무내역</button><button data-in="five">5년비교</button><button data-in="fin">재무제표</button></div>
@@ -409,6 +414,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div class="hd"><h2>수익인증 사진 <span class="hint" id="shotAt"></span> <span class="hint">· 아래 블로그 복사 단추에 모두 함께 담깁니다</span></h2><span class="hint" id="shotMsg"></span></div>
     <div class="shots" id="shots"></div>
   </div>
+  <div class="card smi" id="adIn" tabindex="0" aria-label="애드포스트 수익"></div>
+  <div class="card smi" id="smIn"></div>
   <div class="rv2">
     <div class="card" id="rvBlog">
       <div class="hd"><h2>블로그 복기</h2>
@@ -451,8 +458,10 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <section id="month" hidden>
   <div class="card">
     <div class="mnav"><button class="btn" id="mPrev">◀</button><h2 id="mTitle"></h2><button class="btn" id="mNext">▶</button><span class="hint" id="mSum"></span></div>
+    <p id="mNet"></p>
     <div class="cal" id="cal"></div>
-    <div class="legend"><span><i style="background:#E3F1DC"></i>글 목표 달성</span><span><i style="background:#FFF7DD"></i>일부</span><span><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 7v10"/></svg>그날 순수익(원, 광고비 차감) · <svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>쓴 글 수 · <svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>부업 시간 · <svg class="ci cb" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#378ADD"/><g transform="translate(4.6 4.4) scale(.62)" fill="#fff"><path d="M2.5 5.5C5.5 4 9 4 11.3 5.6V19.5C9 18 5.5 18 2.5 19.2Z"/><path d="M21.5 5.5C18.5 4 15 4 12.7 5.6V19.5C15 18 18.5 18 21.5 19.2Z"/></g></svg>독서 · <svg class="ci cb" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#EC6FA3"/><g transform="translate(4.6 4.4) scale(.62)" fill="#fff"><circle cx="12" cy="4.8" r="2.6"/><path d="M12 8.2c-1.6 0-2.6.8-3.2 2.2l-3 5.2 1.6 1 2.4-3.4v3.2c-3 .4-6 1.6-6 3 0 .9.8 1.3 1.8 1.3h12.8c1 0 1.8-.4 1.8-1.3 0-1.4-3-2.6-6-3v-3.2l2.4 3.4 1.6-1-3-5.2c-.6-1.4-1.6-2.2-3.2-2.2z"/></g></svg>요가</span><span>날짜를 누르면 그날 기록으로 갑니다</span></div>
+    <p class="hint" id="incNote" style="margin:8px 0 0"></p>
+    <div class="legend"><span><i style="background:#E3F1DC"></i>글 목표 달성</span><span><i style="background:#FFF7DD"></i>일부</span><span><svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 7v10"/></svg>그날 순수익(블로그+소문내기, 광고비 차감) · <svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>쓴 글 수 · <svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>부업 시간 · <svg class="ci cb" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#378ADD"/><g transform="translate(4.6 4.4) scale(.62)" fill="#fff"><path d="M2.5 5.5C5.5 4 9 4 11.3 5.6V19.5C9 18 5.5 18 2.5 19.2Z"/><path d="M21.5 5.5C18.5 4 15 4 12.7 5.6V19.5C15 18 18.5 18 21.5 19.2Z"/></g></svg>독서 · <svg class="ci cb" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#EC6FA3"/><g transform="translate(4.6 4.4) scale(.62)" fill="#fff"><circle cx="12" cy="4.8" r="2.6"/><path d="M12 8.2c-1.6 0-2.6.8-3.2 2.2l-3 5.2 1.6 1 2.4-3.4v3.2c-3 .4-6 1.6-6 3 0 .9.8 1.3 1.8 1.3h12.8c1 0 1.8-.4 1.8-1.3 0-1.4-3-2.6-6-3v-3.2l2.4 3.4 1.6-1-3-5.2c-.6-1.4-1.6-2.2-3.2-2.2z"/></g></svg>요가</span><span>날짜를 누르면 그날 기록으로 갑니다</span></div>
   </div>
   <div class="grid2">
     <div class="card"><h2>날짜별 쓴 글</h2><div id="chPosts"></div>
@@ -511,6 +520,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <script src="./pdfview.js?v=1223b"></script>
 <script src="./notes.js?v=1231g"></script>
 <script src="./pic.js?v=1231e"></script>
+<script src="./smn.js?v=0101b"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -569,7 +579,7 @@ async function loadAll(){
 function oldMemo(){ return [["무효 트래픽 조치 — 계정A","invalid.a"],["무효 트래픽 조치 — 계정B","invalid.b"],["개인 생각","memo.private"],["심화반 메모","memo.class"]]
   .filter(([,k])=>String(D[k]||"").trim()).map(([t,k])=>`[${t}]\n${String(D[k]).trim()}`).join("\n\n"); }
 /* ── 그리기 ── */
-function render(){ renderCarry(); renderOps(); renderTodos(); renderRoutines(); renderPosts(); renderTime(); renderReview(); if(!$("#read").hidden) renderRead(); }
+function render(){ renderCarry(); renderOps(); renderTodos(); renderRoutines(); renderPosts(); renderTime(); renderReview(); renderAdIn(); renderSmnIn(); if(!$("#read").hidden) renderRead(); }
 const lines=s=>String(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
 
 /* 복기는 다음 날 적는다(12/12 에 12/11 복기). 그래서 그날 복기의 "내일 해볼 것"이 곧 그날 계획이다 */
@@ -974,8 +984,11 @@ async function smTake(text,pic){
   say("#smMsg",(keys.length?(n?`워크북 글을 ${keys.length}칸에 나눠 넣었습니다.`:"제목을 찾지 못해 '오늘의 실행'에 통째로 넣었습니다."):"")+(img?" 사진은 화면에 두지 않고 복사할 때만 함께 들어갑니다.":""),9000); }
 const fileUrl=b=>new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=no; r.readAsDataURL(b); });
 $("#rvSm").addEventListener("paste",async e=>{ const c=e.clipboardData, t=c.getData("text/plain"), h=c.getData("text/html"), file=[...c.files].find(x=>/^image\//.test(x.type));
-  if(e.target.id!=="smPaste"&&smParse(t).n<2&&!(file&&!t)) return;   // 다른 칸에 붙이는 보통 글은 그대로 둔다
+  if(e.target.id!=="smPaste"&&smParse(t).n<2) return;   // 다른 칸에 붙이는 보통 글은 그대로 둔다
   e.preventDefault(); const pic=htmlPic(h)||(file?await fileUrl(file):""); smTake(t,pic); });
+/* 복기 화면에서 글 없이 사진만 붙이면(칸을 고르지 않아도) 텐핑 매출이나 애드포스트 화면으로 읽는다. 워크북 칸에 붙인 사진만 예외(2027-01-01) */
+document.addEventListener("paste",e=>{ if($("#review").hidden||$("#app").hidden||e.target.id==="smPaste") return; const fs=[...e.clipboardData.files].filter(x=>/^image\//.test(x.type)), f=fs[0];
+  if(f&&!e.clipboardData.getData("text/plain")){ e.preventDefault(); shotTake(fs,$("#adIn").contains(e.target)?"ad":"ten"); } });
 $("#smPasteBtn").onclick=async()=>{ try{ let t="",pic=""; for(const it of await navigator.clipboard.read()){
       if(it.types.includes("text/plain")) t=await (await it.getType("text/plain")).text();
       if(it.types.includes("text/html")) pic=htmlPic(await (await it.getType("text/html")).text())||pic;
@@ -1409,7 +1422,7 @@ async function getSnap(k){
   if(SNAP[k]) return SNAP[k];
   let v=null;
   try{ const {data,error}=await sb.from("snapshots").select("value,updated_at").eq("key",k).maybeSingle(); if(!error&&data){ v=data.value; SNAPAT[k]=data.updated_at; } }catch(e){}
-  if(!v){ try{ const r=await fetch((k==="net_daily"||k==="net_smn"?k:`data/${k}`)+".json?"+Date.now()); if(r.ok) v=await r.json(); }catch(e){} }
+  if(!v){ try{ const r=await fetch((/^net_(daily|smn|adp)$/.test(k)?k:`data/${k}`)+".json?"+Date.now()); if(r.ok) v=await r.json(); }catch(e){} }
   return SNAP[k]=v;
 }
 const mk=(tag,cls,html)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; };
@@ -1622,9 +1635,9 @@ async function showSnap(k){
     if(!v||(v.v!==2&&!(k==="organic"&&v.v===3))){ body.innerHTML='<p class="hint">아직 자료가 없습니다. 내일 아침 자동 갱신 뒤에 보입니다.</p>'; return; }
     $("#snapAt").textContent=(v.at||"")+" 기준 · 매일 아침 자동 갱신";
     if(head&&head.v===2&&k==="today") draw(head.c,$("#snapHead"));
-    body.innerHTML=""; if(k==="sites") drawSites(v,body); else if(k==="organic") drawOrganic(v,body); else draw(v.c,body);
+    body.innerHTML=""; if(k==="sites") drawSites(v,body); else if(k==="organic") drawOrganic(v,body); else if(k==="smn") await drawSmn(v,body); else draw(v.c,body);
     if(k==="today"){ const o=await getSnap("organic"); if(o&&o.v>=2&&o.summary){ const box=mk("div"); draw(o.summary,box); const first=body.querySelector(".dvcards"); if(first) first.after(box); else body.prepend(box); } }
-    if(k==="organic") $("#snapAt").textContent=(v.at||"")+" 기준 · 숫자를 읽는 대로 갱신";
+    if(k==="smn") $("#snapAt").textContent="광고비 "+(v.metaAt||v.at||"")+" 기준 · 텐핑 매출은 복기 탭에 적는 대로 반영"; if(k==="organic") $("#snapAt").textContent=(v.at||"")+" 기준 · 숫자를 읽는 대로 갱신";
   }catch(e){ console.error(e); $("#snapBody").innerHTML='<p class="hint">불러오지 못했습니다.</p>'; }
 }
 $$("#segData button").forEach(b=>b.onclick=()=>showSnap(b.dataset.snap));
@@ -1647,9 +1660,10 @@ async function freshen(){
         try{ await showSnap(k); if(location.hash.slice(1)===k) window.scrollTo(0,y); }finally{ box.style.minHeight=""; }
       }
     }
+    if(ch.has("smn")&&!$("#review").hidden){ renderAdIn(); renderSmnIn(); }
     if(ch.has("today")) await loadFacts();
     if(ch.has("today")||ch.has("shot")) await renderShots();
-    if(ch.has("net_daily")&&!$("#month").hidden) await loadMonth();
+    if((ch.has("net_daily")||ch.has("smn"))&&!$("#month").hidden) await loadMonth();
     if(ch.has("finance")&&FIN) await loadFin(true);
   }catch(e){ console.error(e); }finally{ freshBusy=false; }
 }
@@ -1667,13 +1681,13 @@ function group(g,sub){
   $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#segInflow").hidden=g!=="inflow"; $("#dateBar").hidden=g!=="review"&&(g!=="inflow"||!!picTab); $("#subBar").hidden=g==="sites"||g==="note"; document.querySelector("main").classList.toggle("wide",g==="note");
   if(g==="data") showSnap(sub||"today");
   else if(g==="sites") showSnap("sites");
-  else if(g==="inflow"){ hideAll(); $("#inflow").hidden=false; location.hash="inflow"; loadOpsDays(); }
+  else if(g==="inflow"){ hideAll(); $("#inflow").hidden=false; location.hash="inflow"; if(!back) showPicTab("thumb"); loadOpsDays(); }   // 외부유입은 썸네일 탭으로 연다(사용자 지시 2027-01-01). Alt+Q 로 노트에서 돌아올 땐 보던 탭 그대로
   else if(g==="income"){ hideAll(); $("#income").hidden=false; location.hash="income"; if(!IN) loadIncome(); else renderIncome(); }
   else if(g==="note"){ hideAll(); $("#note").hidden=false; if(!location.hash.startsWith("#mn=")) history.replaceState(null,"","#note"); $("#note").style.setProperty("--mn-top",document.querySelector("header").offsetHeight+"px"); mountNote(); if(noteApi) noteApi.resume(); else window.scrollTo(0,0); }
   else view(sub||"plan");
   if(back) window.scrollTo(0,grpY[g]||0);
 }
-$("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gInflow").onclick=()=>group("inflow"); $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income"); $("#gNote").onclick=()=>group("note");
+$("#gData").onclick=()=>group("data"); $("#gReview").onclick=()=>group("review"); $("#gInflow").onclick=()=>{ group("inflow"); showPicTab("thumb"); }; $("#gSites").onclick=()=>group("sites"); $("#gIncome").onclick=()=>group("income"); $("#gNote").onclick=()=>group("note");
 /* Alt+Q: 노트 ↔ 직전에 보던 화면 */
 document.addEventListener("keydown",e=>{ if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.code==="KeyQ"&&!$("#app").hidden){ e.preventDefault(); group(grpNow==="note"?grpPrev:"note"); } });
 $("#gNote").title="Alt+Q 로 노트와 직전 화면을 오갑니다";
@@ -1770,6 +1784,7 @@ async function loadMonth(){
   const [y,m]=mon.split("-").map(Number), last=new Date(y,m,0).getDate();
   $("#mTitle").textContent=`${y}년 ${m}월`;
   const {data,error}=await sb.from("day_fields").select("day,key,value").gte("day",`${mon}-01`).lte("day",`${mon}-${pad(last)}`).in("key",["posts","time","routine"]);
+  let smv=null, adb={}, inc={}; try{ await loadSmi(); await loadAdi(); smv=await getSnap("smn"); adb=(await getSnap("net_adp"))||{}; inc=(await getSnap("incidents"))||{}; }catch(e){ console.error(e); }
   if(error){ fail(error); return; }
   const ch=channels(), grp=Object.fromEntries(ch.map(c=>[c.n,c.g])), goal=ch.reduce((a,c)=>a+(+c.goal||0),0);
   const days=[...Array(last)].map((_,i)=>({d:i+1,iso:`${mon}-${pad(i+1)}`,g:{"네이버":0,"카페":0,"기타":0},posts:0,side:0,book:false,yoga:false}));
@@ -1780,19 +1795,22 @@ async function loadMonth(){
     else Object.values(r.value||{}).forEach(v=>{ hab(x,String(v.a||"")); if(String(v.c||"").startsWith("부업")) x.side+=0.5; }); });
   let net={}; try{ net=(await getSnap("net_daily"))||{}; }catch(e){}
   let smn={}; try{ smn=(await getSnap("net_smn"))||{}; }catch(e){}   // 날짜별 소문내기 몫 {net: 텐핑 수익 − 광고비, in: 텐핑 수익}
-  days.forEach(x=>x.net=net[x.iso]);
+  /* 달력과 합계의 순수익 = 블로그 + 소문내기. 복기 탭에 방금 적은 텐핑 매출과 애드포스트 수익은 아침 갱신 전이라도 여기서 더한다(2027-01-01) */
+  days.forEach(x=>{ x.net=net[x.iso]; if(x.net==null) return; const o=smn[x.iso]||{net:0,in:0}, r=smRev(smv,x.iso), add=SMI[x.iso]?(r||0)-(+o.in||0):0; x.net+=add+Object.entries(ADI[x.iso]||{}).reduce((a,[k,w])=>a+(w||0)-(((adb[k]||{})[x.iso])||0),0); if(smn[x.iso]||add) x.smn=(+o.net||0)+add; x.miss=x.smn!=null&&r==null&&!(+o.in); });
   const tp=days.reduce((a,x)=>a+x.posts,0), ts=days.reduce((a,x)=>a+x.side,0), tn=days.reduce((a,x)=>a+(x.net||0),0);
-  const sd=days.filter(x=>x.net!=null&&smn[x.iso]).map(x=>smn[x.iso]), sn=sd.reduce((a,s)=>a+(+s.net||0),0), si=sd.reduce((a,s)=>a+(+s.in||0),0);
+  const sd=days.filter(x=>x.smn!=null), sn=sd.reduce((a,x)=>a+x.smn,0), sm0=sd.filter(x=>x.miss).length;
   const ci=(d,k="")=>`<svg class="ci${k}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const CI={book:ci('<circle cx="12" cy="12" r="12" fill="#378ADD"/><g transform="translate(4.6 4.4) scale(.62)" fill="#fff"><path d="M2.5 5.5C5.5 4 9 4 11.3 5.6V19.5C9 18 5.5 18 2.5 19.2Z"/><path d="M21.5 5.5C18.5 4 15 4 12.7 5.6V19.5C15 18 18.5 18 21.5 19.2Z"/></g>',' cb'),yoga:ci('<circle cx="12" cy="12" r="12" fill="#EC6FA3"/><g transform="translate(4.6 4.4) scale(.62)" fill="#fff"><circle cx="12" cy="4.8" r="2.6"/><path d="M12 8.2c-1.6 0-2.6.8-3.2 2.2l-3 5.2 1.6 1 2.4-3.4v3.2c-3 .4-6 1.6-6 3 0 .9.8 1.3 1.8 1.3h12.8c1 0 1.8-.4 1.8-1.3 0-1.4-3-2.6-6-3v-3.2l2.4 3.4 1.6-1-3-5.2c-.6-1.4-1.6-2.2-3.2-2.2z"/></g>',' cb'),pen:ci('<path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/>'),
     clock:ci('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'),
     coin:ci('<circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 7v10"/>')};
   const sw=n=>(n<0?"−":"+")+Math.abs(Math.round(n)).toLocaleString("ko-KR");
   const sh=n=>{ const a=Math.abs(n); return (n<0?"−":"+")+(a>=10000?(a/10000).toFixed(1)+"만":(a/1000).toFixed(1)+"천"); };
-  $("#mSum").textContent=`글 ${tp}개 · 부업 ${ts}시간 · 순수익 ${sw(tn)}원${sd.length?` (블로그 ${sw(tn-sn)}원, 소문내기 ${sw(sn)}원${si?"":" — 광고비만 반영, 텐핑 수익은 아직 없음"})`:""} · 하루 글 목표 ${goal}개`;
+  $("#mNet").innerHTML=`순수익 <b class="${tn<0?"neg":"pos"}">${sw(tn)}원</b><span>${sd.length?`블로그 ${sw(tn-sn)}원 · 소문내기 ${sw(sn)}원${sm0?` (텐핑 매출 미입력 ${sm0}일은 광고비만 뺌)`:""}`:"소문내기 기록 없음"}</span>`;
+  $("#mSum").textContent=`글 ${tp}개 · 부업 ${ts}시간 · 하루 글 목표 ${goal}개`;
   const first=new Date(y,m-1,1).getDay(), today=iso(new Date());
   $("#cal").innerHTML=["일","월","화","수","목","금","토"].map(w=>`<div class="hd">${w}</div>`).join("")+"<div class='d blank'></div>".repeat(first)
-    +days.map(x=>`<div class="d ${x.posts>=goal&&goal?"hit":x.posts?"part":""} ${x.iso===today?"today":""}" data-d="${x.iso}"><b>${x.d}</b>${x.net!=null?`<span class="n1" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sw(x.net)}</span><span class="n2" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sh(x.net)}</span>`:""}${x.posts?`<span>${CI.pen}${x.posts}</span>`:""}${x.side?`<span>${CI.clock}${x.side}h</span>`:""}${x.book||x.yoga?`<em class="hab">${x.book?CI.book:""}${x.yoga?CI.yoga:""}</em>`:""}</div>`).join("");
+    +days.map(x=>`<div class="d ${x.posts>=goal&&goal?"hit":x.posts?"part":""} ${x.iso===today?"today":""}" data-d="${x.iso}"${x.smn!=null?` title="블로그 ${sw(x.net-x.smn)}원 + 소문내기 ${sw(x.smn)}원${x.miss?" (텐핑 매출 미입력)":""}"`:""}><b>${x.d}</b>${((inc.days||{})[x.iso]||[]).map(a=>`<span class="inc ${esc(a[0])}" title="${esc(a[3])}">${esc(a[1])}${a[2]?`<i> ${esc(a[2])}</i>`:""}</span>`).join("")}${x.net!=null?`<span class="n1" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sw(x.net)}</span><span class="n2" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sh(x.net)}</span>`:""}${x.posts?`<span>${CI.pen}${x.posts}</span>`:""}${x.side?`<span>${CI.clock}${x.side}h</span>`:""}${x.book||x.yoga?`<em class="hab">${x.book?CI.book:""}${x.yoga?CI.yoga:""}</em>`:""}</div>`).join("");
+  $("#incNote").textContent=(inc.text||{})[mon]||"";
   $$("#cal .d[data-d]").forEach(e=>e.onclick=()=>{ day=e.dataset.d; view("plan"); loadAll(); });
   // 그래프(SVG 막대)
   const W=520,H=190,L=26,R=30,B=20,T=8,bw=(W-L-R)/last;
@@ -1825,7 +1843,7 @@ $("#dPick").onchange=e=>e.target.value&&go(e.target.value);
 
 /* ── 로그인 ── */
 async function start(session){ uid=session.user.id; noteUser=session.user; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); const h=location.hash.slice(1);
-  if(["today","net","invalid","push","campaign","organic"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="inflow") group("inflow"); else if(h==="income") group("income"); else if(["note","idea","read"].includes(h)||h.startsWith("mn=")) group("note");
+  if(["today","net","invalid","push","campaign","organic","smn"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="inflow") group("inflow"); else if(h==="income") group("income"); else if(["note","idea","read"].includes(h)||h.startsWith("mn=")) group("note");
   else group("review",["review","month","goal"].includes(h)?h:"plan");
   await loadAll(); loadFacts(); renderShots(); }
 $("#lbtn").onclick=async()=>{ $("#lerr").textContent=""; const {data,error}=await sb.auth.signInWithPassword({email:$("#lemail").value.trim(),password:$("#lpw").value});
