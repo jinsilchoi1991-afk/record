@@ -1290,7 +1290,7 @@ $$("#segIncome button").forEach(b=>b.onclick=()=>{ inTab=b.dataset.in; inQ=""; r
 
 /* ── 복기: 대시보드 실적을 가져와 채우고, 사진으로 복사한다 ── */
 let FACT=null;
-const FACT_PICK=["총 애드센스 수익","광고비","순수익","광고 ROAS","푸시 수익","계정A 구독자","계정B 구독자"];
+const FACT_PICK=["총 애드센스 수익","광고비","순수익","광고 ROAS","푸시 수익","구독자 증가"];
 async function loadFacts(){
   try{
     const v=await getSnap("today"); if(!v||v.v!==2) return;
@@ -1306,8 +1306,8 @@ async function loadFacts(){
 function factLine(){
   const f=k=>FACT.list.find(c=>c.label.includes(k)), md=FACT.day?`${+FACT.day.slice(5,7)}/${+FACT.day.slice(8)} `:"";
   const money=c=>c?`${c.value}(${c.sub.split(" · ")[0]})`:"";
-  const subs=(c,n)=>{ if(!c) return ""; const t=c.sub.match(/총(?: 구독자)? ([\d,]+명)/); return `${n} ${c.value}${t?"(총 "+t[1]+")":""}`; };
-  const sb2=[subs(f("계정A"),"계정A"),subs(f("계정B"),"계정B")].filter(Boolean).join(" · ");
+  const subs=c=>{ if(!c) return ""; const t=c.sub.match(/총(?: 구독자)? ([\d,]+명)/); return `${c.value}${t?"(총 "+t[1]+")":""}`; };
+  const sb2=subs(f("구독자 증가"));
   return md+"실적 — "+[f("총 애드센스")&&"애드센스 "+money(f("총 애드센스")),f("광고비")&&"광고비 "+f("광고비").value,f("순수익")&&"순수익 "+money(f("순수익")),
     f("푸시 수익")&&"푸시 "+money(f("푸시 수익")),sb2&&"구독자 "+sb2].filter(Boolean).join(" · ");
 }
