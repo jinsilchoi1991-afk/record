@@ -530,8 +530,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <script src="./pdfview.js?v=1223b"></script>
 <script src="./notes.js?v=1231g"></script>
 <script src="./pic.js?v=1231e"></script>
-<script src="./cards.js?v=0101h"></script>
-<script src="./smn.js?v=0101h"></script>
+<script src="./cards.js?v=0101i"></script>
+<script src="./smn.js?v=0101i"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -1413,7 +1413,7 @@ function blogCard(d,b,src){
 const mdKo=d=>`${+d.slice(5,7)}월 ${+d.slice(8)}일`;
 function netFig(host,c,extra,label){ host.innerHTML=""; c.setAttribute("role","img"); c.setAttribute("aria-label",label); const b=document.createElement("div"); b.className="b";
   extra.forEach(([n,x])=>{ const e=document.createElement("button"); e.className="btn"; e.textContent=n+" 복사"; e.onclick=()=>copyCanvas(x,x._name); b.append(e); }); host.append(c,b); }
-const fontReady=async()=>{ try{ await Promise.all([400,500,600,700,800].map(w=>document.fonts.load(w+' 40px "Pretendard Variable"',"순수익 0"))); }catch(e){} };
+const fontReady=async()=>{ try{ await Promise.all([400,500,600,700,800].map(w=>document.fonts.load(w+' 40px "Pretendard Variable"',"소문내기 블로그 순수익 오늘 부업 총 텐핑 매출 광고비 광고 랜딩 순이익 푸쉬 검색유입 애드포스트 네이버 이슈글 클릭당 전환율 초보 고수 전날 대비 남음 포함 미입력 미만 번건월일원의가이 DB $+−–·,.% 0123456789"))); }catch(e){} };
 async function renderShots(){
   const host=$("#netBlog"), no=t=>{ host.innerHTML=`<p class="no">${t}</p>`; };
   try{

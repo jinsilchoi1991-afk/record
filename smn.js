@@ -67,7 +67,8 @@ async function drawSmCard(d){
     const src=await netSrc(), v=src.smv; await fontReady();
     if(shift(day,-1)!==d) return;
     const sale=smRev(v,d); SMSHOTS=[]; SMSHOTDAY=d;
-    if(sale==null){ SMWHY=`${smMd(d)} 텐핑 매출이 비어 있어 글만 담았습니다.`; host.innerHTML=`<p class="no">${smMd(d)} 텐핑 매출을 아래 칸에 넣으면<br>소문내기 순수익 그림이 여기에 나옵니다.</p>`; return; }
+    if(sale==null){ SMWHY=`${smMd(d)} 텐핑 매출이 비어 있어 글만 담았습니다.`; host.innerHTML=`<p class="no">${smMd(d)} 텐핑 매출을 아래 칸에 넣으면<br>소문내기 순수익 그림이 여기에 나옵니다.<br><button class="btn" id="smZero">DB가 없었어요 (매출 0원)</button></p>`;
+      $("#smZero").onclick=()=>{ const m=[...new Set(((v&&v.perf)||[]).filter(p=>p[0]===d).map(p=>p[1]))], o=SMI[d]||{}; smSave(d,{...o,rev:Object.fromEntries((m.length?m:[smNames(v)[0]||"소문내기"]).map(x=>[x,0]))}); renderSmnIn(true); }; return; }
     const prev=smRev(v,shift(d,-1)), date=mdKo(d);
     const a=cardSale({date,won:sale,diff:prev==null?null:sale-prev}), b=cardSmn({date,net:sale-smCost(v,d),sale,cost:smCost(v,d),day:dayAll(d,src),ad:smAd(v,d)});
     a._name="텐핑매출_"+d; b._name="소문내기순수익_"+d; SMSHOTS=[a,b];
