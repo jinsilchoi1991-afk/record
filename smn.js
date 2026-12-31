@@ -1,5 +1,5 @@
 /* 소문내기(텐핑 제휴마케팅) — 복기 탭의 텐핑 매출 칸 + 데이터 > 소문내기 화면 (2027-01-01).
-   매출은 day_fields(key=smn.in, day=매출이 난 날)에 {"rev":{"머천트":원},"ev":[{"t":"22:56:29","m":"머천트","won":12267,"title":"…"}]} 로 둔다.
+   매출은 day_fields(key=smn.in, day=매출이 난 날)에 {"rev":{"머천트":원},"ev":[{"t":"시:분:초","m":"머천트","won":원,"title":"…"}]} 로 둔다.
    광고비·클릭은 스냅샷 smn(scripts/smn.py)에서 읽는다. 텐핑 화면 사진은 이 브라우저 안에서만 글자로 읽고 저장하지 않는다. */
 let SMI={}, SMI_OK=false, SMI_MINE={}, smPick=null, smExtra=[], smBusy=false;
 const smWon=n=>(n<0?"−":"")+Math.abs(Math.round(n)).toLocaleString("ko-KR")+"원", smSign=n=>(n<0?"−":"+")+Math.abs(Math.round(n)).toLocaleString("ko-KR")+"원";
