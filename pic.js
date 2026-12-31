@@ -65,6 +65,17 @@ function more(k,cx,cy,size,mw,fill,o={}){ if(!has(k)) return; const f=fit(k,size
   text(k,cx-t/2+f.w/2,cy,size,mw,fill,o); chev(cx+t/2-cs*.25,cy,cs,fill,o.on); }
 const go=(cx,cy,w,h,col,fill)=>{ if(!has("cta")) return; pill(cx,cy,w,h,col); more("cta",cx,cy,h*.62,w*.68,fill); };
 
+/* 한 줄 안에서 강조할 낱말만 다른 색으로. *낱말* 로 감싼 곳, 없으면 첫 낱말이 강조된다. 폭은 누르지 않고 크기만 줄인다 */
+function rich(k,cx,cy,size,mw,fill,hot){ if(!has(k)) return; const x=E.x, t=E.w[k], mark=/\*[^*]+\*/.test(t);
+  const seg=mark?t.split("*").map((v,i)=>[v,i%2?hot:fill]):t.replace(/\*/g,"").split(/(?<=^\S+)(?=\s)/).map((v,i)=>[v,i?fill:hot]), all=seg.map(v=>v[0]).join(""), z=E.z[k]||1;
+  size*=z; mw*=Math.min(1,z); setFont(size); const w0=x.measureText(all).width||1; if(w0>mw){ size*=mw/w0; setFont(size); }
+  const m=x.measureText("한"), y=cy+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2; let X=cx-x.measureText(all).width/2; x.textAlign="left"; x.textBaseline="alphabetic"; x.lineJoin="round";
+  for(const [v,col] of seg){ if(E.ph){ x.strokeStyle=edge(col); x.lineWidth=size*.15; x.strokeText(v,X,y); } x.fillStyle=col; x.fillText(v,X,y); X+=x.measureText(v).width; } }
+/* 알약 안에 글자 + 동그라미 화살표. 글자가 길면 알약이 먼저 900 까지 넓어진다 */
+function goDisc(k,cx,cy,w,h,col,ink){ if(!has(k)) return; const x=E.x, r=h*.33, gap=h*.2; setFont(h*.68*(E.z[k]||1)); w=Math.min(900,Math.max(w,x.measureText(E.w[k]).width+h*.9+r*2+gap)); const f=fit(k,h*.68,w-h*.9-r*2-gap,{keep:1}), L=cx-(f.w+gap+r*2)/2, C=L+f.w+gap+r;
+  pill(cx,cy,w,h,col); text(k,L+f.w/2,cy,h*.68,w-h*.9-r*2-gap,ink,{keep:1}); x.fillStyle=ink; x.beginPath(); x.arc(C,cy,r,0,7); x.fill();
+  x.strokeStyle="#fff"; x.lineWidth=r*.17; x.lineCap="round"; x.lineJoin="round"; x.beginPath(); x.moveTo(C-r*.52,cy); x.lineTo(C+r*.52,cy); x.moveTo(C+r*.16,cy-r*.36); x.lineTo(C+r*.52,cy); x.lineTo(C+r*.16,cy+r*.36); x.stroke(); }
+
 /* ── 버튼 틀 14개 (폭 1080). d 작은 안내 글, e 버튼 글자. one = 작은 안내 글이 없는 틀 ── */
 const Yb=(yd,ye,mid)=>has("d")&&has("e")?[yd,ye]:[mid,mid];
 const sides=(cy,w,s,col)=>{ if(!w) return; tri(E.W/2-w/2-s,cy,s*.8,col,"r"); tri(E.W/2+w/2+s,cy,s*.8,col,"l"); };
@@ -88,7 +99,7 @@ const BTN=[
 ["B13","흰 바탕 파란 테두리",230,()=>{ const {x,W}=E, one=!(has("d")&&has("e")), s=c("#1746A2","s"); rr(24,one?46:74,W-48,138,30,c("#EDF3FF","l")); x.strokeStyle=c("#1F5FD6","s"); x.lineWidth=7; x.stroke(); text("d",W/2,one?115:36,one?60:40,W-120,s,{w:700,keep:1}); text("e",W/2,one?115:143,72,W-160,s,{keep:1}); }],
 ["B14","검색창 모양",190,()=>{ const {x,W}=E, g=c("#14A44D","m"); rr(16,20,W-32,150,75,"#fff"); x.strokeStyle=g; x.lineWidth=10; x.stroke(); text("e",90,95,64,W-330,c("#111111","k"),{al:"left",w:700,keep:1}); pill(W-95,95,118,118,g); x.strokeStyle="#fff"; x.lineWidth=11; x.beginPath(); x.arc(W-101,88,23,0,7); x.moveTo(W-84,106); x.lineTo(W-66,124); x.stroke(); },1]];
 
-/* ── 썸네일 1:1 틀 12개 (1000x1000). 빈 줄이 있으면 남은 줄로 자리를 다시 잡는다 ── */
+/* ── 썸네일 1:1 틀 13개 (1000x1000). T13 은 글자 칸이 다섯이라 more 로 칸과 이름을 따로 준다. 빈 줄이 있으면 남은 줄로 자리를 다시 잡는다 ── */
 const R="#E5121B", U="#1B2FD6", K="#111111", Y="#FFF200", W0="#FFFFFF";
 const Ys=()=>{ const a=has("l1"), b=has("l2"), t=has("cta"); return a&&b&&t?[215,515,815]:!t?(a&&b?[330,680,0]:[500,500,0]):a||b?[370,370,780]:[0,0,500]; };
 const SQ=[
@@ -105,7 +116,11 @@ const SQ=[
   if(t){ text("cta",80,845,150,680,c(U,"s"),{al:"left"}); chev(880,845,84,c(U,"s")); } }],
 ["T10","초록 판, 흰 알약",()=>{ const [a,b,t]=Ys(), m=c("#0B8A3C","m"); bg(m); text("l1",500,a,235,880,"#fff",{on:1}); text("l2",500,b,235,880,c(Y,"y"),{on:1}); go(500,t,740,185,"#fff",m); }],
 ["T11","말풍선",()=>{ const [a,b,t]=Ys(), s=c(U,"s"), x=E.x; bg(c("#EAF0FF","l")); if(has("l1")){ rr(60,a-155,880,300,60,s); x.beginPath(); x.moveTo(300,a+135); x.lineTo(270,a+225); x.lineTo(420,a+135); x.fill(); } text("l1",500,a-5,205,780,"#fff"); text("l2",500,b+(has("l1")?40:0),220,880,c(R,"m"),{on:1}); go(500,t+15,740,185,s,c(Y,"y")); }],
-["T12","검정 액자",()=>{ const t=has("cta"), y=has("l1")&&has("l2")?t?[215,530]:[320,680]:t?[376,376]:[500,500], h=t?660:908; rect(0,0,1000,1000,c(K,"k")); bg(W0,46,46,908,h); text("l1",500,y[0],225,820,c(U,"s"),{on:1}); text("l2",500,y[1],225,820,c(R,"m"),{on:1}); more("cta",500,853,150,720,c(Y,"y")); }]];
+["T12","검정 액자",()=>{ const t=has("cta"), y=has("l1")&&has("l2")?t?[215,530]:[320,680]:t?[376,376]:[500,500], h=t?660:908; rect(0,0,1000,1000,c(K,"k")); bg(W0,46,46,908,h); text("l1",500,y[0],225,820,c(U,"s"),{on:1}); text("l2",500,y[1],225,820,c(R,"m"),{on:1}); more("cta",500,853,150,720,c(Y,"y")); }],
+["T13","흰 판, 남색 판",()=>{ const n=c("#002B6B","s"), ink=c("#00154A","k"), y=c(Y,"y"), up=has("hd")||has("l1"), low=[["l2",200],["cta",142],["nm",56]].filter(v=>has(v[0])), cut=!low.length?1000:up?470:0;
+  rect(0,0,1000,1000,n); if(cut) bg(W0,0,0,1000,cut); const m=cut/470; rich("hd",500,(has("l1")?132:235)*m,has("l1")?118:190,860,ink,c("#F50A0A","m")); text("l1",500,(has("hd")?332:235)*m,216,900,ink,{on:1});
+  const gap=(1000-cut-low.reduce((a,v)=>a+v[1],0))/(low.length+1); let t=cut; for(const [k,hh] of low){ t+=gap; const cy=t+hh/2; t+=hh; if(k==="l2") text(k,500,cy,206,930,y); else if(k==="cta") goDisc(k,500,cy,640,hh,y,ink); else text(k,500,cy,56,800,"#fff",{w:700,keep:1}); } },
+  {keys:["hd","l1","l2","cta","nm"],lab:{l1:"큰 글자 (검색어)",l2:"노란 글자 (금액·핵심)"},hint:"맨 윗줄은 첫 낱말이 강조색입니다. 다른 낱말을 강조하려면 *낱말* 처럼 별표로 감싸세요. 블로그 이름은 이 기기에 기억됩니다."}]];
 
 /* ── 워프 썸네일 틀 12개 (1400x800, 가로 배치). 번호와 이름은 1:1 과 같은 짝이다 ── */
 const pair=(cx,mw,t,b,size,ca,cb,o={on:1})=>{ const h=b-t, two=has("l1")&&has("l2"), y=two?[t+h*.27,t+h*.74]:[t+h/2,t+h/2]; text("l1",cx,y[0],size,mw,ca,o); text("l2",cx,y[1],size,mw,cb,o); return y; };
@@ -128,14 +143,15 @@ const WIDE=[
 ["T12",()=>{ const t=has("cta"); rect(0,0,1400,800,c(K,"k")); bg(W0,40,40,t?920:1320,720); pair(t?500:700,t?840:1220,60,740,260,c(U,"s"),c(R,"m")); if(t) act(1180,360,c(Y,"y"),c(Y,"y"),c(K,"k")); }]];
 
 const KINDS={
-  sq:{name:"썸네일 1:1",rec:"썸네일",keys:["l1","l2","cta"],px:300,list:SQ.map(([id,n,f])=>({id,n,W:1000,H:1000,f}))},
+  sq:{name:"썸네일 1:1",rec:"썸네일",keys:["l1","l2","cta"],px:300,list:SQ.map(([id,n,f,more])=>({id,n,W:1000,H:1000,f,more}))},
   wide:{name:"워프 썸네일",rec:"워프",keys:["l1","l2","cta"],px:360,list:WIDE.map(([id,f],i)=>({id,n:SQ[i][1],W:1400,H:800,f}))},
   btn:{name:"버튼",rec:"버튼",keys:["d","e"],px:480,list:BTN.map(([id,n,H,f,one])=>({id,n,W:1080,H,f,one}))}};
-const LABEL={l1:"윗줄",l2:"가운데 줄",cta:"행동 문구",d:"작은 안내 글",e:"버튼 글자"};
+const LABEL={l1:"윗줄",l2:"가운데 줄",cta:"행동 문구",d:"작은 안내 글",e:"버튼 글자",hd:"맨 윗줄",nm:"블로그 이름"};
+const NM="pic_blog_name", nmOld=()=>{ try{ return localStorage.getItem(NM)||""; }catch(e){ return ""; } };   // 블로그 이름은 이 기기에만 기억한다
 
 function draw(cv,fr,s,px){ const k=px?px/fr.W:1; cv.width=Math.round(fr.W*k); cv.height=Math.round(fr.H*k); const x=cv.getContext("2d"); x.scale(k,k); x.fillStyle="#fff"; x.fillRect(0,0,fr.W,fr.H);
   const w={}; for(const n in LABEL) w[n]=wordOf(s,n).replace(/\s+/g," ").trim();
-  if(!Object.values(w).some(Boolean)) Object.assign(w,LABEL);   // 아무것도 안 썼을 때는 줄 이름으로 모양만 보여 준다
+  if(!Object.keys(w).some(n=>n!=="nm"&&w[n])) Object.assign(w,LABEL,w.nm?{nm:w.nm}:{});   // 아무것도 안 썼을 때는 줄 이름으로 모양만 보여 준다
   E={x,W:fr.W,H:fr.H,w,z:s.z,f:FONTS[s.font],pal:PALS[s.pal],ph:s.photo&&s.kind!=="btn"?{img:px?s.photo.sm:s.photo.lg,k:s.pk,pos:s.pp}:null}; fr.f(); }
 /* 버튼 글자는 직접 고치기 전까지 썸네일 문구를 따라간다 */
 function wordOf(s,n){ if(s.w[n]!=null) return s.w[n]; const t=k=>String(s.w[k]||"").trim();
@@ -147,6 +163,7 @@ const IOS=/iPhone|iPad/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8z"/></svg>';
 const drafts=new Map();   // 닫았다 다시 열어도 새로고침 전까지는 치던 글자가 남는다
 let el=null, o=null, s=null, raf=0, idle=0, url="", cssReady=null, fontSeq=0, scrollY0=0, serial=0;
+const keysOf=()=>(frame().more||{}).keys||kind().keys, labOf=k=>((frame().more||{}).lab||{})[k]||LABEL[k];
 const q=x=>el.querySelector(x), kind=()=>KINDS[s.kind], frame=()=>kind().list.find(f=>f.id===s.fr[s.kind])||kind().list[0];
 
 function fontCss(){ return cssReady||(cssReady=new Promise(done=>{ const l=document.createElement("link"); l.rel="stylesheet"; l.href="https://fonts.googleapis.com/css2?"+FONTS.filter(f=>f.g).map(f=>"family="+f.g).join("&")+"&display=swap"; l.onload=l.onerror=()=>done(); document.head.append(l); setTimeout(done,4000); })); }
@@ -162,8 +179,8 @@ function update(){ serial++; paint(); const n=++fontSeq; loadFont().then(()=>{ i
 async function blob(){ const f=frame(), st={...s,w:{...s.w},z:{...s.z}}, cv=document.createElement("canvas"); await loadFont(); draw(cv,f,st); return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error("그림을 만들지 못했습니다")),"image/png")); }
 
 function fields(){ const one=s.kind==="btn"&&frame().one;
-  q(".pm-fields").innerHTML=kind().keys.map(k=>`<div class="pm-f"><label for="pm-${k}">${LABEL[k]}${k==="d"&&one?' <span class="hint">이 틀에는 안 나옵니다</span>':""}</label><div class="pm-r"><input type="text" id="pm-${k}" data-w="${k}" value="${h(wordOf(s,k))}" autocomplete="off"><div class="pm-z" role="group" aria-label="${LABEL[k]} 크기"><button data-z="${k}" data-by="-0.05" aria-label="${LABEL[k]} 작게">−</button><span>${Math.round((s.z[k]||1)*100)}%</span><button data-z="${k}" data-by="0.05" aria-label="${LABEL[k]} 크게">+</button></div></div></div>`).join("")
-    +`<p class="hint">줄을 비우면 그 줄은 빠집니다. '신청', '조회', '계산'은 넘어간 글에 그 기능이 있을 때만 쓰세요.</p>`; }
+  q(".pm-fields").innerHTML=keysOf().map(k=>`<div class="pm-f"><label for="pm-${k}">${labOf(k)}${k==="d"&&one?' <span class="hint">이 틀에는 안 나옵니다</span>':""}</label><div class="pm-r"><input type="text" id="pm-${k}" data-w="${k}" value="${h(wordOf(s,k))}" autocomplete="off"><div class="pm-z" role="group" aria-label="${labOf(k)} 크기"><button data-z="${k}" data-by="-0.05" aria-label="${labOf(k)} 작게">−</button><span>${Math.round((s.z[k]||1)*100)}%</span><button data-z="${k}" data-by="0.05" aria-label="${labOf(k)} 크게">+</button></div></div></div>`).join("")
+    +(frame().more?`<p class="hint">${frame().more.hint}</p>`:"")+`<p class="hint">줄을 비우면 그 줄은 빠집니다. '신청', '조회', '계산'은 넘어간 글에 그 기능이 있을 때만 쓰세요.</p>`; }
 function gallery(){ const fav=o.fav, l=kind().list, sorted=[...l.filter(f=>fav.includes(f.id)),...l.filter(f=>!fav.includes(f.id))];
   q(".pm-gal").className="pm-gal k-"+s.kind; q(".pm-gal").innerHTML=sorted.map(f=>`<div class="pm-it" data-id="${f.id}"><button class="pm-fr" data-fr="${f.id}" aria-label="${f.id} ${f.n}"><canvas></canvas><span><b>${f.id}</b> ${f.n}</span></button><button class="pm-star" data-star="${f.id}" title="별표로 앞에 고정">${STAR}</button></div>`).join(""); marks(); }
 function marks(){ const f=frame();
@@ -179,10 +196,10 @@ async function setPhoto(file){ if(!file) return; if(s.kind==="btn"){ say("사진
   catch(e){ if(el&&s===st) say("이 사진은 열 수 없습니다. JPG나 PNG 사진으로 해 주세요.",1); } finally{ URL.revokeObjectURL(u); } }
 
 /* 복사하거나 저장한 틀을 그 글의 기록에 남긴다 */
-function picked(){ if(!o.onPick) return ""; const f=frame(), k=kind(), w={}; k.keys.forEach(n=>w[n]=wordOf(s,n).trim());
+function picked(){ if(!o.onPick) return ""; const f=frame(), k=kind(), w={}; keysOf().forEach(n=>w[n]=wordOf(s,n).trim());
   const r={"틀":f.id,"색":PALS[s.pal].id,"글꼴":FONTS[s.font].id,"문구":w}; if(s.photo&&s.kind!=="btn") r["사진"]=true; o.onPick(k.rec,r); return ` 이 글에 ${k.rec==="워프"?"워프 썸네일":k.rec} ${f.id} 로 적어 두었습니다.`; }
 const fileName=()=>`${(o.file||"그림").replace(/[\\/:*?"<>|\s]+/g,"_").slice(0,40)}_${kind().rec}_${frame().id}.png`;
-const blank=()=>{ if(kind().keys.some(k=>wordOf(s,k).trim())) return false; say("글자를 먼저 써 주세요.",1); return true; };
+const blank=()=>{ if(keysOf().some(k=>k!=="nm"&&wordOf(s,k).trim())) return false; say("글자를 먼저 써 주세요.",1); return true; };
 async function copy(){ if(blank()) return; say("복사하는 중…"); const b=blob();
   try{ if(!navigator.clipboard||!window.ClipboardItem) throw new Error("no clipboard"); await navigator.clipboard.write([new ClipboardItem({"image/png":b})]); say("그림을 복사했습니다. 네이버 글에 붙여넣으세요."+picked()); }
   catch(e){ console.warn(e); b.catch(()=>{}); say("이 브라우저에서는 그림 복사가 안 됩니다. '사진으로 저장'을 눌러 주세요.",1); } }
@@ -193,18 +210,18 @@ async function save(){ if(blank()) return; say("저장하는 중…");
     say((PHONE?"사진을 내려받았습니다. 갤러리에 안 보이면 큰 그림을 길게 눌러 저장하세요.":"사진을 내려받았습니다.")+picked()); }
   catch(e){ console.warn(e); say("저장하지 못했습니다. 큰 그림을 길게 누르거나 오른쪽 단추로 저장해 주세요.",1); } }
 
-function shuffle(){ const l=kind().list.filter(f=>f.id!==frame().id), ps=PALS.map((_,i)=>i).filter(i=>i!==s.pal); s.fr[s.kind]=l[Math.floor(Math.random()*l.length)].id; s.pal=ps[Math.floor(Math.random()*ps.length)]; if(s.kind==="btn") fields(); marks(); update(); say(""); }
+function shuffle(){ const l=kind().list.filter(f=>f.id!==frame().id), ps=PALS.map((_,i)=>i).filter(i=>i!==s.pal); s.fr[s.kind]=l[Math.floor(Math.random()*l.length)].id; s.pal=ps[Math.floor(Math.random()*ps.length)]; fields(); marks(); update(); say(""); }
 
 function onClick(ev){ const t=ev.target.closest("button"); if(!t) return; const d=t.dataset;
   if(d.kind){ s.kind=d.kind; fields(); gallery(); update(); say(""); }
-  else if(d.fr){ s.fr[s.kind]=d.fr; if(s.kind==="btn") fields(); marks(); update(); say(""); }
+  else if(d.fr){ s.fr[s.kind]=d.fr; fields(); marks(); update(); say(""); }
   else if(d.star){ o.fav=o.fav.includes(d.star)?o.fav.filter(x=>x!==d.star):[...o.fav,d.star]; o.onFav&&o.onFav(o.fav); gallery(); update(); const b=q(`[data-star="${d.star}"]`); b&&b.focus({preventScroll:true}); }
   else if(d.pal){ s.pal=+d.pal; marks(); update(); }
   else if(d.z){ s.z[d.z]=Math.round(Math.min(1.2,Math.max(.6,(s.z[d.z]||1)+ +d.by))*100)/100; t.parentNode.querySelector("span").textContent=Math.round(s.z[d.z]*100)+"%"; update(); }
   else if(d.do==="copy") copy(); else if(d.do==="save") save(); else if(d.do==="mix") shuffle(); else if(d.do==="close") close();
   else if(d.do==="pick") q("input[type=file]").click(); else if(d.do==="nophoto"){ s.photo=null; marks(); update(); say(""); } }
 function onInput(ev){ const d=ev.target.dataset;
-  if(d.w){ s.w[d.w]=ev.target.value; update(); say(""); }
+  if(d.w){ s.w[d.w]=ev.target.value; if(d.w==="nm") try{ localStorage.setItem(NM,s.w.nm.trim()); }catch(e){} update(); say(""); }
   else if(d.ph){ s[d.ph]=ev.target.value/100; update(); }
   else if(d.font!=null){ s.font=+ev.target.value; update(); }
   else if(ev.target.type==="file"){ setPhoto(ev.target.files[0]); ev.target.value=""; } }
@@ -219,7 +236,7 @@ function open(opt){ if(el) return; o={fav:[],...opt,fav:[...(opt.fav||[])]};
   const sv=o.saved||{}, w=o.words||{}, base=JSON.stringify([w.l1||"",w.l2||"",w.cta||""]), id=n=>Math.max(0,n);
   s=drafts.get(o.id); if(!s||s.base!==base){ const last=[sv["썸네일"],sv["워프"]].filter(Boolean).sort((a,b)=>String(b["때"]||"").localeCompare(String(a["때"]||"")))[0], look=last||sv["버튼"]||{};
     const same=r=>r&&r["기준"]===base&&r["문구"]?r["문구"]:{}, t={l1:w.l1||"",l2:w.l2||"",cta:w.cta||"",...same(last)}, b=same(sv["버튼"]), fr=(k,d)=>KINDS[k].list.some(f=>f.id===(sv[KINDS[k].rec]||{})["틀"])?sv[KINDS[k].rec]["틀"]:d;
-    s={kind:"sq",base,kw:w.kw||"",w:{l1:t.l1,l2:t.l2,cta:t.cta,...(b.d!=null?{d:b.d}:{}),...(b.e!=null?{e:b.e}:{})},z:{},fr:{sq:fr("sq","T1"),wide:fr("wide","T1"),btn:fr("btn","B1")},pal:id(PALS.findIndex(p=>p.id===look["색"])),font:id(FONTS.findIndex(f=>f.id===look["글꼴"])),photo:null,pk:.55,pp:.5}; drafts.set(o.id,s); }
+    s={kind:"sq",base,kw:w.kw||"",w:{l1:t.l1,l2:t.l2,cta:t.cta,hd:t.hd||"",nm:t.nm!=null?t.nm:nmOld(),...(b.d!=null?{d:b.d}:{}),...(b.e!=null?{e:b.e}:{})},z:{},fr:{sq:fr("sq","T1"),wide:fr("wide","T1"),btn:fr("btn","B1")},pal:id(PALS.findIndex(p=>p.id===look["색"])),font:id(FONTS.findIndex(f=>f.id===look["글꼴"])),photo:null,pk:.55,pp:.5}; drafts.set(o.id,s); }
   if(o.onPick){ const pick=o.onPick; o.onPick=(k,r)=>pick(k,{...r,"기준":base}); }
   const kinds=o.kinds||Object.keys(KINDS), into=o.into; if(!kinds.includes(s.kind)) s.kind=kinds[0];
   el=document.createElement("div"); el.className=into?"pm pm-in":"pm"; if(!into){ el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); } el.setAttribute("aria-label","그림 고치기");
