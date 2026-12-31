@@ -111,6 +111,7 @@ td a:hover{text-decoration:underline}
 .rv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.rv2 .card{margin-top:0}
 .rvf{margin-top:14px}.rvl{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.rvmv{margin-left:auto;border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:2px 4px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.rvmv:hover{color:var(--ink)}
 .rv2 textarea,.goalbox textarea{field-sizing:content}.rvmsg{margin:0}.rvmsg:empty{display:none}
+.rvtt{display:flex;gap:8px;align-items:center;margin-bottom:10px;background:var(--bg2);border-radius:10px;padding:6px 6px 6px 12px;font-size:14.5px}.rvtt span{flex:1;min-width:0;overflow-wrap:anywhere}.rvtt .btn{flex:none}
 .rvpaste{display:flex;gap:8px;align-items:stretch}.rvpaste textarea{flex:1;min-width:0;min-height:44px;margin:0;border-style:dashed;resize:none}.rvpaste .btn{flex:none}
 .rvpic{display:flex;gap:10px;align-items:flex-end;margin-top:10px}.rvpic[hidden]{display:none}.rvpic img{max-width:min(260px,65%);border:1px solid var(--soft);border-radius:10px}
 #login{max-width:340px;margin:12vh auto;background:#fff;border:1px solid var(--soft);border-radius:18px;padding:26px}
@@ -409,6 +410,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div class="card" id="rvBlog">
       <div class="hd"><h2>블로그 복기</h2>
         <div class="acts"><button class="btn pri" id="copyBtn">월부닷컴용 사진+글 복사</button></div></div>
+      <div class="rvtt"><span id="blogTitle"></span><button class="btn" id="blogTitleBtn">제목 복사</button></div>
       <p class="hint rvmsg" id="copyMsg"></p>
         <div class="rvf"><div class="rvl"><b>1. 오늘의 실행</b><button class="rvmv" data-mv="review.exec>sm.exec">소문내기로 옮기기</button></div><div class="hint" id="execAuto" style="margin:4px 0;white-space:pre-line"></div><textarea data-k="review.exec"></textarea></div>
         <div class="rvf"><div class="rvl"><b>2. 잘한 점</b><button class="rvmv" data-mv="review.good>sm.good">소문내기로 옮기기</button></div><textarea data-k="review.good"></textarea></div>
@@ -420,6 +422,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div class="card" id="rvSm">
       <div class="hd"><h2>소문내기 복기</h2>
         <div class="acts"><button class="btn pri" id="smCopy">월부닷컴용 사진+글 복사</button></div></div>
+      <div class="rvtt"><span id="smTitle"></span><button class="btn" id="smTitleBtn">제목 복사</button></div>
       <p class="hint rvmsg" id="smMsg"></p>
       <div class="rvpaste"><textarea id="smPaste" rows="1" placeholder="워크북에서 '사진과 본문 복사'를 누르고 여기에 붙여넣기"></textarea><button class="btn" id="smPasteBtn">붙여넣기</button></div>
       <div class="rvpic" id="smPic" hidden><img alt="워크북 카드 사진"><button class="btn" id="smPicX">사진 빼기</button></div>
@@ -911,12 +914,16 @@ function sumTime(){
     +(side?`<span class="chip" style="background:#fff"><b>부업 합계 ${side}시간</b></span>`:"")||'<span class="hint">아직 기록이 없습니다.</span>';
 }
 
+/* 월부닷컴 글 제목: 복기는 전날 것을 적으므로 날짜는 화면 날짜의 전날 */
+const rvTitle=t=>{ const [,m,d]=shift(day,-1).split("-"); return `[월부이브] ${+m}/${+d} ${t}`; };
+[["#blogTitle","#copyMsg"],["#smTitle","#smMsg"]].forEach(([id,msg])=>$(id+"Btn").onclick=async()=>{ try{ await navigator.clipboard.writeText($(id).textContent); say(msg,"제목을 복사했습니다.",4000); }catch(e){ say(msg,"복사하지 못했습니다. 제목을 직접 골라 복사해 주세요."); } });
 let rvLast=null;   // 마지막으로 커서를 둔 칸(줄 옮기기용)
 function renderReview(){
   $$("[data-k]").forEach(e=>{ e.value=(e.dataset.k==="memo.mine"&&!("memo.mine" in D))?oldMemo():(D[e.dataset.k]||""); e.onfocus=()=>{ rvLast=e; };
     e.oninput=()=>{ saveDay(e.dataset.k,e.value); if(/\.next$/.test(e.dataset.k)) renderCarry(); }; });
   $$("[data-s]").forEach(e=>{ if(e.tagName!=="TEXTAREA"||!e.dataset.s.startsWith("goal.")) return; e.value=S[e.dataset.s]||""; e.oninput=()=>saveSet(e.dataset.s,e.value); });
   $("#affirm").placeholder=Y["review.affirm"]||"";
+  $("#blogTitle").textContent=rvTitle("블로그 수익인증"); $("#smTitle").textContent=rvTitle("소문내기 복기");
   $("#smMoney").hidden=!String(D["sm.money"]||"").trim(); $("#smPic").hidden=!D["sm.img"]; if(D["sm.img"]) $("#smPic img").src=D["sm.img"];
 }
 const say=(sel,t,ms=6000)=>{ const e=$(sel); e.textContent=t; clearTimeout(e._t); e._t=setTimeout(()=>e.textContent="",ms); };
