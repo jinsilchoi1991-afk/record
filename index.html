@@ -110,6 +110,9 @@ td a:hover{text-decoration:underline}
 .private{border-left:4px solid #c9ccd3}
 /* 두 복기 카드가 같은 가로줄을 나눠 써서(subgrid) 같은 항목끼리 같은 높이에 놓인다. 블로그엔 광고 숫자가 없어 1번이 소문내기 1·2번 두 줄을 차지한다(.two) */
 .rv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;margin-bottom:14px}.rv2 .card{margin:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-row:span 10;grid-template-rows:subgrid;row-gap:0;align-content:start}
+.rv3{display:grid;grid-template-columns:244px minmax(0,1fr);column-gap:14px;align-items:start}#tbk{margin:0;padding:14px 12px;position:sticky;top:112px;max-height:calc(100vh - 126px);overflow:auto}#tbk summary{cursor:pointer;font-size:15.5px;font-weight:700}#tbk .hint{margin:4px 0 8px}
+.tbr{display:grid;grid-template-columns:38px minmax(0,1fr) auto 16px;gap:6px;align-items:baseline;width:100%;margin:2px 0;padding:4px 6px;border:0;border-left:4px solid var(--line);border-radius:6px;background:#fafafb;color:var(--ink);font:inherit;font-size:13.5px;text-align:left}.tbr i{font-style:normal;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}.tbr span{overflow-wrap:anywhere}.tbr b{color:var(--sub);text-align:center}.tbr.on b{color:#1f845a}button.tbr{cursor:pointer}button.tbr:hover{background:#eef1f6}.tbr.off span{color:var(--sub)}
+@media(max-width:1000px){.rv3{grid-template-columns:minmax(0,1fr)}#tbk{position:static;max-height:none;margin-bottom:14px}.tbr{padding:7px 8px;font-size:14.5px}}
 .oxl:empty{display:none}.oxl{margin:4px 0 8px;border:1px solid var(--soft);border-radius:10px;padding:6px 10px;background:#fafafb}.oxl .r{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:14.5px}.oxl .r>span{flex:1;min-width:0;overflow-wrap:anywhere}
 .oxl button{flex:none;width:34px;height:30px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--sub);font-size:14px;font-weight:700;cursor:pointer}.oxl button.o{background:#1f845a;border-color:#1f845a;color:#fff}.oxl button.x{background:#c9372c;border-color:#c9372c;color:#fff}
 .rvf{display:flex;flex-direction:column}.rvf.two{grid-row:span 2}.rvf textarea{flex:1 0 auto}
@@ -418,7 +421,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   </div>
   <div class="card smi" id="adIn" tabindex="0" aria-label="애드포스트 수익"></div>
   <div class="card smi" id="smIn"></div>
-  <div class="rv2">
+  <div class="rv3"><details class="card" id="tbk"></details><div class="rv2">
     <div class="card" id="rvBlog">
       <div class="hd"><h2>블로그 복기</h2>
         <div class="acts"><a class="btn" id="blogOpen" target="_blank" rel="noopener">월부닷컴 열기</a><button class="btn" id="blogTitleBtn">제목 복사</button><button class="btn pri" id="copyBtn">사진+글 복사</button></div></div>
@@ -444,7 +447,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
         <div class="rvf"><div class="rvl"><b>6. 배운 점</b></div><textarea data-k="sm.learn"></textarea></div>
         <div class="rvf"><div class="rvl"><b>7. 앞으로 적용할 점</b></div><textarea data-k="sm.apply"></textarea></div>
     </div>
-  </div>
+  </div></div>
   <div class="card">
     <div class="grid2">
       <div class="goalbox"><b>연간 목표</b><textarea data-s="goal.year" placeholder="한 번 적어 두는 칸"></textarea></div>
@@ -947,18 +950,28 @@ const oxList=w=>{ const m=D[w+".ox"]||{}, c=Y["carry"]||{}; return [...new Set(l
 function renderOx(){ $$(".oxl").forEach(b=>{ const w=b.dataset.ox, l=oxList(w);
   b.innerHTML=l.length?`<span class="hint">어제 적은 '내일 해볼 것' · 복사할 때 함께 들어갑니다</span>`+l.map((x,i)=>`<div class="r"><span>${esc(x.t)}</span>${["O","X"].map(k=>`<button type="button" class="${x.v===k?k.toLowerCase():""}" data-i="${i}" data-v="${k}" aria-pressed="${x.v===k}" aria-label="${esc(x.t)} ${k}">${k}</button>`).join("")}</div>`).join(""):""; }); }
 $$(".oxl").forEach(b=>b.onclick=e=>{ const q=e.target.closest("button"); if(!q) return; const w=b.dataset.ox, x=oxList(w)[q.dataset.i]; saveDay(w+".ox",{...(D[w+".ox"]||{}),[x.t]:x.v===q.dataset.v?"":q.dataset.v},0); renderOx(); });
+/* 복기 맨 왼쪽: 전날 시금부(2027-01-01). 이어진 같은 활동은 한 줄로 묶고, 부업·업무·투자 줄은 누르면 1번 칸에 들어간다(소문내기는 소문내기 칸, 나머지는 블로그 칸) */
+const tbKey=c=>c==="부업·소문내기"?"sm.exec":/^(부업·블로그|업무|투자)$/.test(c)?"review.exec":"", tbHas=(k,a)=>lines(D[k]).some(l=>l.replace(/^[-•]\s*/,"")===a);
+function tbRows(){ const t=Y["time"]||{}, out=[]; let last=null; SLOTS.forEach((s,i)=>{ const v=t[s], a=v?String(v.a||v.c||"").trim():""; if(!a){ last=null; return; } const c=v.c||"";
+    if(last&&last.a===a&&last.c===c) last.h+=.5; else out.push(last={s,a,c,h:.5}); }); return out; }
+function renderTb(){ const box=$("#tbk"), l=tbRows(), [,m,d]=shift(day,-1).split("-"), sum=["부업·블로그","부업·소문내기"].map(c=>[c.slice(3),hoursOf(c)]).filter(x=>x[1]).map(x=>`${x[0]} ${x[1]}시간`).join(" · ");
+  if(!box._set){ box._set=1; box.open=!matchMedia("(max-width:1000px)").matches; }
+  box.innerHTML=`<summary>${+m}/${+d} 시금부</summary>`+(l.length?`<div class="hint">${sum?sum+"<br>":""}+ 를 누르면 '오늘의 실행'에 들어갑니다</div>`+l.map((x,i)=>{ const k=tbKey(x.c), on=k&&tbHas(k,x.a), tag=k?"button":"div";
+    return `<${tag} class="tbr ${k?"":"off"} ${on?"on":""}" ${k?`type="button" data-i="${i}" title="${k==="sm.exec"?"소문내기":"블로그"} 1번 칸에 넣기"`:""} style="border-left-color:${CATCOLOR[x.c]||"var(--line)"}"><i>${x.s}</i><span>${esc(x.a)}</span><i>${x.h}h</i><b>${k?(on?"✓":"+"):""}</b></${tag}>`; }).join(""):`<div class="hint">이날은 시금부 기록이 없습니다.</div>`); }
+$("#tbk").addEventListener("click",e=>{ const q=e.target.closest("button.tbr"); if(!q) return; const x=tbRows()[q.dataset.i], k=tbKey(x.c); if(tbHas(k,x.a)) return;
+  const cur=String(D[k]||"").replace(/\s+$/,""); saveDay(k,(cur?cur+"\n":"")+x.a,0); $(`[data-k="${k}"]`).value=D[k]; renderTb(); });
 /* 복사용: 어제 할 일(O·X) 다음에 직접 적은 글. 같은 말이 글에도 있으면 한 번만 */
 const oxExec=w=>{ const l=oxList(w), has=new Set(l.map(x=>x.t)); return [...l.map(x=>x.t+(x.v?` (${x.v})`:"")),String(D[w+".exec"]||"").split("\n").filter(s=>!has.has(s.trim().replace(/^[-•]\s*/,""))).join("\n")].filter(s=>s.trim()).join("\n"); };
 const oxNote=w=>{ const n=oxList(w).filter(x=>!x.v).length; return n?`O·X를 안 매긴 할 일 ${n}개는 표시 없이 담았습니다.`:""; };
 let rvLast=null;   // 마지막으로 커서를 둔 칸(줄 옮기기용)
 function renderReview(){
   $$("[data-k]").forEach(e=>{ e.value=(e.dataset.k==="memo.mine"&&!("memo.mine" in D))?oldMemo():(D[e.dataset.k]||""); e.onfocus=()=>{ rvLast=e; };
-    e.oninput=()=>{ saveDay(e.dataset.k,e.value); if(/\.next$/.test(e.dataset.k)) renderCarry(); }; });
+    e.oninput=()=>{ saveDay(e.dataset.k,e.value); if(/\.next$/.test(e.dataset.k)) renderCarry(); if(/\.exec$/.test(e.dataset.k)) renderTb(); }; });
   $$("[data-s]").forEach(e=>{ if(e.tagName!=="TEXTAREA"||!e.dataset.s.startsWith("goal.")) return; e.value=S[e.dataset.s]||""; e.oninput=()=>saveSet(e.dataset.s,e.value); });
   $("#affirm").placeholder=Y["review.affirm"]||"";
   $("#blogTitle").textContent=rvTitle(); $("#smTitle").textContent=rvTitle(1);
   WEOLBU.forEach(([id,u])=>{ const a=$(id), on=useProf(); a.href=on?"recordopen://open?p="+encodeURIComponent(WEOLBU_PROF)+"&u="+encodeURIComponent(u):u; on?a.removeAttribute("target"):a.target="_blank"; });
-  smNote(); renderOx();
+  smNote(); renderOx(); renderTb();
 }
 const say=(sel,t,ms=6000)=>{ const e=$(sel); e.textContent=t; clearTimeout(e._t); e._t=setTimeout(()=>e.textContent="",ms); };
 /* 커서가 있는 줄(여러 줄을 골랐으면 그 줄들)을 반대쪽 복기의 같은 칸으로 보낸다 */
