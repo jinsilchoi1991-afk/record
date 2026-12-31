@@ -56,11 +56,16 @@
     return value > 0 ? "#1f845a" : value < 0 ? "#c9372c" : "#8b929a";
   }
 
-  function header(ctx, title, date) {
+  // 제목 상자 색: 블로그 = 수익인증 파란 창, 소문내기 = 대표 이미지 바탕(같은 분홍)
+  const BLUE = "#3367c5";
+  const PINK = "#b23a6c";
+
+  function header(ctx, title, date, color) {
     ctx.textAlign = "left";
-    ctx.fillStyle = "#252a30";
     ctx.font = `700 42px ${font}`;
-    ctx.fillText(title, 64, 92);
+    rounded(ctx, 64, 52, ctx.measureText(title).width + 52, 80, 14, color);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(title, 90, 93);
 
     ctx.textAlign = "right";
     ctx.fillStyle = "#727983";
@@ -131,7 +136,7 @@
         let color;
         if (options.saleColors) {
           color = i === bars.length - 1
-            ? (v > 0 ? "#d94f82" : v < 0 ? "#8793a2" : "#b4bcc9")
+            ? (v > 0 ? PINK : v < 0 ? "#8793a2" : "#b4bcc9")
             : (v > 0 ? "#e87ba4" : "#b4bcc9");
         }
         rounded(ctx, x, top, barW, h, 8, color);
@@ -211,7 +216,7 @@
 
   function cardSale(d) {
     const c = canvas();
-    const ctx = context(c, "#c2487a");
+    const ctx = context(c, PINK);
     const amount = Math.max(0, Math.min(9999999, Math.round(Number(d.won) || 0)));
     const amountText = `${amount.toLocaleString("ko-KR")}원`;
 
@@ -234,12 +239,12 @@
   function cardSmn(d) {
     const c = canvas();
     const ctx = context(c);
-    header(ctx, "소문내기 순수익", d.date);
+    header(ctx, "소문내기 순수익", d.date, PINK);
 
     const net = Number(d.net) || 0;
-    fit(ctx, money(net, true), 64, 206, 952, 122, 54, 800, profitColor(net));
+    fit(ctx, money(net, true), 64, 218, 952, 122, 54, 800, profitColor(net));
     const saleText = d.sale == null ? "텐핑 매출 –" : `텐핑 매출 ${money(d.sale)}`;
-    fit(ctx, `${saleText} − 광고비 ${money(d.cost)}`, 64, 306, 952, 36, 28, 500, "#626a74");
+    fit(ctx, `${saleText} − 광고비 ${money(d.cost)}`, 64, 312, 952, 36, 28, 500, "#626a74");
 
     drawBars(ctx, d.bars, { x: 64, y: 370, w: 952, h: 400 }, {
       saleColors: true,
@@ -258,11 +263,11 @@
   function cardBlog(d) {
     const c = canvas();
     const ctx = context(c);
-    header(ctx, "블로그 순수익", d.date);
+    header(ctx, "블로그 순수익", d.date, BLUE);
 
     const net = Number(d.net) || 0;
-    fit(ctx, d.netText || money(net, true), 64, 206, 952, 122, 54, 800, profitColor(net));
-    fit(ctx, d.sub || "", 64, 306, 952, 36, 28, 500, "#626a74");
+    fit(ctx, d.netText || money(net, true), 64, 218, 952, 122, 54, 800, profitColor(net));
+    fit(ctx, d.sub || "", 64, 312, 952, 36, 28, 500, "#626a74");
 
     const items = Array.isArray(d.items) ? d.items.slice(0, 6) : [];
     const stripX = 64;
@@ -302,8 +307,12 @@
         ctx.fillRect(64, y - rowH / 2, 952, 2);
       }
       rounded(ctx, 64, y - 13, 26, 26, 7, item.color || "#8b929a");
-      fit(ctx, item.label || "", 108, y, 420, size, 28, 600, "#252a30");
-      fit(ctx, money(value, true), 860, y, 310, size, 28, 700, profitColor(value), "right");
+      fit(ctx, item.label || "", 108, y, 330, size, 28, 600, "#252a30");
+      fit(ctx, money(value, true), 860, y, 240, size, 28, 700, profitColor(value), "right");
+      if (item.usd != null) {
+        const left = 860 - Math.min(240, ctx.measureText(money(value, true)).width);
+        fit(ctx, `${item.usd < 0 ? "−" : ""}$${Math.abs(item.usd).toFixed(2)}`, left - 18, y + 2, 150, 28, 28, 500, "#8b929a", "right");
+      }
       fit(ctx, pct, 1016, y, 136, size - 4, 28, 500, "#626a74", "right");
     });
 
