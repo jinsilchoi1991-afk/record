@@ -135,7 +135,7 @@
   // ---------- 사진·파일 ----------
   // 저장소는 로그인한 본인만 읽는다. 블록에는 'mnfile:경로'만 적어 두고, 볼 때 몇 시간짜리 임시 주소를 받아 채운다.
   const FILE_PREFIX = 'mnfile:';
-  const PANE_VER = '1231a';   // pane.html 을 고치면 같이 올린다
+  const PANE_VER = '1231g';   // pane.html 을 고치면 같이 올린다
   const SIGN_SEC = 6 * 3600;
   const signedUrls = {};                       // 경로 → { url, until }
   const filePath = u => String(u || '').startsWith(FILE_PREFIX) ? u.slice(FILE_PREFIX.length) : '';
@@ -257,7 +257,7 @@
 
   // ---------- 메인 워크스페이스 마운트 ----------
   async function mount(container, sb, user, opts = {}) {
-    const shareBaseUrl = opts.shareBaseUrl || (location.origin + location.pathname);
+    const shareBaseUrl = opts.shareBaseUrl || (location.origin + location.pathname.replace(/pane\.html$/, ''));   // 옆 창에서도 큰 화면 주소로
     const state = {
       sb, user,
       useLocalFallback: false,
@@ -457,6 +457,7 @@
       if (pane && !(hashId && state.pages[hashId])) { state.currentId = null; return; }
       if (hashId && state.pages[hashId]) {
         state.currentId = hashId;
+        if (!history.state) try { history.replaceState({ mnPageId: hashId }, '', location.hash); } catch (e) {}
       } else if (place.id && state.pages[place.id]) {
         state.currentId = place.id;
       } else {
@@ -1024,10 +1025,53 @@
       if (e.clientY < 50) window.scrollBy(0, -18);
       else if (e.clientY > window.innerHeight - 50) window.scrollBy(0, 18);
     });
+    // 글을 못 쓰는 블록(하위 페이지·이미지·파일·구분선 등)은 누르면 골라진다 → 엔터로 아래에 빈 줄, Delete 로 지우기
+    function selectOne(id) {
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      window.getSelection().removeAllRanges();
+      state.selIds = [id];
+      state.selAnchor = id;
+      applySel();
+    }
     document.addEventListener('mouseup', () => {
       if (selDrag && selDrag.active) { state.selAnchor = selDrag.startId; container.classList.remove('mn-selecting'); }
+      else if (selDrag) {
+        const b = (state.pages[state.currentId]?.blocks || []).find(x => x.id === selDrag.startId);
+        if (b && !EDITABLE.includes(b.type) && window.getSelection().isCollapsed) selectOne(b.id);
+      }
       selDrag = null;
     });
+    container.addEventListener('click', e => {
+      const h = e.target.closest && e.target.closest('.mn-handle[data-dragblk]');
+      if (h && !e.shiftKey) selectOne(h.dataset.dragblk);
+    });
+    function blankAfterSel() {
+      const pg = state.pages[state.currentId];
+      const at = Math.max(...state.selIds.map(id => pg.blocks.findIndex(b => b.id === id)));
+      if (at < 0) return;
+      const nb = inCol(pg.blocks[at], { id: uid('b'), type: 'text', html: '' });
+      pg.blocks.splice(at + 1, 0, nb);
+      state.selIds = [];
+      scheduleSavePage(pg.id);
+      render();
+      focusBlock(nb.id, true);
+    }
+    // 블록을 끌어 옮길 때 화면 위·아래 끝에 가면 저절로 스크롤된다(끝에 가까울수록 빠르게)
+    const EDGE = 110;
+    let dragY = 0, dragAt = 0, dragRaf = 0;
+    function dragScroll() {
+      dragRaf = 0;
+      if (!state.dragBlkId || Date.now() - dragAt > 600) return;
+      const top = container.querySelector('.mn-crumbs')?.getBoundingClientRect().bottom || 0, lo = Math.max(0, top) + EDGE, hi = window.innerHeight - EDGE;
+      const d = dragY < lo ? dragY - lo : dragY > hi ? dragY - hi : 0;
+      if (d) window.scrollBy({ top: Math.sign(d) * Math.ceil(Math.min(1, Math.abs(d) / EDGE) * 20), behavior: 'instant' });
+      dragRaf = requestAnimationFrame(dragScroll);
+    }
+    document.addEventListener('dragover', e => {
+      if (!state.dragBlkId) return;
+      dragY = e.clientY; dragAt = Date.now();
+      if (!dragRaf) dragRaf = requestAnimationFrame(dragScroll);
+    }, true);
     document.addEventListener('copy', e => copySel(e, false));
     document.addEventListener('cut', e => copySel(e, true));
     document.addEventListener('paste', pasteBlocks);
@@ -1048,6 +1092,7 @@
       }
       if (state.selIds.length && !inField && !t.isContentEditable) {
         if (e.key === 'Escape') clearSel();
+        else if (e.key === 'Enter' && !mod && !e.isComposing && isEditablePage(pg)) { e.preventDefault(); e.stopPropagation(); blankAfterSel(); }
         else if (e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); if (indent(state.selIds, e.shiftKey ? -1 : 1)) { scheduleSavePage(state.currentId); render(); } }
         else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); e.stopPropagation(); deleteSel(); }
       }
@@ -1282,6 +1327,13 @@
     }
 
     window.addEventListener('popstate', e => {
+      // 복사해 둔 위치 주소를 같은 창에 붙여 넣은 때(뒤로 가기는 기록에 mnPageId 가 있다)
+      const linked = !e.state && location.hash.startsWith('#mn=') ? decodeURIComponent(location.hash.slice(4)) : '';
+      if (linked && state.pages[linked]) {
+        try { history.replaceState({ mnPageId: linked, linked: 1 }, '', location.hash); } catch (err) {}
+        openPage(linked, { skipHistory: true });
+        return;
+      }
       // 복기 같은 다른 탭으로 옮길 때도 불린다 — 그때 상위 페이지로 바뀌면 보던 자리를 잃는다
       if (container.hidden || !/^#(mn=|note)/.test(location.hash)) return;
       const cur = state.pages[state.currentId];
@@ -1998,6 +2050,7 @@
           <div class="mn-share-wrap">
             <span id="mnSaveStatus" class="mn-hint" style="margin-right:4px">${esc(state.saveLabel)}</span>
             ${pg.page_type === 'page' && (pg.blocks || []).some(bigSheet) ? `<button id="mnSplitBtn" class="mn-btn" title="메모와 시트 배치 바꾸기">${isSplit(pg) ? '☰ 위아래로' : '◫ 나란히'}</button>` : ''}
+            <button id="mnLocBtn" class="mn-btn" title="이 페이지의 위치와 주소를 복사합니다. 클로드에게 붙여 넣으면 어느 페이지인지 압니다">위치 복사</button>
             <button id="mnFavBtn" class="mn-btn" title="즐겨찾기">${pg.is_fav ? '★' : '☆'}</button>
             <button id="mnShareBtn" class="mn-btn ${pg.is_shared ? 'pri' : ''}">${pg.is_shared ? '🔗 공유 중 ▾' : '🔗 공유 ▾'}</button>
             ${pg.page_type === 'page' ? `<button id="mnDelPageBtn" class="mn-btn" style="color:var(--mn-bad)" title="페이지 삭제">삭제</button>` : ''}
@@ -2432,6 +2485,14 @@
         focusBlock(nb.id, true);
       });
 
+      q('#mnLocBtn')?.addEventListener('click', async e => {
+        if (!pg) return;
+        const btn = e.currentTarget;
+        const text = `노트 위치: ${getBreadcrumb(pg.id).map(c => c.title || '제목 없음').join(' > ')}\n${shareBaseUrl}#mn=${encodeURIComponent(pg.id)}`;
+        try { await navigator.clipboard.writeText(text); } catch (err) { prompt('아래 글을 복사해 주세요.', text); return; }
+        btn.textContent = '복사했습니다';
+        setTimeout(() => { btn.textContent = '위치 복사'; }, 1800);
+      });
       q('#mnFavBtn')?.addEventListener('click', () => { if (pg) { pg.is_fav = !pg.is_fav; scheduleSavePage(pg.id); render(); } });
       q('#mnShareBtn')?.addEventListener('click', () => { state.shareMenuOpen = !state.shareMenuOpen; render(); });
       q('#mnShareClose')?.addEventListener('click', () => { state.shareMenuOpen = false; render(); });

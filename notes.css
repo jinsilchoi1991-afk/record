@@ -1081,3 +1081,6 @@ body.mn-in-pane .mn-wrap { min-height: 100vh; }
 .mn-tbl [data-tcell]:focus { box-shadow: inset 0 0 0 2px var(--mn-blue); }
 .mn-tbl [data-tcell].in { box-shadow: inset 0 0 0 999px rgba(35, 131, 226, 0.14); }
 .mn-mini.on, .mn-sh-tools button.on { background: var(--mn-blue); color: #fff; }
+
+/* 하위 페이지: 이름을 누르면 열리고, 오른쪽 빈 곳을 누르면 블록이 골라진다(엔터 = 아래에 빈 줄) */
+@media (min-width: 781px) { .mn-child-btn { flex: 0 1 auto; min-width: 0; } .mn-child-btn + .mn-blk-acts { margin-left: auto; } }
