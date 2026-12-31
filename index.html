@@ -108,12 +108,14 @@ td a:hover{text-decoration:underline}
 .goalbox b{font-size:13px;color:var(--sub);display:block;margin-bottom:4px}
 .goalbox textarea{min-height:60px;border:0;background:transparent;padding:0}
 .private{border-left:4px solid #c9ccd3}
-.rv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.rv2 .card{margin-top:0}
+/* 두 복기 카드가 같은 가로줄을 나눠 써서(subgrid) 1번은 1번끼리, 2번은 2번끼리 같은 높이에 놓인다 */
+.rv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;margin-bottom:14px}.rv2 .card{margin:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-row:span 10;grid-template-rows:subgrid;row-gap:0;align-content:start}
+.rvf[hidden]{display:none}.rvf{display:flex;flex-direction:column}.rvf textarea{flex:1 0 auto}
+.carry2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.carry2>div{min-width:0}.carry2 b.h{display:block;font-size:13.5px;margin-bottom:4px}.carry2>div+div{border-left:1px solid var(--soft);padding-left:14px}
 .rvf{margin-top:14px}.rvl{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.rvmv{margin-left:auto;border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:2px 4px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.rvmv:hover{color:var(--ink)}
 .rv2 textarea,.goalbox textarea{field-sizing:content}.rvmsg{margin:0}.rvmsg:empty{display:none}
-.rvtt{display:flex;gap:8px;align-items:center;margin-bottom:10px;background:var(--bg2);border-radius:10px;padding:6px 6px 6px 12px;font-size:14.5px}.rvtt span{flex:1;min-width:0;overflow-wrap:anywhere}.rvtt .btn{flex:none}
+.rvtt{display:flex;gap:8px;align-items:center;margin-bottom:10px;background:var(--bg2);border-radius:10px;padding:6px 6px 6px 12px;font-size:14.5px}.rvtt span{flex:1;min-width:0;overflow-wrap:anywhere}.rvtt .btn{flex:none}.rvtt a.btn{text-decoration:none;color:inherit}
 .rvpaste{display:flex;gap:8px;align-items:stretch}.rvpaste textarea{flex:1;min-width:0;min-height:44px;margin:0;border-style:dashed;resize:none}.rvpaste .btn{flex:none}
-.rvpic{display:flex;gap:10px;align-items:flex-end;margin-top:10px}.rvpic[hidden]{display:none}.rvpic img{max-width:min(260px,65%);border:1px solid var(--soft);border-radius:10px}
 #login{max-width:340px;margin:12vh auto;background:#fff;border:1px solid var(--soft);border-radius:18px;padding:26px}
 #login h1{font-size:19px;margin:0 0 14px}#login input{margin-bottom:10px;width:100%;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:10px}
 #login .btn{width:100%;padding:11px}#lerr{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
@@ -258,7 +260,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   body{font-size:15px}
   .top,.sub{padding-left:10px;padding-right:10px}.groups a{padding:12px 11px 9px}
   main{padding:12px 10px 70px}.card{padding:14px 13px;border-radius:14px}
-  .grid2,.rv2,.tt,.goalrow,.in3,.in2,.works{grid-template-columns:minmax(0,1fr)}
+  .rv2 .card{display:block}.rv2{row-gap:14px}.carry2>div+div{border-left:0;padding-left:0}
+  .grid2,.rv2,.carry2,.tt,.goalrow,.in3,.in2,.works{grid-template-columns:minmax(0,1fr)}
   .date{margin-left:0;width:100%}.date input{flex:1}
   .cal{gap:3px}.cal .d{min-height:56px;padding:4px 3px;border-radius:8px;font-size:11px;text-align:center}.cal .d b{font-size:12px}
   .cal .n2 .ci{display:none}.cal .hab{position:static;display:block;margin-top:2px}.cal .hab .ci{width:13px;height:13px;margin:0 1px}
@@ -333,8 +336,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <main>
 <section id="plan">
   <div class="card carry" id="carryCard">
-    <h2>어제 복기에 적은 "내일 해볼 것" <span class="hint">블로그·소문내기 모두</span></h2>
-    <div id="carry"></div>
+    <h2>어제 복기에 적은 "내일 해볼 것"</h2>
+    <div id="carry" class="carry2"></div>
     <div style="margin-top:8px"><button class="btn" id="carryMove">못 한 것 내일 날짜의 "내일 해볼 것"으로 넘기기</button></div>
   </div>
   <div class="grid2">
@@ -410,9 +413,9 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div class="card" id="rvBlog">
       <div class="hd"><h2>블로그 복기</h2>
         <div class="acts"><button class="btn pri" id="copyBtn">월부닷컴용 사진+글 복사</button></div></div>
-      <div class="rvtt"><span id="blogTitle"></span><button class="btn" id="blogTitleBtn">제목 복사</button></div>
-      <p class="hint rvmsg" id="copyMsg"></p>
-        <div class="rvf"><div class="rvl"><b>1. 오늘의 실행</b><button class="rvmv" data-mv="review.exec>sm.exec">소문내기로 옮기기</button></div><div class="hint" id="execAuto" style="margin:4px 0;white-space:pre-line"></div><textarea data-k="review.exec"></textarea></div>
+      <div class="rvtt"><span id="blogTitle"></span><button class="btn" id="blogTitleBtn">제목 복사</button><a class="btn" id="blogOpen" target="_blank" rel="noopener">월부닷컴 열기</a></div>
+      <div><div class="hint" id="execAuto" style="white-space:pre-line"></div><p class="hint rvmsg" id="copyMsg"></p></div>
+        <div class="rvf"><div class="rvl"><b>1. 오늘의 실행</b><button class="rvmv" data-mv="review.exec>sm.exec">소문내기로 옮기기</button></div><textarea data-k="review.exec"></textarea></div>
         <div class="rvf"><div class="rvl"><b>2. 잘한 점</b><button class="rvmv" data-mv="review.good>sm.good">소문내기로 옮기기</button></div><textarea data-k="review.good"></textarea></div>
         <div class="rvf"><div class="rvl"><b>3. 아쉬운 점</b><button class="rvmv" data-mv="review.bad>sm.bad">소문내기로 옮기기</button></div><textarea data-k="review.bad"></textarea></div>
         <div class="rvf"><div class="rvl"><b>4. 내일 해볼 것</b><span class="hint">한 줄에 하나</span><button class="rvmv" data-mv="review.next>sm.next">소문내기로 옮기기</button></div><textarea data-k="review.next"></textarea></div>
@@ -422,17 +425,15 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <div class="card" id="rvSm">
       <div class="hd"><h2>소문내기 복기</h2>
         <div class="acts"><button class="btn pri" id="smCopy">월부닷컴용 사진+글 복사</button></div></div>
-      <div class="rvtt"><span id="smTitle"></span><button class="btn" id="smTitleBtn">제목 복사</button></div>
-      <p class="hint rvmsg" id="smMsg"></p>
-      <div class="rvpaste"><textarea id="smPaste" rows="1" placeholder="워크북에서 '사진과 본문 복사'를 누르고 여기에 붙여넣기"></textarea><button class="btn" id="smPasteBtn">붙여넣기</button></div>
-      <div class="rvpic" id="smPic" hidden><img alt="워크북 카드 사진"><button class="btn" id="smPicX">사진 빼기</button></div>
-        <div class="rvf"><div class="rvl"><b>오늘의 실행</b><button class="rvmv" data-mv="sm.exec>review.exec">블로그로 옮기기</button></div><div class="hint" id="smAuto" style="margin:4px 0"></div><textarea data-k="sm.exec"></textarea></div>
-        <div class="rvf"><div class="rvl"><b>잘한 점</b><span class="hint">직접 적기</span><button class="rvmv" data-mv="sm.good>review.good">블로그로 옮기기</button></div><textarea data-k="sm.good"></textarea></div>
-        <div class="rvf"><div class="rvl"><b>아쉬운 점</b><span class="hint">직접 적기</span><button class="rvmv" data-mv="sm.bad>review.bad">블로그로 옮기기</button></div><textarea data-k="sm.bad"></textarea></div>
-        <div class="rvf" id="smMoney"><div class="rvl"><b>광고 숫자</b></div><textarea data-k="sm.money"></textarea></div>
-        <div class="rvf"><div class="rvl"><b>배운 점</b></div><textarea data-k="sm.learn"></textarea></div>
-        <div class="rvf"><div class="rvl"><b>앞으로 적용할 점</b></div><textarea data-k="sm.apply"></textarea></div>
-        <div class="rvf"><div class="rvl"><b>내일 해볼 것</b><span class="hint">한 줄에 하나</span><button class="rvmv" data-mv="sm.next>review.next">블로그로 옮기기</button></div><textarea data-k="sm.next"></textarea></div>
+      <div class="rvtt"><span id="smTitle"></span><button class="btn" id="smTitleBtn">제목 복사</button><a class="btn" id="smOpen" target="_blank" rel="noopener">월부닷컴 열기</a></div>
+      <div><div class="rvpaste"><textarea id="smPaste" rows="1" placeholder="워크북에서 '사진과 본문 복사'를 누르고 여기에 붙여넣기"></textarea><button class="btn" id="smPasteBtn">붙여넣기</button></div><div class="hint" id="smAuto"></div><p class="hint rvmsg" id="smMsg"></p></div>
+        <div class="rvf"><div class="rvl"><b>1. 오늘의 실행</b><button class="rvmv" data-mv="sm.exec>review.exec">블로그로 옮기기</button></div><textarea data-k="sm.exec"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>2. 잘한 점</b><span class="hint">직접 적기</span><button class="rvmv" data-mv="sm.good>review.good">블로그로 옮기기</button></div><textarea data-k="sm.good"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>3. 아쉬운 점</b><span class="hint">직접 적기</span><button class="rvmv" data-mv="sm.bad>review.bad">블로그로 옮기기</button></div><textarea data-k="sm.bad"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>4. 내일 해볼 것</b><span class="hint">한 줄에 하나</span><button class="rvmv" data-mv="sm.next>review.next">블로그로 옮기기</button></div><textarea data-k="sm.next"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>5. 배운 점</b></div><textarea data-k="sm.learn"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>6. 앞으로 적용할 점</b></div><textarea data-k="sm.apply"></textarea></div>
+        <div class="rvf" id="smMoney"><div class="rvl"><b>7. 광고 숫자</b></div><textarea data-k="sm.money"></textarea></div>
     </div>
   </div>
   <div class="card">
@@ -527,8 +528,8 @@ const DEFAULT_CHANNELS=[
  {g:"네이버",n:"네블3",prof:"Profile 7",t:"골프",goal:0,url:"https://blog.naver.com/parkgolf365guide"},
  {g:"네이버",n:"네블4",prof:"Profile 13",t:"정보24",goal:5,url:"https://blog.naver.com/bokji24guide"},
  {g:"네이버",n:"네블5",prof:"Profile 14",t:"이슈2",goal:5,url:"https://blog.naver.com/dkdtodn_"},
- {g:"카페",n:"트로트 카페",prof:"Profile 6",goal:5,url:"https://cafe.naver.com/hotstarissue"},
- {g:"카페",n:"복지나라 카페",prof:"Profile 7",goal:5,url:"https://cafe.naver.com/welfarenara24"},
+ {g:"카페",n:"트로트 카페",prof:"Default",goal:5,url:"https://cafe.naver.com/hotstarissue"},
+ {g:"카페",n:"복지나라 카페",prof:"Default",goal:5,url:"https://cafe.naver.com/welfarenara24"},
  {g:"기타",n:"클립",prof:"Profile 13",goal:5,url:"https://blog.naver.com/bokji24guide"},{g:"기타",n:"이지데이",goal:0,url:""},
  {g:"기타",n:"당근",goal:5,url:""},{g:"기타",n:"티스토리",goal:0,url:""},
  {g:"기타",n:"스레드",goal:0,url:"https://www.threads.com/"}];
@@ -573,11 +574,11 @@ const lines=s=>String(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
 
 /* 복기는 다음 날 적는다(12/12 에 12/11 복기). 그래서 그날 복기의 "내일 해볼 것"이 곧 그날 계획이다 */
 function renderCarry(){
-  const sm=lines(D["sm.next"]), items=[...new Set([...lines(D["review.next"]),...sm])], st=D["carry"]||{};
-  $("#carry").innerHTML=items.length?items.map((t,i)=>`<label><input type="checkbox" data-i="${i}" ${st[t]?"checked":""}><span class="${st[t]?"done":""}">${esc(t)}</span>${sm.includes(t)?' <span class="hint">소문내기</span>':""}</label>`).join("")
-    :'<span class="hint">이 날짜 복기의 "내일 해볼 것" 칸이 비어 있습니다.</span>';
-  $("#carryMove").hidden=!items.length;
-  $$("#carry input").forEach(c=>c.onchange=()=>{ const s={...(D["carry"]||{})}; s[items[c.dataset.i]]=c.checked; saveDay("carry",s,0); renderCarry(); });
+  const st=D["carry"]||{}, L=lines(D["review.next"]), R=lines(D["sm.next"]);
+  const col=(h,l)=>`<div><b class="h">${h}</b>${l.length?l.map(t=>`<label><input type="checkbox" data-t="${esc(t)}" ${st[t]?"checked":""}><span class="${st[t]?"done":""}">${esc(t)}</span></label>`).join(""):'<span class="hint">비어 있습니다.</span>'}</div>`;
+  $("#carry").innerHTML=col("블로그",L)+col("소문내기",R);
+  $("#carryMove").hidden=!(L.length+R.length);
+  $$("#carry input").forEach(c=>c.onchange=()=>{ const s={...(D["carry"]||{})}; s[c.dataset.t]=c.checked; saveDay("carry",s,0); renderCarry(); });
 }
 /* ── 오늘 임시저장 현황: content-auto 의 review_board.py --올리기 가 day_fields(ops.board)에 올린 것을 읽기만 한다.
    글 제목·키워드는 이 파일에 두지 않는다. 다음 단계 자리: 제목·썸네일 문구 저장(ops.edit), 시작 단추(ops.start) ── */
@@ -771,7 +772,9 @@ $("#routineAdd").onclick=()=>{ const v=$("#routineNew").value.trim(); if(!v) ret
 const channels=()=>{ const s=S["channels"]||DEFAULT_CHANNELS;   // 저장해 둔 목록에 없어도 스레드는 붙인다(2026-12-17)
   return s.some(c=>c.n==="스레드")?s:[...s,DEFAULT_CHANNELS.find(d=>d.n==="스레드")]; };
 const dflt=c=>DEFAULT_CHANNELS.find(d=>d.n===c.n)||{};
-const profOf=c=>c.prof!=null?c.prof:(dflt(c).prof||""), urlOf=c=>c.url||dflt(c).url||"";   // 저장해 둔 채널 목록에 없으면 기본값
+/* 두 카페는 부매니저 계정(네블1)으로 연다(2026-12-31). 저장해 둔 목록에 옛 매니저 프로필이 남아 있으면 바꿔 읽는다 */
+const OLD_CAFE=c=>/^(Profile 6\|.*cafe\.naver\.com\/hotstarissue|Profile 7\|.*cafe\.naver\.com\/welfarenara24)/.test(c.prof+"|"+urlOf(c));
+const profOf=c=>c.prof!=null&&!OLD_CAFE(c)?c.prof:(dflt(c).prof||(OLD_CAFE(c)?"Default":"")), urlOf=c=>c.url||dflt(c).url||"";   // 저장해 둔 채널 목록에 없으면 기본값
 const topicOf=c=>c.t!=null?c.t:((DEFAULT_CHANNELS.find(d=>d.n===c.n)||{}).t||"");   // 주제(이름 옆 작은 글씨)
 const MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 /* 크롬 프로필로 열기(recordopen://)는 도우미를 등록한 컴퓨터에서만 된다(scripts/register_recordopen.ps1). 이 브라우저에서 켰을 때만 쓰고, 기본은 그냥 새 탭 */
@@ -781,6 +784,8 @@ const useProf=()=>{ try{ return !MOBILE&&localStorage.getItem(PROF_KEY)==="1"; }
 const hoursOf=c=>Object.values(Y["time"]||{}).reduce((t,v)=>t+(v&&v.c===c?0.5:0),0);   // 시간표 한 칸 = 30분
 const postLine=()=>{ const cnt=Y["posts"]||{}; let t=0,g=0; channels().forEach(c=>{ t+=+cnt[c.n]||0; g+=+c.goal||0; });
   return `어제 쓴 글 ${t}개 / 목표 ${g}개\n어제 투자시간: 블로그 ${hoursOf("부업·블로그")}시간`; };
+/* 워크북 카드 사진은 화면에 그리지 않고 월부닷컴용 복사에만 쓴다 */
+const smNote=()=>{ $("#smAuto").textContent=[smLine()&&smLine()+" (자동)",D["sm.img"]&&"워크북 사진은 복사할 때만 함께 들어갑니다"].filter(Boolean).join(" · "); };
 const smLine=()=>{ const h=hoursOf("부업·소문내기"); return h?`어제 투자시간: 소문내기 ${h}시간`:""; };
 function renderPosts(){
   const ch=channels(), cnt=D["posts"]||{};
@@ -793,9 +798,9 @@ function renderPosts(){
       <td><input class="num" type="number" min="0" data-i="${i}" value="${n}"></td><td><button class="plus" data-i="${i}">+1</button></td>
       <td>${n>=(+c.goal||0)&&!off?"✅ ":""}${+c.goal||0}</td></tr>`;}).join("");
   $("#postSum").textContent=`합계 ${tot} / 목표 ${goal}`;
-  const po=$("#profOpt"); if(po){ $("#profOptWrap").hidden=MOBILE; po.checked=useProf(); po.onchange=()=>{ try{ po.checked?localStorage.setItem(PROF_KEY,"1"):localStorage.removeItem(PROF_KEY); }catch(e){} renderPosts(); }; }
+  const po=$("#profOpt"); if(po){ $("#profOptWrap").hidden=MOBILE; po.checked=useProf(); po.onchange=()=>{ try{ po.checked?localStorage.setItem(PROF_KEY,"1"):localStorage.removeItem(PROF_KEY); }catch(e){} renderPosts(); renderReview(); }; }
   $("#execAuto").textContent=postLine()+"\n(자동 · 복사할 때 맨 위에 들어갑니다)";
-  $("#smAuto").textContent=smLine()?smLine()+" (자동)":"";
+  smNote();
   const set=(i,v)=>{ const p={...(D["posts"]||{})}; p[ch[i].n]=Math.max(0,+v||0); saveDay("posts",p,300); };
   $$("#posts .num").forEach(e=>e.onchange=()=>{ set(e.dataset.i,e.value); renderPosts(); });
   $$("#posts .plus").forEach(e=>e.onclick=()=>{ set(e.dataset.i,(+(D["posts"]||{})[ch[e.dataset.i].n]||0)+1); renderPosts(); });
@@ -915,16 +920,20 @@ function sumTime(){
 }
 
 /* 월부닷컴 글 제목: 복기는 전날 것을 적으므로 날짜는 화면 날짜의 전날 */
-const rvTitle=t=>{ const [,m,d]=shift(day,-1).split("-"); return `[월부이브] ${+m}/${+d} ${t}`; };
+const rvTitle=sm=>{ const [,m,d]=shift(day,-1).split("-"); return sm?`${+m}월 ${+d}일 소문내기 복기`:`[월부이브] ${+m}/${+d} 블로그 수익인증`; };
 [["#blogTitle","#copyMsg"],["#smTitle","#smMsg"]].forEach(([id,msg])=>$(id+"Btn").onclick=async()=>{ try{ await navigator.clipboard.writeText($(id).textContent); say(msg,"제목을 복사했습니다.",4000); }catch(e){ say(msg,"복사하지 못했습니다. 제목을 직접 골라 복사해 주세요."); } });
+/* 월부닷컴 게시판 열기: 채널 링크와 같은 도우미로 '진실' 크롬 프로필(Profile 9)에서 연다. 폰이나 도우미를 안 켠 브라우저는 그냥 새 탭 */
+const WEOLBU_PROF="Profile 9", WEOLBU=[["#blogOpen","https://weolbu.com/community?nav=4033","#copyMsg"],["#smOpen","https://weolbu.com/community?nav=5100","#smMsg"]];
+WEOLBU.forEach(([id,,msg])=>$(id).addEventListener("click",()=>{ if(!useProf()&&!MOBILE) say(msg,"지금 쓰는 크롬 창에서 열었습니다. '진실' 프로필로 열려면 계획 탭 채널 표 아래의 '정해 둔 크롬 프로필로 열기'를 켜 주세요.",9000); }));
 let rvLast=null;   // 마지막으로 커서를 둔 칸(줄 옮기기용)
 function renderReview(){
   $$("[data-k]").forEach(e=>{ e.value=(e.dataset.k==="memo.mine"&&!("memo.mine" in D))?oldMemo():(D[e.dataset.k]||""); e.onfocus=()=>{ rvLast=e; };
     e.oninput=()=>{ saveDay(e.dataset.k,e.value); if(/\.next$/.test(e.dataset.k)) renderCarry(); }; });
   $$("[data-s]").forEach(e=>{ if(e.tagName!=="TEXTAREA"||!e.dataset.s.startsWith("goal.")) return; e.value=S[e.dataset.s]||""; e.oninput=()=>saveSet(e.dataset.s,e.value); });
   $("#affirm").placeholder=Y["review.affirm"]||"";
-  $("#blogTitle").textContent=rvTitle("블로그 수익인증"); $("#smTitle").textContent=rvTitle("소문내기 복기");
-  $("#smMoney").hidden=!String(D["sm.money"]||"").trim(); $("#smPic").hidden=!D["sm.img"]; if(D["sm.img"]) $("#smPic img").src=D["sm.img"];
+  $("#blogTitle").textContent=rvTitle(); $("#smTitle").textContent=rvTitle(1);
+  WEOLBU.forEach(([id,u])=>{ const a=$(id), on=useProf(); a.href=on?"recordopen://open?p="+encodeURIComponent(WEOLBU_PROF)+"&u="+encodeURIComponent(u):u; on?a.removeAttribute("target"):a.target="_blank"; });
+  $("#smMoney").hidden=!String(D["sm.money"]||"").trim(); smNote();
 }
 const say=(sel,t,ms=6000)=>{ const e=$(sel); e.textContent=t; clearTimeout(e._t); e._t=setTimeout(()=>e.textContent="",ms); };
 /* 커서가 있는 줄(여러 줄을 골랐으면 그 줄들)을 반대쪽 복기의 같은 칸으로 보낸다 */
@@ -956,9 +965,9 @@ async function smTake(text,pic){
   if(lost.length&&!confirm("소문내기 칸에 이미 적은 내용이 있습니다. 워크북 글로 바꿀까요?\n워크북 글에 없는 칸(보통 잘한 점·아쉬운 점)은 그대로 둡니다.")) return;
   const d=day; let img=""; if(pic) try{ img=await smShrink(pic); }catch(e){ console.error(e); }
   if(d!==day) return;   // 사진을 줄이는 사이 날짜를 옮겼으면 넣지 않는다
-  keys.forEach(k=>saveDay(k,f[k],0)); if(img) saveDay("sm.img",img,0);
+  keys.forEach(k=>saveDay(k,f[k],0)); if((D["sm.img"]||"")!==img&&(img||keys.length)) saveDay("sm.img",img,0);
   renderReview(); renderCarry(); $("#smPaste").value="";
-  say("#smMsg",(keys.length?(n?`워크북 글을 ${keys.length}칸에 나눠 넣었습니다.`:"제목을 찾지 못해 '오늘의 실행'에 통째로 넣었습니다."):"")+(img?" 사진도 넣었습니다.":" 사진은 들어오지 않았습니다."),9000); }
+  say("#smMsg",(keys.length?(n?`워크북 글을 ${keys.length}칸에 나눠 넣었습니다.`:"제목을 찾지 못해 '오늘의 실행'에 통째로 넣었습니다."):"")+(img?" 사진은 화면에 두지 않고 복사할 때만 함께 들어갑니다.":""),9000); }
 const fileUrl=b=>new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=no; r.readAsDataURL(b); });
 $("#rvSm").addEventListener("paste",async e=>{ const c=e.clipboardData, t=c.getData("text/plain"), h=c.getData("text/html"), file=[...c.files].find(x=>/^image\//.test(x.type));
   if(e.target.id!=="smPaste"&&smParse(t).n<2&&!(file&&!t)) return;   // 다른 칸에 붙이는 보통 글은 그대로 둔다
@@ -968,7 +977,6 @@ $("#smPasteBtn").onclick=async()=>{ try{ let t="",pic=""; for(const it of await 
       if(it.types.includes("text/html")) pic=htmlPic(await (await it.getType("text/html")).text())||pic;
       const im=it.types.find(x=>/^image\//.test(x)); if(im&&!pic) pic=await fileUrl(await it.getType(im)); }
     await smTake(t,pic); }catch(e){ console.warn(e); $("#smPaste").focus(); say("#smMsg","브라우저가 막았습니다. 점선 칸에 직접 붙여넣어 주세요."); } };
-$("#smPicX").onclick=()=>{ saveDay("sm.img","",0); renderReview(); };
 
 /* 월부닷컴용 복사: 사진과 글을 한 번에. 워크북의 '사진과 본문 복사'와 같은 방식(사진을 글 안에 담는다) */
 let SHOTS=[], SHOTDAY="";
@@ -980,7 +988,7 @@ $("#copyBtn").onclick=()=>{
   copyRich(parts,"#copyMsg",fit?SHOTS.map(c=>c.toDataURL("image/jpeg",.92)):[],fit?"":why);
 };
 $("#smCopy").onclick=()=>{ const dash=v=>lines(v).map(l=>/^[-•]/.test(l)?l:"- "+l).join("\n");
-  const parts=[["오늘의 실행",[smLine(),D["sm.exec"]].filter(Boolean).join("\n")],["오늘의 광고 숫자",D["sm.money"]],["배운 점",D["sm.learn"]],["앞으로 적용할 점",D["sm.apply"]],["잘한 점",D["sm.good"]],["아쉬운 점",D["sm.bad"]],["내일 해볼 것",D["sm.next"]]]
+  const parts=[["오늘의 실행",[smLine(),D["sm.exec"]].filter(Boolean).join("\n")],["잘한 점",D["sm.good"]],["아쉬운 점",D["sm.bad"]],["내일 해볼 것",D["sm.next"]],["배운 점",D["sm.learn"]],["앞으로 적용할 점",D["sm.apply"]],["오늘의 광고 숫자",D["sm.money"]]]
     .map(([h,v])=>[h,dash(v)]).filter(([,v])=>v).map(([h,v],i)=>[`${i+1}. ${h}`,v]);
   copyRich(parts,"#smMsg",D["sm.img"]?[D["sm.img"]]:[],D["sm.img"]?"":"워크북 사진이 없어 글만 담았습니다."); };
 /* 굵은 제목 + 줄글을 서식 그대로 복사(월부닷컴 게시판에 붙여 넣는 용도) — 복기·독서가 같이 쓴다. pics 는 글 맨 위에 차례로 들어간다 */
