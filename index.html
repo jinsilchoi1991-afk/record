@@ -116,7 +116,7 @@ td a:hover{text-decoration:underline}
 .carry2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.carry2>div{min-width:0}.carry2 b.h{display:block;font-size:13.5px;margin-bottom:4px}.carry2>div+div{border-left:1px solid var(--soft);padding-left:14px}
 .rvf{margin-top:14px}.rvl{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.rvmv{margin-left:auto;border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:2px 4px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.rvmv:hover{color:var(--ink)}
 .rv2 textarea,.goalbox textarea{field-sizing:content}.rvmsg{margin:0}.rvmsg:empty{display:none}
-.rvtt{display:flex;gap:8px;align-items:center;margin-bottom:10px;background:var(--bg2);border-radius:10px;padding:6px 6px 6px 12px;font-size:14.5px}.rvtt span{flex:1;min-width:0;overflow-wrap:anywhere}.rvtt .btn{flex:none}.rvtt a.btn{text-decoration:none;color:inherit}
+.rvtt{display:flex;gap:8px;align-items:center;margin-bottom:10px;background:var(--bg2);border-radius:10px;padding:8px 12px;font-size:14.5px}.rvtt span{flex:1;min-width:0;overflow-wrap:anywhere}.rv2 .hd .btn{box-sizing:border-box;height:36px;display:inline-flex;align-items:center;justify-content:center;line-height:1.2}.rv2 .hd a.btn{text-decoration:none;color:inherit}@media(max-width:760px){.rv2 .hd .acts{margin-left:0;width:100%;flex-wrap:nowrap}.rv2 .hd .btn{flex:1 1 auto;padding-left:8px;padding-right:8px;text-align:center;white-space:nowrap}}
 .smi{font-size:14px}.smi-paste{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.smi-row,.smi-ev,.smi-foot{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--soft)}.smi-foot b.pos{color:var(--ok)}.smi-foot b.neg{color:var(--bad)}.smi-row .n{font-weight:600}.smi .v{margin-left:auto;white-space:nowrap}.smi .v input,.smi input.m{width:112px;text-align:right;display:inline-block;padding:6px 9px;margin-right:4px}.smi input.m{width:136px;text-align:left;margin:0}.smi-ev .v{margin-left:0}.smi-ev .d{min-width:84px;font-variant-numeric:tabular-nums}.smi-ev em{font-style:normal;font-size:12.5px;color:var(--sub)}.smi-ev em.new{color:var(--ok)}.smi-ev em.bad{color:var(--bad)}.smi-pick{background:var(--bg2);border-radius:10px;padding:10px 12px;margin:0 0 8px}
 .cal .d .inc{display:block;width:fit-content;max-width:100%;overflow:hidden;border-radius:5px;padding:0 5px;margin:1px 0;font-size:11.5px;line-height:1.55;font-weight:600}.inc.zero{background:#fbe3e1;color:#a3271c}.inc.inv{background:#fdebd3;color:#8a4b00}.inc i{font-style:normal;font-weight:500}#incNote:empty{display:none}
 @media(max-width:760px){.cal .d .inc{margin:1px auto;padding:0 3px;font-size:10px;line-height:1.3;white-space:normal;word-break:keep-all}.inc i{display:none}}
@@ -421,8 +421,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   <div class="rv2">
     <div class="card" id="rvBlog">
       <div class="hd"><h2>블로그 복기</h2>
-        <div class="acts"><button class="btn pri" id="copyBtn">월부닷컴용 사진+글 복사</button></div></div>
-      <div class="rvtt"><span id="blogTitle"></span><button class="btn" id="blogTitleBtn">제목 복사</button><a class="btn" id="blogOpen" target="_blank" rel="noopener">월부닷컴 열기</a></div>
+        <div class="acts"><a class="btn" id="blogOpen" target="_blank" rel="noopener">월부닷컴 열기</a><button class="btn" id="blogTitleBtn">제목 복사</button><button class="btn pri" id="copyBtn">사진+글 복사</button></div></div>
+      <div class="rvtt"><span id="blogTitle"></span></div>
       <div><div class="hint" id="execAuto" style="white-space:pre-line"></div><p class="hint rvmsg" id="copyMsg"></p></div>
         <div class="rvf two"><div class="rvl"><b>1. 오늘의 실행</b><button class="rvmv" data-mv="review.exec>sm.exec">소문내기로 옮기기</button></div><div class="oxl" data-ox="review"></div><textarea data-k="review.exec"></textarea></div>
         <div class="rvf"><div class="rvl"><b>2. 잘한 점</b><button class="rvmv" data-mv="review.good>sm.good">소문내기로 옮기기</button></div><textarea data-k="review.good"></textarea></div>
@@ -433,8 +433,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     </div>
     <div class="card" id="rvSm">
       <div class="hd"><h2>소문내기 복기</h2>
-        <div class="acts"><button class="btn pri" id="smCopy">월부닷컴용 사진+글 복사</button></div></div>
-      <div class="rvtt"><span id="smTitle"></span><button class="btn" id="smTitleBtn">제목 복사</button><a class="btn" id="smOpen" target="_blank" rel="noopener">월부닷컴 열기</a></div>
+        <div class="acts"><a class="btn" id="smOpen" target="_blank" rel="noopener">월부닷컴 열기</a><button class="btn" id="smTitleBtn">제목 복사</button><button class="btn pri" id="smCopy">사진+글 복사</button></div></div>
+      <div class="rvtt"><span id="smTitle"></span></div>
       <div><div class="rvpaste"><textarea id="smPaste" rows="1" placeholder="워크북에서 '사진과 본문 복사'를 누르고 여기에 붙여넣기"></textarea><button class="btn" id="smPasteBtn">붙여넣기</button></div><div class="hint" id="smAuto"></div><p class="hint rvmsg" id="smMsg"></p></div>
         <div class="rvf"><div class="rvl"><b>1. 오늘의 실행</b><button class="rvmv" data-mv="sm.exec>review.exec">블로그로 옮기기</button></div><div class="oxl" data-ox="sm"></div><textarea data-k="sm.exec"></textarea></div>
         <div class="rvf"><div class="rvl"><b>2. 오늘의 광고 숫자</b></div><textarea data-k="sm.money"></textarea></div>
