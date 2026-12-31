@@ -125,7 +125,7 @@
     fit(ctx, money(net, true), 64, 218, 952, 122, 54, 800, profitColor(net));
     fit(ctx, kept ? `매출의 ${kept}%가 남음` : "텐핑 매출 − 광고비", 64, 312, 952, 36, 28, 500, "#626a74");
 
-    // 전환율 = DB ÷ 클릭, DB 옆 괄호에 넣는다. 목표는 초보 2.5%, 고수 10%(2027-01-01 사용자 지정)라 그 밑은 빨강, 10% 부터 초록
+    // 전환율 = DB ÷ 클릭, DB 옆 괄호에 넣는다. 글자는 검정(2027-01-01 사용자 지정). 목표는 초보 2.5%, 고수 10%
     const ad = d.ad || {};
     const rate = ad.click > 0 && ad.db != null ? Math.round(ad.db / ad.click * 1000) / 10 : null;
     const stripH = 46;
@@ -173,7 +173,7 @@
         const list = [[label, 500, 32, "#626a74", 14], [`${Math.round(v).toLocaleString("ko-KR")}${unit}`, 700, 38, "#252a30", 0]];
         if (label === "DB" && rate != null) {
           list[1][4] = 10;
-          list.push([`(${Number.isInteger(rate) ? rate : rate.toFixed(1)}%)`, 700, 38, rate >= 10 ? "#1f845a" : rate >= 2.5 ? NAVY : "#c9372c", 0]);
+          list.push([`(${Number.isInteger(rate) ? rate : rate.toFixed(1)}%)`, 700, 38, "#252a30", 0]);
         }
         return list.map((it) => {
           ctx.font = `${it[1]} ${it[2]}px ${font}`;
