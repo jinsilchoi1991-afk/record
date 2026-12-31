@@ -1,6 +1,7 @@
 /* 그림 고치기: 썸네일(1:1), 워프 썸네일(1400x800), 버튼(폭 1080)을 글자만 넣어 그린다.
    틀은 모두 여기서 canvas 로 직접 그린다. 사진은 이 화면 안에서만 쓰고 어디에도 올리지 않는다.
-   PicMaker.open({title, file, words:{l1,l2,cta,kw}, saved, fav, onPick(칸, 기록), onFav(목록)}) */
+   PicMaker.open({title, file, words:{l1,l2,cta,kw}, saved, fav, onPick(칸, 기록), onFav(목록)})
+   into 를 주면 덮는 창 대신 그 자리에 탭처럼 붙고, kinds 로 보여 줄 종류를 고른다 */
 const PicMaker=(()=>{
 "use strict";
 /* ── 글꼴과 색 ── */
@@ -134,6 +135,7 @@ const LABEL={l1:"윗줄",l2:"가운데 줄",cta:"행동 문구",d:"작은 안내
 
 function draw(cv,fr,s,px){ const k=px?px/fr.W:1; cv.width=Math.round(fr.W*k); cv.height=Math.round(fr.H*k); const x=cv.getContext("2d"); x.scale(k,k); x.fillStyle="#fff"; x.fillRect(0,0,fr.W,fr.H);
   const w={}; for(const n in LABEL) w[n]=wordOf(s,n).replace(/\s+/g," ").trim();
+  if(!Object.values(w).some(Boolean)) Object.assign(w,LABEL);   // 아무것도 안 썼을 때는 줄 이름으로 모양만 보여 준다
   E={x,W:fr.W,H:fr.H,w,z:s.z,f:FONTS[s.font],pal:PALS[s.pal],ph:s.photo&&s.kind!=="btn"?{img:px?s.photo.sm:s.photo.lg,k:s.pk,pos:s.pp}:null}; fr.f(); }
 /* 버튼 글자는 직접 고치기 전까지 썸네일 문구를 따라간다 */
 function wordOf(s,n){ if(s.w[n]!=null) return s.w[n]; const t=k=>String(s.w[k]||"").trim();
@@ -180,10 +182,11 @@ async function setPhoto(file){ if(!file) return; if(s.kind==="btn"){ say("사진
 function picked(){ if(!o.onPick) return ""; const f=frame(), k=kind(), w={}; k.keys.forEach(n=>w[n]=wordOf(s,n).trim());
   const r={"틀":f.id,"색":PALS[s.pal].id,"글꼴":FONTS[s.font].id,"문구":w}; if(s.photo&&s.kind!=="btn") r["사진"]=true; o.onPick(k.rec,r); return ` 이 글에 ${k.rec==="워프"?"워프 썸네일":k.rec} ${f.id} 로 적어 두었습니다.`; }
 const fileName=()=>`${(o.file||"그림").replace(/[\\/:*?"<>|\s]+/g,"_").slice(0,40)}_${kind().rec}_${frame().id}.png`;
-async function copy(){ say("복사하는 중…"); const b=blob();
+const blank=()=>{ if(kind().keys.some(k=>wordOf(s,k).trim())) return false; say("글자를 먼저 써 주세요.",1); return true; };
+async function copy(){ if(blank()) return; say("복사하는 중…"); const b=blob();
   try{ if(!navigator.clipboard||!window.ClipboardItem) throw new Error("no clipboard"); await navigator.clipboard.write([new ClipboardItem({"image/png":b})]); say("그림을 복사했습니다. 네이버 글에 붙여넣으세요."+picked()); }
   catch(e){ console.warn(e); b.catch(()=>{}); say("이 브라우저에서는 그림 복사가 안 됩니다. '사진으로 저장'을 눌러 주세요.",1); } }
-async function save(){ say("저장하는 중…");
+async function save(){ if(blank()) return; say("저장하는 중…");
   try{ const b=await blob(), name=fileName(), file=new File([b],name,{type:"image/png"});
     if(IOS&&navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file]}); }catch(e){ if(e.name==="AbortError"){ say("저장을 그만두었습니다."); return; } throw e; } say("창에서 '이미지 저장'을 누르면 사진에 들어갑니다."+picked()); return; }
     const a=document.createElement("a"), u=URL.createObjectURL(b); a.href=u; a.download=name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),60000);
@@ -205,7 +208,8 @@ function onInput(ev){ const d=ev.target.dataset;
   else if(d.ph){ s[d.ph]=ev.target.value/100; update(); }
   else if(d.font!=null){ s.font=+ev.target.value; update(); }
   else if(ev.target.type==="file"){ setPhoto(ev.target.files[0]); ev.target.value=""; } }
-function onPaste(ev){ const it=[...((ev.clipboardData||{}).items||[])].find(i=>i.kind==="file"&&i.type.startsWith("image/")); if(!it) return; ev.preventDefault(); ev.stopImmediatePropagation(); setPhoto(it.getAsFile()); }
+const shown=()=>el&&el.getClientRects().length>0;
+function onPaste(ev){ if(!shown()) return; const it=[...((ev.clipboardData||{}).items||[])].find(i=>i.kind==="file"&&i.type.startsWith("image/")); if(!it) return; ev.preventDefault(); ev.stopImmediatePropagation(); setPhoto(it.getAsFile()); }
 function onKey(ev){ if(ev.key==="Escape"&&!ev.isComposing){ ev.preventDefault(); close(); return; } if(ev.altKey&&ev.code==="KeyQ"){ ev.preventDefault(); ev.stopImmediatePropagation(); return; }
   if(ev.key!=="Tab") return; const f=[...el.querySelectorAll("button,input,select")].filter(x=>x.offsetParent); if(!f.length) return; const a=f[0], z=f[f.length-1];   // 탭 키가 뒤 화면으로 새지 않게
   if(ev.shiftKey&&document.activeElement===a){ ev.preventDefault(); z.focus(); } else if(!ev.shiftKey&&document.activeElement===z){ ev.preventDefault(); a.focus(); } }
@@ -217,9 +221,10 @@ function open(opt){ if(el) return; o={fav:[],...opt,fav:[...(opt.fav||[])]};
     const same=r=>r&&r["기준"]===base&&r["문구"]?r["문구"]:{}, t={l1:w.l1||"",l2:w.l2||"",cta:w.cta||"",...same(last)}, b=same(sv["버튼"]), fr=(k,d)=>KINDS[k].list.some(f=>f.id===(sv[KINDS[k].rec]||{})["틀"])?sv[KINDS[k].rec]["틀"]:d;
     s={kind:"sq",base,kw:w.kw||"",w:{l1:t.l1,l2:t.l2,cta:t.cta,...(b.d!=null?{d:b.d}:{}),...(b.e!=null?{e:b.e}:{})},z:{},fr:{sq:fr("sq","T1"),wide:fr("wide","T1"),btn:fr("btn","B1")},pal:id(PALS.findIndex(p=>p.id===look["색"])),font:id(FONTS.findIndex(f=>f.id===look["글꼴"])),photo:null,pk:.55,pp:.5}; drafts.set(o.id,s); }
   if(o.onPick){ const pick=o.onPick; o.onPick=(k,r)=>pick(k,{...r,"기준":base}); }
-  el=document.createElement("div"); el.className="pm"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-label","그림 고치기");
-  el.innerHTML=`<div class="pm-top"><h2>그림 고치기${o.title?` <span>${h(o.title)}</span>`:""}</h2><button class="btn" data-do="close">닫기</button></div>
-  <div class="pm-body"><div class="pm-stage"><div class="seg pm-kinds">${Object.entries(KINDS).map(([k,v])=>`<button data-kind="${k}">${v.name}</button>`).join("")}</div>
+  const kinds=o.kinds||Object.keys(KINDS), into=o.into; if(!kinds.includes(s.kind)) s.kind=kinds[0];
+  el=document.createElement("div"); el.className=into?"pm pm-in":"pm"; if(!into){ el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); } el.setAttribute("aria-label","그림 고치기");
+  el.innerHTML=(into?"":`<div class="pm-top"><h2>그림 고치기${o.title?` <span>${h(o.title)}</span>`:""}</h2><button class="btn" data-do="close">닫기</button></div>`)+`
+  <div class="pm-body"><div class="pm-stage">${kinds.length>1?`<div class="seg pm-kinds">${kinds.map(k=>`<button data-kind="${k}">${KINDS[k].name}</button>`).join("")}</div>`:""}
     <div class="pm-view"><div class="pm-big"><canvas></canvas><img alt="지금 고른 그림" hidden></div></div><div class="pm-name"></div>
     <div class="pm-acts"><p class="pm-msg" role="status"></p><div><button class="btn pri" data-do="copy">그림 복사</button><button class="btn" data-do="save">사진으로 저장</button><button class="btn" data-do="mix">다른 틀로 섞기</button></div></div></div>
   <div class="pm-side"><div class="card pm-fields"></div>
@@ -228,11 +233,12 @@ function open(opt){ if(el) return; o={fav:[],...opt,fav:[...(opt.fav||[])]};
       <div class="pm-photo"><div class="pm-lb">바탕 사진</div><div class="pm-r"><button class="btn" data-do="pick">사진 고르기</button><span class="hint">${PHONE?"내 사진에서 고릅니다.":"복사한 사진은 Ctrl+V 로 바로 들어갑니다."}</span></div><input type="file" accept="image/*" hidden>
         <div class="pm-phset" hidden><label>사진 진하게<input type="range" min="10" max="100" data-ph="pk"></label><label>사진 위치<input type="range" min="0" max="100" data-ph="pp"></label><button class="btn" data-do="nophoto">사진 빼기</button></div></div></div>
     <div class="card"><div class="pm-lb">틀 <span class="hint">누르면 크게 보입니다. 별표를 달면 앞에 고정됩니다.</span></div><div class="pm-gal"></div></div></div></div>`;
-  el.onclick=onClick; el.oninput=onInput; scrollY0=window.scrollY; document.body.append(el); document.documentElement.classList.add("pm-on");
-  window.addEventListener("paste",onPaste,true); window.addEventListener("keydown",onKey,true); history.pushState({pm:1},""); window.addEventListener("popstate",onPop);
+  el.onclick=onClick; el.oninput=onInput; scrollY0=window.scrollY; (into||document.body).append(el); window.addEventListener("paste",onPaste,true);
+  if(into){ const top=()=>el&&el.style.setProperty("--top",document.querySelector("header").offsetHeight+"px"); top(); o.top=top; window.addEventListener("resize",top); fields(); gallery(); update(); return; }
+  document.documentElement.classList.add("pm-on"); window.addEventListener("keydown",onKey,true); history.pushState({pm:1},""); window.addEventListener("popstate",onPop);
   fields(); gallery(); update(); q("[data-do=close]").focus({preventScroll:true}); }
-function shut(){ if(!el) return; const done=o.onClose; clearTimeout(idle); cancelAnimationFrame(raf); serial++; window.removeEventListener("paste",onPaste,true); window.removeEventListener("keydown",onKey,true); window.removeEventListener("popstate",onPop); el.remove(); el=null; URL.revokeObjectURL(url); url=""; document.documentElement.classList.remove("pm-on"); if(done) done();
+function shut(){ if(!el) return; const done=o.onClose, inside=o.into; if(o.top) window.removeEventListener("resize",o.top); clearTimeout(idle); cancelAnimationFrame(raf); serial++; window.removeEventListener("paste",onPaste,true); window.removeEventListener("keydown",onKey,true); window.removeEventListener("popstate",onPop); el.remove(); el=null; URL.revokeObjectURL(url); url=""; document.documentElement.classList.remove("pm-on"); if(done) done(); if(inside) return;
   const y=scrollY0, keep=()=>window.scrollTo(0,y); keep(); window.addEventListener("scroll",keep,{once:true}); setTimeout(()=>window.removeEventListener("scroll",keep),300); }   // 뒤로 가기가 주소의 #inflow 자리로 화면을 옮겨서, 보던 자리로 되돌린다
 function close(){ if(history.state&&history.state.pm) history.back(); else shut(); }
-return {open,KINDS,PALS,FONTS};
+return {open,shut,KINDS,PALS,FONTS};
 })();

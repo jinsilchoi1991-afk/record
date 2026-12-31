@@ -12,7 +12,7 @@
 <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="./notes.css?v=1231a">
-<link rel="stylesheet" href="./pic.css?v=1231a">
+<link rel="stylesheet" href="./pic.css?v=1231b">
 <style>
 :root{--bg:#f7f8f9;--bg2:#f1f2f4;--card:#fff;--line:#dddfe4;--soft:#e9ebef;--ink:#091227;--ink2:#48546e;--sub:#656f85;--mute:#9aa1ae;
   --navy:#1f2633;--blue:#2f6fed;--blue-soft:#e8f0fe;--ok:#1f845a;--bad:#c9372c;--amber:#b45309}
@@ -322,7 +322,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   <div class="sub" id="subBar">
     <div class="seg" id="segData" hidden><button data-snap="today">오늘 요약</button><button data-snap="net">순수익</button><button data-snap="invalid">무효관리</button><button data-snap="push">푸시 수익</button><button data-snap="campaign">캠페인</button><button data-snap="organic">오가닉</button></div>
     <div class="seg" id="segReview"><button id="vPlan" class="on">계획</button><button id="vReview">복기</button><button id="vMonth">이번 달</button><button id="vGoal">목표</button></div>
-    <div class="seg" id="segInflow" hidden><button data-k="이슈" class="on">이슈</button><button data-k="정보">정보</button><button data-k="">전체</button></div>
+    <div class="seg" id="segInflow" hidden><button data-pic="thumb">썸네일</button><button data-pic="btn">버튼</button><button data-k="이슈" class="on">이슈</button><button data-k="정보">정보</button><button data-k="">전체</button></div>
     <div class="seg" id="segIncome" hidden><button data-in="sum" class="on">수입요약</button><button data-in="pay">입금확인</button><button data-in="work">업무내역</button><button data-in="five">5년비교</button><button data-in="fin">재무제표</button></div>
     <div class="date" id="dateBar">
       <button id="dPrev" aria-label="전날">◀</button><input type="date" id="dPick"><button id="dNext" aria-label="다음 날">▶</button><button id="dToday">오늘</button>
@@ -367,7 +367,9 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 </section>
 
 <section id="inflow" hidden>
-  <div class="card" id="goCard"><div class="hd"><h2>바로가기 <span class="hint" id="goHint"></span></h2><div class="acts"><button class="btn" id="picNew">새 그림 만들기</button></div></div><div id="goLinks"></div></div>
+  <div id="picTab" hidden></div>
+  <div id="inflowMain">
+  <div class="card" id="goCard"><h2>바로가기 <span class="hint" id="goHint"></span></h2><div id="goLinks"></div></div>
   <div class="card" id="opsCard" hidden>
     <h2><span id="opsDay"></span> 글 현황 <span class="hint" id="opsAt"></span></h2>
     <div id="opsSum"></div>
@@ -390,6 +392,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
     <p class="hint" id="kwMsg" style="margin:8px 0 0"></p>
   </details>
   <p class="hint">제목과 썸네일 문구는 '고치기'로 바꿔 저장하면 노트북이 읽어 반영합니다. 썸네일과 버튼 그림은 '그림 고치기'에서 만들어 복사한 뒤 네이버 글에 직접 바꿔 넣습니다.</p>
+  </div>
 </section>
 
 <section id="review" hidden>
@@ -503,7 +506,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <script src="./db.js?v=1223b"></script>
 <script src="./pdfview.js?v=1223b"></script>
 <script src="./notes.js?v=1231a"></script>
-<script src="./pic.js?v=1231a"></script>
+<script src="./pic.js?v=1231b"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -575,6 +578,7 @@ function renderCarry(){
 }
 /* ── 오늘 임시저장 현황: content-auto 의 review_board.py --올리기 가 day_fields(ops.board)에 올린 것을 읽기만 한다.
    글 제목·키워드는 이 파일에 두지 않는다. 다음 단계 자리: 제목·썸네일 문구 저장(ops.edit), 시작 단추(ops.start) ── */
+let picTab="";   // 외부유입 아래 줄에서 열어 둔 그림 탭(썸네일 "thumb", 버튼 "btn", 없으면 "")
 let opsCopy=[], opsOpen=null, opsShowDone=false, opsKind="이슈";
 const OPS_COLS=["블로그","카페","QR","클립","당근"], OPS_MK=["블로그","카페"], opsCol=c=>c&&!/워프/.test(c);
 const opsObj=k=>{ let v=D[k]; if(typeof v==="string"){ try{ v=JSON.parse(v); }catch(e){ v=null; } } return v&&typeof v==="object"?v:null; };
@@ -615,7 +619,7 @@ function renderOps(){ renderGo();
   renderKw(); opsDaysSync();
   const b=opsObj("ops.board");
   const card=$("#opsCard"), posts=b&&Array.isArray(b["글"])?b["글"]:[], vis=p=>!opsKind||p["종류"]===opsKind, shown=posts.filter(vis);
-  $$("#segInflow button").forEach(x=>{ const k=x.dataset.k, n=k?posts.filter(p=>p["종류"]===k).length:posts.length; x.textContent=(k||"전체")+(posts.length?" "+n:""); x.classList.toggle("on",k===opsKind); });
+  $$("#segInflow [data-k]").forEach(x=>{ const k=x.dataset.k, n=k?posts.filter(p=>p["종류"]===k).length:posts.length; x.textContent=(k||"전체")+(posts.length?" "+n:""); x.classList.toggle("on",!picTab&&k===opsKind); });
   if(!b||(!posts.length&&!b["요약"])){ card.hidden=true; $("#opsNone").hidden=false; return; }
   card.hidden=false; $("#opsNone").hidden=true; opsCopy=[];
   const cp=t=>{ t=String(t||"").trim(); if(!t) return ""; opsCopy.push(t); return `<button class="ob-cp" data-i="${opsCopy.length-1}">복사</button>`; };
@@ -666,17 +670,21 @@ function renderOps(){ renderGo();
     +(nDone?`<div style="margin-top:10px"><button class="btn" data-a="showdone">${opsShowDone?"완료한 글 숨기기":`완료한 글 ${nDone}개 보기`}</button></div>`:"")
     +(shown.length&&nDone===shown.length&&!opsShowDone?'<p class="hint" style="margin:8px 0 0">모든 글을 완료로 표시했습니다.</p>':"");
 }
-$("#segInflow").onclick=ev=>{ const bt=ev.target.closest("button"); if(!bt) return; opsKind=bt.dataset.k; opsOpen=null; renderOps(); };
+$("#segInflow").onclick=ev=>{ const bt=ev.target.closest("button"); if(!bt) return; showPicTab(bt.dataset.pic||""); if(bt.dataset.pic) return; opsKind=bt.dataset.k; opsOpen=null; renderOps(); };
 $("#opsSum").onclick=ev=>{ const bt=ev.target.closest(".ob-mk"), b=opsObj("ops.board"), p=bt&&b&&(b["글"]||[])[bt.dataset.mp]; if(!p) return;
   const all={...(opsObj("ops.mark")||{})}, key=opsKey(p), row={...(all[key]||{})}, c=bt.dataset.mc, nx=(c==="블로그"?{"":"예약","예약":"발행","발행":""}:{"":"발행","예약":"발행","발행":""})[row[c]||""];
   if(nx) row[c]=nx; else delete row[c]; if(Object.keys(row).length) all[key]=row; else delete all[key];
   saveDay("ops.mark",all,300); renderOps(); };
-function openPic(p,key){ const e=p?opsEdits()[key]||{}:{}, et=e["썸네일"]||{}, th=(p&&p["썸네일"])||{}, v=k=>String(et[k]!=null?et[k]:(th[k]||"")).trim();
+function openPic(p,key,more={}){ const e=p?opsEdits()[key]||{}:{}, et=e["썸네일"]||{}, th=(p&&p["썸네일"])||{}, v=k=>String(et[k]!=null?et[k]:(th[k]||"")).trim();
   PicMaker.open({id:p?day+"|"+key:"new",title:p?p["키워드"]||"":"",file:p?p["키워드"]||"":"",words:{l1:v("l1"),l2:v("l2"),cta:v("cta"),kw:p?String(p["키워드"]||"").trim():""},saved:p?opsPics()[key]:null,
     fav:Array.isArray(S["pic.fav"])?S["pic.fav"]:[],onFav:l=>saveSet("pic.fav",l,0),
     onPick:p?(k,r)=>{ const all={...opsPics()}; all[key]={...(all[key]||{}),[k]:{...r,"때":opsNow()}}; saveDay("ops.pic",{"고친때":opsNow(),"글":all},0); }:null,
-    onClose:()=>{ if(p&&!opsOpen) renderOps(); }}); }
-$("#picNew").onclick=()=>openPic(null,"");
+    onClose:()=>{ if(p&&!opsOpen) renderOps(); },...more}); }
+/* 썸네일·버튼 탭: 글을 고르지 않고 빈 채로 만드는 화면. 두 탭은 치던 글자를 같이 쓴다 */
+function showPicTab(k){ if(k===picTab) return; if(picTab) PicMaker.shut(); picTab=k;
+  $("#picTab").hidden=!k; $("#inflowMain").hidden=!!k; $("#dateBar").hidden=!!k;
+  $$("#segInflow button").forEach(b=>b.classList.toggle("on",k?b.dataset.pic===k:b.dataset.k===opsKind)); window.scrollTo(0,0);
+  if(k) openPic(null,"",{into:$("#picTab"),kinds:k==="btn"?["btn"]:["sq","wide"]}); }
 $("#opsPosts").onclick=async ev=>{
   const box=ev.target.closest(".ob-post"), b=opsObj("ops.board"), p=box&&b&&(b["글"]||[])[box.dataset.p], a=(ev.target.closest("[data-a]")||{dataset:{}}).dataset.a;
   const cd=ev.target.closest("[data-cand]"); if(cd&&box){ box.querySelector('[data-f="블로그제목"]').value=cd.dataset.cand; return; }
@@ -1637,7 +1645,7 @@ function group(g,sub){
   if(grpNow&&grpNow!==g){ grpY[grpNow]=window.scrollY; grpSub[grpNow]=location.hash.slice(1); if(grpNow!=="note") grpPrev=grpNow; }
   const back=grpNow==="note"&&g!=="note"; grpNow=g; if(back&&!sub) sub=grpSub[g];
   ["Data","Review","Inflow","Sites","Income","Note"].forEach(n=>$("#g"+n).classList.toggle("on",n.toLowerCase()===g));
-  $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#segInflow").hidden=g!=="inflow"; $("#dateBar").hidden=g!=="review"&&g!=="inflow"; $("#subBar").hidden=g==="sites"||g==="note"; document.querySelector("main").classList.toggle("wide",g==="note");
+  $("#segData").hidden=g!=="data"; $("#segReview").hidden=g!=="review"; $("#segIncome").hidden=g!=="income"; $("#segInflow").hidden=g!=="inflow"; $("#dateBar").hidden=g!=="review"&&(g!=="inflow"||!!picTab); $("#subBar").hidden=g==="sites"||g==="note"; document.querySelector("main").classList.toggle("wide",g==="note");
   if(g==="data") showSnap(sub||"today");
   else if(g==="sites") showSnap("sites");
   else if(g==="inflow"){ hideAll(); $("#inflow").hidden=false; location.hash="inflow"; loadOpsDays(); }
