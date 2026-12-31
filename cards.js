@@ -59,6 +59,7 @@
   // 제목 상자 색: 블로그 = 수익인증 파란 창, 소문내기 = 대표 이미지 바탕(같은 분홍)
   const BLUE = "#3367c5";
   const PINK = "#b23a6c";
+  const NAVY = "#223168";   // 텐핑 로고 색
 
   function header(ctx, title, date, color) {
     ctx.textAlign = "left";
@@ -72,114 +73,6 @@
     ctx.font = `500 32px ${font}`;
     ctx.fillText(date || "", 1016, 92, 300);
     ctx.textAlign = "left";
-  }
-
-  function selectedDateIndices(length) {
-    if (length <= 7) return Array.from({ length }, (_, i) => i);
-    const count = Math.min(5, length);
-    const result = [];
-    for (let i = 0; i < count; i++) {
-      result.push(Math.round(i * (length - 1) / (count - 1)));
-    }
-    return [...new Set(result)];
-  }
-
-  function drawBars(ctx, rawBars, chart, options = {}) {
-    const source = Array.isArray(rawBars) ? rawBars.slice(-14) : [];
-    const bars = source.length ? source : [{ d: "", v: null }];
-    const values = bars.map((b) => b.v == null ? null : Number(b.v) || 0);
-    const finite = values.filter((v) => v != null);
-    let min = Math.min(0, ...finite);
-    let max = Math.max(0, ...finite);
-
-    if (min === max) {
-      min = -1;
-      max = 1;
-    }
-
-    const lastValue = values[values.length - 1];
-    const labelReserve = lastValue == null ? 0 : 54;
-    const plotTop = chart.y + (lastValue > 0 ? labelReserve : 0);
-    const plotBottom = chart.y + chart.h - (lastValue < 0 ? labelReserve : 0);
-    const dataRange = max - min || 1;
-    const pad = dataRange * 0.12;
-    min -= pad;
-    max += pad;
-
-    const plotHeight = Math.max(40, plotBottom - plotTop);
-    const yFor = (v) => plotTop + ((max - v) / (max - min)) * plotHeight;
-    const zeroY = yFor(0);
-
-    ctx.strokeStyle = "#d8dde3";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(chart.x, zeroY);
-    ctx.lineTo(chart.x + chart.w, zeroY);
-    ctx.stroke();
-
-    const step = chart.w / bars.length;
-    const barW = Math.min(options.maxBarWidth || 68, step * 0.56);
-
-    bars.forEach((bar, i) => {
-      const x = chart.x + step * i + (step - barW) / 2;
-      const v = values[i];
-
-      if (v == null) {
-        ctx.fillStyle = "#dce1e6";
-        ctx.beginPath();
-        ctx.arc(x + barW / 2, zeroY, 6, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        const y = yFor(v);
-        const top = Math.min(y, zeroY);
-        const h = Math.max(5, Math.abs(zeroY - y));
-        let color;
-        if (options.saleColors) {
-          color = i === bars.length - 1
-            ? (v > 0 ? PINK : v < 0 ? "#8793a2" : "#b4bcc9")
-            : (v > 0 ? "#e87ba4" : "#b4bcc9");
-        }
-        rounded(ctx, x, top, barW, h, 8, color);
-      }
-    });
-
-    const labelY = chart.y + chart.h + (options.dateOffset || 30);
-    const dateIndices = selectedDateIndices(bars.length);
-    ctx.fillStyle = "#727983";
-    ctx.font = `500 28px ${font}`;
-    ctx.textAlign = "center";
-    dateIndices.forEach((i) => {
-      ctx.fillText(
-        bars[i].d || "",
-        chart.x + step * (i + 0.5),
-        labelY,
-        Math.max(54, step * 0.95)
-      );
-    });
-
-    if (lastValue != null) {
-      const lastX = chart.x + chart.w;
-      const lastY = yFor(lastValue);
-      const label = money(lastValue, true);
-      const labelYForLast = lastValue >= 0
-        ? Math.max(chart.y + 20, lastY - 30)
-        : Math.min(chart.y + chart.h - 18, lastY + 30);
-      fit(
-        ctx,
-        label,
-        lastX,
-        labelYForLast,
-        Math.min(260, chart.w),
-        36,
-        28,
-        700,
-        profitColor(lastValue),
-        "right"
-      );
-    }
-
-    ctx.textAlign = "left";
-    return { bars, labelY };
   }
 
   function drawMetrics(ctx, metrics, topY) {
@@ -241,15 +134,18 @@
     const ctx = context(c);
     header(ctx, "소문내기 순수익", d.date, PINK);
 
+    // 텐핑 매출 − 광고비 = 순수익 세 띠(2027-01-01 사용자가 고른 8번). 순수익 띠는 플러스 초록, 마이너스 빨강
     const net = Number(d.net) || 0;
-    fit(ctx, money(net, true), 64, 218, 952, 122, 54, 800, profitColor(net));
-    const saleText = d.sale == null ? "텐핑 매출 –" : `텐핑 매출 ${money(d.sale)}`;
-    fit(ctx, `${saleText} − 광고비 ${money(d.cost)}`, 64, 312, 952, 36, 28, 500, "#626a74");
-
-    drawBars(ctx, d.bars, { x: 64, y: 370, w: 952, h: 400 }, {
-      saleColors: true,
-      dateOffset: 36
-    });
+    const band = (y, h, bg, label, text, ink, size) => {
+      rounded(ctx, 64, y, 952, h, 18, bg);
+      fit(ctx, label, 104, y + h / 2, 230, 40, 30, 600, ink);
+      fit(ctx, text, 976, y + h / 2, 640, size, 54, 800, ink, "right");
+    };
+    band(164, 150, NAVY, "텐핑 매출", money(d.sale), "#ffffff", 76);
+    fit(ctx, "−", 540, 342, 100, 56, 40, 700, "#8b929a", "center");
+    band(370, 150, "#eef1f4", "광고비", money(d.cost), "#626a74", 76);
+    fit(ctx, "=", 540, 548, 100, 56, 40, 700, "#8b929a", "center");
+    band(576, 264, net ? profitColor(net) : "#6b7480", "순수익", money(net, true), "#ffffff", 124);
 
     drawMetrics(ctx, [
       ["오늘 부업 총수익", d.day],
