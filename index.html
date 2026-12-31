@@ -108,9 +108,9 @@ td a:hover{text-decoration:underline}
 .goalbox b{font-size:13px;color:var(--sub);display:block;margin-bottom:4px}
 .goalbox textarea{min-height:60px;border:0;background:transparent;padding:0}
 .private{border-left:4px solid #c9ccd3}
-/* 두 복기 카드가 같은 가로줄을 나눠 써서(subgrid) 1번은 1번끼리, 2번은 2번끼리 같은 높이에 놓인다 */
+/* 두 복기 카드가 같은 가로줄을 나눠 써서(subgrid) 같은 항목끼리 같은 높이에 놓인다. 블로그엔 광고 숫자가 없어 1번이 소문내기 1·2번 두 줄을 차지한다(.two) */
 .rv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;margin-bottom:14px}.rv2 .card{margin:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-row:span 10;grid-template-rows:subgrid;row-gap:0;align-content:start}
-.rvf[hidden]{display:none}.rvf{display:flex;flex-direction:column}.rvf textarea{flex:1 0 auto}
+.rvf{display:flex;flex-direction:column}.rvf.two{grid-row:span 2}.rvf textarea{flex:1 0 auto}
 .carry2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.carry2>div{min-width:0}.carry2 b.h{display:block;font-size:13.5px;margin-bottom:4px}.carry2>div+div{border-left:1px solid var(--soft);padding-left:14px}
 .rvf{margin-top:14px}.rvl{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.rvmv{margin-left:auto;border:0;background:transparent;color:var(--sub);font-size:12.5px;padding:2px 4px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.rvmv:hover{color:var(--ink)}
 .rv2 textarea,.goalbox textarea{field-sizing:content}.rvmsg{margin:0}.rvmsg:empty{display:none}
@@ -422,7 +422,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
         <div class="acts"><button class="btn pri" id="copyBtn">월부닷컴용 사진+글 복사</button></div></div>
       <div class="rvtt"><span id="blogTitle"></span><button class="btn" id="blogTitleBtn">제목 복사</button><a class="btn" id="blogOpen" target="_blank" rel="noopener">월부닷컴 열기</a></div>
       <div><div class="hint" id="execAuto" style="white-space:pre-line"></div><p class="hint rvmsg" id="copyMsg"></p></div>
-        <div class="rvf"><div class="rvl"><b>1. 오늘의 실행</b><button class="rvmv" data-mv="review.exec>sm.exec">소문내기로 옮기기</button></div><textarea data-k="review.exec"></textarea></div>
+        <div class="rvf two"><div class="rvl"><b>1. 오늘의 실행</b><button class="rvmv" data-mv="review.exec>sm.exec">소문내기로 옮기기</button></div><textarea data-k="review.exec"></textarea></div>
         <div class="rvf"><div class="rvl"><b>2. 잘한 점</b><button class="rvmv" data-mv="review.good>sm.good">소문내기로 옮기기</button></div><textarea data-k="review.good"></textarea></div>
         <div class="rvf"><div class="rvl"><b>3. 아쉬운 점</b><button class="rvmv" data-mv="review.bad>sm.bad">소문내기로 옮기기</button></div><textarea data-k="review.bad"></textarea></div>
         <div class="rvf"><div class="rvl"><b>4. 내일 해볼 것</b><span class="hint">한 줄에 하나</span><button class="rvmv" data-mv="review.next>sm.next">소문내기로 옮기기</button></div><textarea data-k="review.next"></textarea></div>
@@ -435,12 +435,12 @@ tr.now td{background:var(--blue-soft);font-weight:700}
       <div class="rvtt"><span id="smTitle"></span><button class="btn" id="smTitleBtn">제목 복사</button><a class="btn" id="smOpen" target="_blank" rel="noopener">월부닷컴 열기</a></div>
       <div><div class="rvpaste"><textarea id="smPaste" rows="1" placeholder="워크북에서 '사진과 본문 복사'를 누르고 여기에 붙여넣기"></textarea><button class="btn" id="smPasteBtn">붙여넣기</button></div><div class="hint" id="smAuto"></div><p class="hint rvmsg" id="smMsg"></p></div>
         <div class="rvf"><div class="rvl"><b>1. 오늘의 실행</b><button class="rvmv" data-mv="sm.exec>review.exec">블로그로 옮기기</button></div><textarea data-k="sm.exec"></textarea></div>
-        <div class="rvf"><div class="rvl"><b>2. 잘한 점</b><span class="hint">직접 적기</span><button class="rvmv" data-mv="sm.good>review.good">블로그로 옮기기</button></div><textarea data-k="sm.good"></textarea></div>
-        <div class="rvf"><div class="rvl"><b>3. 아쉬운 점</b><span class="hint">직접 적기</span><button class="rvmv" data-mv="sm.bad>review.bad">블로그로 옮기기</button></div><textarea data-k="sm.bad"></textarea></div>
-        <div class="rvf"><div class="rvl"><b>4. 내일 해볼 것</b><span class="hint">한 줄에 하나</span><button class="rvmv" data-mv="sm.next>review.next">블로그로 옮기기</button></div><textarea data-k="sm.next"></textarea></div>
-        <div class="rvf"><div class="rvl"><b>5. 배운 점</b></div><textarea data-k="sm.learn"></textarea></div>
-        <div class="rvf"><div class="rvl"><b>6. 앞으로 적용할 점</b></div><textarea data-k="sm.apply"></textarea></div>
-        <div class="rvf" id="smMoney"><div class="rvl"><b>7. 광고 숫자</b></div><textarea data-k="sm.money"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>2. 오늘의 광고 숫자</b></div><textarea data-k="sm.money"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>3. 잘한 점</b><span class="hint">직접 적기</span><button class="rvmv" data-mv="sm.good>review.good">블로그로 옮기기</button></div><textarea data-k="sm.good"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>4. 아쉬운 점</b><span class="hint">직접 적기</span><button class="rvmv" data-mv="sm.bad>review.bad">블로그로 옮기기</button></div><textarea data-k="sm.bad"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>5. 내일 해볼 것</b><span class="hint">한 줄에 하나</span><button class="rvmv" data-mv="sm.next>review.next">블로그로 옮기기</button></div><textarea data-k="sm.next"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>6. 배운 점</b></div><textarea data-k="sm.learn"></textarea></div>
+        <div class="rvf"><div class="rvl"><b>7. 앞으로 적용할 점</b></div><textarea data-k="sm.apply"></textarea></div>
     </div>
   </div>
   <div class="card">
@@ -947,7 +947,7 @@ function renderReview(){
   $("#affirm").placeholder=Y["review.affirm"]||"";
   $("#blogTitle").textContent=rvTitle(); $("#smTitle").textContent=rvTitle(1);
   WEOLBU.forEach(([id,u])=>{ const a=$(id), on=useProf(); a.href=on?"recordopen://open?p="+encodeURIComponent(WEOLBU_PROF)+"&u="+encodeURIComponent(u):u; on?a.removeAttribute("target"):a.target="_blank"; });
-  $("#smMoney").hidden=!String(D["sm.money"]||"").trim(); smNote();
+  smNote();
 }
 const say=(sel,t,ms=6000)=>{ const e=$(sel); e.textContent=t; clearTimeout(e._t); e._t=setTimeout(()=>e.textContent="",ms); };
 /* 커서가 있는 줄(여러 줄을 골랐으면 그 줄들)을 반대쪽 복기의 같은 칸으로 보낸다 */
@@ -960,7 +960,7 @@ $$("[data-mv]").forEach(b=>b.onclick=()=>{ const [from,to]=b.dataset.mv.split(">
   rvLast=null; say(msg,`"${part.length>24?part.slice(0,24)+"…":part}" 옮겼습니다.`); });
 
 /* 워크북 글을 칸별로 나눈다. 워크북 본문은 "1. 제목" 다음 줄부터 "- 내용" 모양이다 */
-const SM_HEAD=[[/^오늘의 실행$/,"sm.exec"],[/^오늘의 (수익|광고 숫자)$/,"sm.money"],[/배운 점$/,"sm.learn"],[/적용할 점$/,"sm.apply"],[/^잘한 점$/,"sm.good"],[/^아쉬운 점$/,"sm.bad"],[/^내일 해 ?볼 것$/,"sm.next"]];
+const SM_HEAD=[[/^오늘의 실행$/,"sm.exec"],[/^오늘의 (수익|광고 ?숫자)$/,"sm.money"],[/배운 점$/,"sm.learn"],[/적용할 점$/,"sm.apply"],[/^잘한 점$/,"sm.good"],[/^아쉬운 점$/,"sm.bad"],[/^내일 해 ?볼 것$/,"sm.next"]];
 function smParse(text){ const out={}; let k=null, n=0;
   String(text||"").replace(/\r/g,"").split("\n").forEach(l=>{ const m=/^\s*\d+\.\s*(.+?)\s*$/.exec(l), h=m&&SM_HEAD.find(([r])=>r.test(m[1]));
     if(h){ k=h[1]; n++; out[k]=out[k]||[]; return; }
@@ -1005,7 +1005,7 @@ $("#copyBtn").onclick=()=>{
   copyRich(parts,"#copyMsg",fit?SHOTS.map(c=>c.toDataURL("image/jpeg",.92)):[],fit?"":why);
 };
 $("#smCopy").onclick=()=>{ const dash=v=>lines(v).map(l=>/^[-•]/.test(l)?l:"- "+l).join("\n");
-  const parts=[["오늘의 실행",[smLine(),D["sm.exec"]].filter(Boolean).join("\n")],["잘한 점",D["sm.good"]],["아쉬운 점",D["sm.bad"]],["내일 해볼 것",D["sm.next"]],["배운 점",D["sm.learn"]],["앞으로 적용할 점",D["sm.apply"]],["오늘의 광고 숫자",D["sm.money"]]]
+  const parts=[["오늘의 실행",[smLine(),D["sm.exec"]].filter(Boolean).join("\n")],["오늘의 광고 숫자",D["sm.money"]],["잘한 점",D["sm.good"]],["아쉬운 점",D["sm.bad"]],["내일 해볼 것",D["sm.next"]],["배운 점",D["sm.learn"]],["앞으로 적용할 점",D["sm.apply"]]]
     .map(([h,v])=>[h,dash(v)]).filter(([,v])=>v).map(([h,v],i)=>[`${i+1}. ${h}`,v]);
   copyRich(parts,"#smMsg",D["sm.img"]?[D["sm.img"]]:[],D["sm.img"]?"":"워크북 사진이 없어 글만 담았습니다."); };
 /* 굵은 제목 + 줄글을 서식 그대로 복사(월부닷컴 게시판에 붙여 넣는 용도) — 복기·독서가 같이 쓴다. pics 는 글 맨 위에 차례로 들어간다 */
