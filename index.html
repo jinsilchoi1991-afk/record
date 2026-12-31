@@ -125,6 +125,11 @@ td a:hover{text-decoration:underline}
 @media(max-width:760px){.cal .d .inc{margin:1px auto;padding:0 3px;font-size:10px;line-height:1.3;white-space:normal;word-break:keep-all}.inc i{display:none}}
 #mNet{margin:4px 0 12px;font-size:15px;font-weight:600}#mNet b{font-size:22px;margin:0 10px 0 4px;letter-spacing:-.02em}#mNet b.pos{color:var(--ok)}#mNet b.neg{color:var(--bad)}#mNet span{display:inline-block;color:var(--sub);font-size:13.5px;font-weight:400}
 #adIn:focus{outline:2px solid var(--blue);outline-offset:-2px}.adg{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0}.adg label{display:flex;align-items:center;gap:8px;font-weight:600}.adg label.q>span:first-child{color:var(--bad)}.adg .v{margin:0;font-weight:400}.adg .v input{width:92px}.smi select{width:auto;padding:6px 9px}
+.shq .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}.shq .h .btn{margin-left:auto}.shq .l{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.shq figure{position:relative;margin:0;width:132px}.shq img{display:block;width:132px;height:92px;object-fit:cover;object-position:top;border:2px solid var(--line);border-radius:8px;background:#fff}.shq figcaption{font-size:12px;line-height:1.35;margin-top:4px;color:var(--sub);overflow-wrap:anywhere}
+.shq .read img{border-color:var(--blue)}.shq .read figcaption{color:var(--blue);font-weight:600}.shq .done img{border-color:var(--ok)}.shq .done figcaption{color:var(--ok);font-weight:600}.shq .ask img,.shq .miss img{border-color:var(--bad)}.shq .ask figcaption,.shq .miss figcaption{color:var(--bad);font-weight:600}
+.shq figure>button{position:absolute;top:5px;right:5px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(9,18,39,.72);color:#fff;font-size:15px;line-height:1;cursor:pointer;padding:0}
+#shToast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#091227;color:#fff;border-radius:999px;padding:11px 20px;font-size:14.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:90;max-width:calc(100vw - 32px);text-align:center}#shToast.on{opacity:1;transform:translate(-50%,0)}
 .rvpaste{display:flex;gap:8px;align-items:stretch}.rvpaste textarea{flex:1;min-width:0;min-height:44px;margin:0;border-style:dashed;resize:none}.rvpaste .btn{flex:none}
 #login{max-width:340px;margin:12vh auto;background:#fff;border:1px solid var(--soft);border-radius:18px;padding:26px}
 #login h1{font-size:19px;margin:0 0 14px}#login input{margin-bottom:10px;width:100%;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:10px}
@@ -143,7 +148,7 @@ td a:hover{text-decoration:underline}
 .mnav{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}.mnav h2{margin:0;min-width:110px;text-align:center}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:8px}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 svg text{font-size:11px;fill:#656f85}
-.shots{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.shots figure{margin:0;display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:100%}.shots canvas{height:210px;max-width:100%;width:auto;border:1px solid var(--soft);border-radius:10px}
+.nets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.nets>div{min-width:0}.nets canvas{display:block;width:100%;height:auto;max-width:520px;margin:0 auto;border:1px solid var(--soft);border-radius:10px}.nets .b{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.nets .no{border:1px dashed var(--line);border-radius:10px;padding:28px 16px;text-align:center;color:var(--sub);font-size:14px;margin:0}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .fact{background:var(--bg);border-radius:12px;padding:10px 12px;min-width:0}.fact span{font-size:12.5px;color:var(--sub);display:block}.fact b{font-size:19px;font-weight:700;display:block;font-variant-numeric:tabular-nums}.fact small{font-size:12px;color:var(--ink2);display:block}
 /* 데이터·목표·승인 화면 부품 */
@@ -271,7 +276,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   .top,.sub{padding-left:10px;padding-right:10px}.groups a{padding:12px 11px 9px}
   main{padding:12px 10px 70px}.card{padding:14px 13px;border-radius:14px}
   .rv2 .card{display:block}.rv2{row-gap:14px}.carry2>div+div{border-left:0;padding-left:0}
-  .grid2,.rv2,.carry2,.tt,.goalrow,.in3,.in2,.works{grid-template-columns:minmax(0,1fr)}
+  .nets,.grid2,.rv2,.carry2,.tt,.goalrow,.in3,.in2,.works{grid-template-columns:minmax(0,1fr)}
   .date{margin-left:0;width:100%}.date input{flex:1}
   .cal{gap:3px}.cal .d{min-height:56px;padding:4px 3px;border-radius:8px;font-size:11px;text-align:center}.cal .d b{font-size:12px}
   .cal .n2 .ci{display:none}.cal .hab{position:static;display:block;margin-top:2px}.cal .hab .ci{width:13px;height:13px;margin:0 1px}
@@ -415,9 +420,9 @@ tr.now td{background:var(--blue-soft);font-weight:700}
       <div class="acts"><span class="hint" id="factMsg"></span><button class="btn" id="factFill">1번 칸에 넣기</button></div></div>
     <div class="facts" id="facts"></div>
   </div>
-  <div class="card" id="shotCard" hidden>
-    <div class="hd"><h2>수익인증 사진 <span class="hint" id="shotAt"></span> <span class="hint">· 아래 블로그 복사 단추에 모두 함께 담깁니다</span></h2><span class="hint" id="shotMsg"></span></div>
-    <div class="shots" id="shots"></div>
+  <div class="card" id="shotCard">
+    <div class="hd"><h2>순수익 <span class="hint" id="shotAt"></span></h2><span class="hint" id="shotMsg" aria-live="polite"></span></div>
+    <div class="nets"><div id="netBlog"><p class="hint">불러오는 중입니다.</p></div><div id="netSmn"><p class="hint">불러오는 중입니다.</p></div></div>
   </div>
   <div class="card smi" id="adIn" tabindex="0" aria-label="애드포스트 수익"></div>
   <div class="card smi" id="smIn"></div>
@@ -525,7 +530,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <script src="./pdfview.js?v=1223b"></script>
 <script src="./notes.js?v=1231g"></script>
 <script src="./pic.js?v=1231e"></script>
-<script src="./smn.js?v=0101b"></script>
+<script src="./cards.js?v=0101c"></script>
+<script src="./smn.js?v=0101c"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -801,8 +807,7 @@ const postLine=()=>{ const cnt=Y["posts"]||{}; let t=0,g=0; channels().forEach(c
   return `어제 쓴 글 ${t}개 / 목표 ${g}개\n어제 투자시간: 블로그 ${hoursOf("부업·블로그")}시간`; };
 /* 채널별 개수는 복기 화면에서만 보인다(2027-01-01) — 복사하는 글에는 합계만 들어간다 */
 const postByCh=()=>{ const cnt=Y["posts"]||{}, l=channels().filter(c=>+cnt[c.n]>0).map(c=>`${c.n} ${+cnt[c.n]}`); return l.length?"채널별: "+l.join(" · "):""; };
-/* 워크북 카드 사진은 화면에 그리지 않고 월부닷컴용 복사에만 쓴다 */
-const smNote=()=>{ $("#smAuto").textContent=[smLine()&&smLine()+" (자동)",D["sm.img"]&&"워크북 사진은 복사할 때만 함께 들어갑니다"].filter(Boolean).join(" · "); };
+const smNote=()=>{ $("#smAuto").textContent=smLine()?smLine()+" (자동)":""; };
 const smLine=()=>{ const h=hoursOf("부업·소문내기"); return h?`어제 투자시간: 소문내기 ${h}시간`:""; };
 function renderPosts(){
   const ch=channels(), cnt=D["posts"]||{};
@@ -945,11 +950,15 @@ const rvTitle=sm=>{ const [,m,d]=shift(day,-1).split("-"); return sm?`${+m}월 $
 const WEOLBU_PROF="Default", WEOLBU=[["#blogOpen","https://weolbu.com/community?nav=4033","#copyMsg"],["#smOpen","https://weolbu.com/community?nav=5100","#smMsg"]];
 WEOLBU.forEach(([id,,msg])=>$(id).addEventListener("click",()=>{ if(!useProf()&&!MOBILE) say(msg,"지금 쓰는 크롬 창에서 열었습니다. Jinsil Eve Choi 프로필로 열려면 계획 탭 채널 표 아래의 '정해 둔 크롬 프로필로 열기'를 켜 주세요.",9000); }));
 /* 어제 화면에서 적은 '내일 해볼 것'을 오늘 복기 1번 칸 위에 보이고 O·X 를 매긴다(2027-01-01). 글 칸과 따로 저장해 워크북 글을 붙여도 남는다.
-   O·X = 그날 기록 review.ox / sm.ox {"할 일":"O"|"X"|""}. 안 매긴 것은 계획 탭에서 체크해 둔 것만 O 로 본다 */
-const oxList=w=>{ const m=D[w+".ox"]||{}, c=Y["carry"]||{}; return [...new Set(lines(Y[w+".next"]).map(t=>t.replace(/^[-•]\s*/,"")).filter(Boolean))].map(t=>({t,v:t in m?m[t]:(c[t]||c["- "+t])?"O":""})); };
+   계획 탭 체크(전날 기록 carry)와 늘 같다: 체크 = O. 복기에서 O 를 누르면 계획 탭도 체크되고, X 나 지우기는 체크를 푼다. X 는 그날 기록 review.ox / sm.ox 에 둔다 */
+const oxList=w=>{ const m=D[w+".ox"]||{}, c=Y["carry"]||{}, seen=new Set(), out=[]; lines(Y[w+".next"]).forEach(raw=>{ const t=raw.replace(/^[-•]\s*/,""); if(!t||seen.has(t)) return; seen.add(t);
+  out.push({t,raw,v:c[raw]?"O":m[t]==="O"&&c[raw]===false?"":m[t]||""}); }); return out; };
+function oxSet(w,x,v){ const d=shift(day,-1), c={...(Y["carry"]||{}),[x.raw]:v==="O"}; Y["carry"]=c;
+  queue("d:"+d+":carry",()=>sb.from("day_fields").upsert({user_id:uid,day:d,key:"carry",value:c,updated_at:new Date().toISOString()},{onConflict:"user_id,day,key"}),0);
+  saveDay(w+".ox",{...(D[w+".ox"]||{}),[x.t]:v},0); renderOx(); }
 function renderOx(){ $$(".oxl").forEach(b=>{ const w=b.dataset.ox, l=oxList(w);
-  b.innerHTML=l.length?`<span class="hint">어제 적은 '내일 해볼 것' · 복사할 때 함께 들어갑니다</span>`+l.map((x,i)=>`<div class="r"><span>${esc(x.t)}</span>${["O","X"].map(k=>`<button type="button" class="${x.v===k?k.toLowerCase():""}" data-i="${i}" data-v="${k}" aria-pressed="${x.v===k}" aria-label="${esc(x.t)} ${k}">${k}</button>`).join("")}</div>`).join(""):""; }); }
-$$(".oxl").forEach(b=>b.onclick=e=>{ const q=e.target.closest("button"); if(!q) return; const w=b.dataset.ox, x=oxList(w)[q.dataset.i]; saveDay(w+".ox",{...(D[w+".ox"]||{}),[x.t]:x.v===q.dataset.v?"":q.dataset.v},0); renderOx(); });
+  b.innerHTML=l.length?`<span class="hint">어제 적은 '내일 해볼 것' · 계획 탭 체크와 같습니다 · 복사할 때 함께 들어갑니다</span>`+l.map((x,i)=>`<div class="r"><span>${esc(x.t)}</span>${["O","X"].map(k=>`<button type="button" class="${x.v===k?k.toLowerCase():""}" data-i="${i}" data-v="${k}" aria-pressed="${x.v===k}" aria-label="${esc(x.t)} ${k}">${k}</button>`).join("")}</div>`).join(""):""; }); }
+$$(".oxl").forEach(b=>b.onclick=e=>{ const q=e.target.closest("button"); if(!q) return; const w=b.dataset.ox, x=oxList(w)[q.dataset.i]; oxSet(w,x,x.v===q.dataset.v?"":q.dataset.v); });
 /* 복기 맨 왼쪽: 전날 시금부(2027-01-01). 이어진 같은 활동은 한 줄로 묶고, 부업·업무·투자 줄은 누르면 1번 칸에 들어간다(소문내기는 소문내기 칸, 나머지는 블로그 칸) */
 const tbKey=c=>c==="부업·소문내기"?"sm.exec":/^(부업·블로그|업무|투자)$/.test(c)?"review.exec":"", tbHas=(k,a)=>lines(D[k]).some(l=>l.replace(/^[-•]\s*/,"")===a);
 function tbRows(){ const t=Y["time"]||{}, out=[]; let last=null; SLOTS.forEach((s,i)=>{ const v=t[s], a=v?String(v.a||v.c||"").trim():""; if(!a){ last=null; return; } const c=v.c||"";
@@ -992,35 +1001,29 @@ function smParse(text){ const out={}; let k=null, n=0;
     if(!k) k="sm.exec"; (out[k]=out[k]||[]).push(l.replace(/^\s*[-•]\s+/,"").trim()); });
   return {n,f:Object.fromEntries(Object.entries(out).map(([a,b])=>[a,b.join("\n")]).filter(([,b])=>b))}; }
 const htmlPic=h=>{ const m=/<img[^>]+src="(data:image\/[a-z]+;base64,[^"]+)"/i.exec(h||""); return m?m[1]:""; };
-/* 카드 사진은 이 날짜 기록에 같이 저장하므로 가볍게 줄인다 */
-async function smShrink(src){ const im=new Image(); await new Promise((ok,no)=>{ im.onload=ok; im.onerror=no; im.src=src; });
-  const r=Math.min(1,1000/im.width), c=document.createElement("canvas"); c.width=Math.round(im.width*r); c.height=Math.round(im.height*r);
-  const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height); return c.toDataURL("image/jpeg",.88); }
 async function smTake(text,pic){
   const {n,f}=smParse(text), keys=Object.keys(f);
-  if(!keys.length&&!pic){ say("#smMsg","붙여넣을 글이 없습니다. 워크북에서 '사진과 본문 복사'를 먼저 눌러 주세요."); return; }
+  if(!keys.length){ if(pic){ say("#smMsg","워크북 사진은 이제 쓰지 않습니다. 복사할 때 텐핑 매출과 순수익 그림이 들어갑니다.",9000); return; } say("#smMsg","붙여넣을 글이 없습니다. 워크북에서 '사진과 본문 복사'를 먼저 눌러 주세요."); return; }
   const lost=keys.filter(k=>String(D[k]||"").trim()&&String(D[k]).trim()!==f[k]);
   if(lost.length&&!confirm("소문내기 칸에 이미 적은 내용이 있습니다. 워크북 글로 바꿀까요?\n워크북 글에 없는 칸(보통 잘한 점·아쉬운 점)은 그대로 둡니다.")) return;
-  const d=day; let img=""; if(pic) try{ img=await smShrink(pic); }catch(e){ console.error(e); }
-  if(d!==day) return;   // 사진을 줄이는 사이 날짜를 옮겼으면 넣지 않는다
-  keys.forEach(k=>saveDay(k,f[k],0)); if((D["sm.img"]||"")!==img&&(img||keys.length)) saveDay("sm.img",img,0);
+  keys.forEach(k=>saveDay(k,f[k],0));
   renderReview(); renderCarry(); $("#smPaste").value="";
-  say("#smMsg",(keys.length?(n?`워크북 글을 ${keys.length}칸에 나눠 넣었습니다.`:"제목을 찾지 못해 '오늘의 실행'에 통째로 넣었습니다."):"")+(img?" 사진은 화면에 두지 않고 복사할 때만 함께 들어갑니다.":""),9000); }
+  say("#smMsg",n?`워크북 글을 ${keys.length}칸에 나눠 넣었습니다.`:"제목을 찾지 못해 '오늘의 실행'에 통째로 넣었습니다.",9000); }
 const fileUrl=b=>new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>ok(r.result); r.onerror=no; r.readAsDataURL(b); });
 $("#rvSm").addEventListener("paste",async e=>{ const c=e.clipboardData, t=c.getData("text/plain"), h=c.getData("text/html"), file=[...c.files].find(x=>/^image\//.test(x.type));
   if(e.target.id!=="smPaste"&&smParse(t).n<2) return;   // 다른 칸에 붙이는 보통 글은 그대로 둔다
   e.preventDefault(); const pic=htmlPic(h)||(file?await fileUrl(file):""); smTake(t,pic); });
 /* 복기 화면에서 글 없이 사진만 붙이면(칸을 고르지 않아도) 텐핑 매출이나 애드포스트 화면으로 읽는다. 워크북 칸에 붙인 사진만 예외(2027-01-01) */
 document.addEventListener("paste",e=>{ if($("#review").hidden||$("#app").hidden||e.target.id==="smPaste") return; const fs=[...e.clipboardData.files].filter(x=>/^image\//.test(x.type)), f=fs[0];
-  if(f&&!e.clipboardData.getData("text/plain")){ e.preventDefault(); shotTake(fs,$("#adIn").contains(e.target)?"ad":"ten"); } });
+  if(f&&!e.clipboardData.getData("text/plain")){ e.preventDefault(); shotTake(fs,$("#adIn").contains(e.target)?"ad":$("#smIn").contains(e.target)?"ten":""); } });
 $("#smPasteBtn").onclick=async()=>{ try{ let t="",pic=""; for(const it of await navigator.clipboard.read()){
       if(it.types.includes("text/plain")) t=await (await it.getType("text/plain")).text();
       if(it.types.includes("text/html")) pic=htmlPic(await (await it.getType("text/html")).text())||pic;
       const im=it.types.find(x=>/^image\//.test(x)); if(im&&!pic) pic=await fileUrl(await it.getType(im)); }
     await smTake(t,pic); }catch(e){ console.warn(e); $("#smPaste").focus(); say("#smMsg","브라우저가 막았습니다. 점선 칸에 직접 붙여넣어 주세요."); } };
 
-/* 월부닷컴용 복사: 사진과 글을 한 번에. 워크북의 '사진과 본문 복사'와 같은 방식(사진을 글 안에 담는다) */
-let SHOTS=[], SHOTDAY="";
+/* 월부닷컴용 복사: 사진과 글을 한 번에(사진을 글 안에 담는다). 소문내기는 텐핑 매출 대표 이미지 + 순수익 그림(2027-01-01, 워크북 사진 대신) */
+let SHOTS=[], SHOTDAY="";   // 블로그 사진 3장(파란 창·애드센스 실적·순수익). 화면에는 순수익만 보인다
 $("#copyBtn").onclick=()=>{
   const parts=[["1. 오늘의 실행","review.exec"],["2. 잘한 점","review.good"],["3. 아쉬운 점","review.bad"],["4. 내일 해볼 것","review.next"],["5. 동료들에게 공유할 꿀팁","review.tip"],["6. 확언","review.affirm"]]
     .map(([h,k])=>[h,(k==="review.exec"?postLine()+"\n"+oxExec("review"):String(D[k]||"")).trim()]).filter(([,v])=>v);
@@ -1031,7 +1034,7 @@ $("#copyBtn").onclick=()=>{
 $("#smCopy").onclick=()=>{ const dash=v=>lines(v).map(l=>/^[-•]/.test(l)?l:"- "+l).join("\n");
   const parts=[["오늘의 실행",[smLine(),oxExec("sm")].filter(Boolean).join("\n")],["오늘의 광고 숫자",D["sm.money"]],["잘한 점",D["sm.good"]],["아쉬운 점",D["sm.bad"]],["내일 해볼 것",D["sm.next"]],["배운 점",D["sm.learn"]],["앞으로 적용할 점",D["sm.apply"]]]
     .map(([h,v])=>[h,dash(v)]).filter(([,v])=>v).map(([h,v],i)=>[`${i+1}. ${h}`,v]);
-  copyRich(parts,"#smMsg",D["sm.img"]?[D["sm.img"]]:[],[D["sm.img"]?"":"워크북 사진이 없어 글만 담았습니다.",oxNote("sm")].filter(Boolean).join(" ")); };
+  copyRich(parts,"#smMsg",smShots().map(c=>c.toDataURL("image/jpeg",.92)),[smShots().length?"":SMWHY,oxNote("sm")].filter(Boolean).join(" ")); };
 /* 굵은 제목 + 줄글을 서식 그대로 복사(월부닷컴 게시판에 붙여 넣는 용도) — 복기·독서가 같이 쓴다. pics 는 글 맨 위에 차례로 들어간다 */
 async function copyRich(parts,msg,pics=[],note=""){
   if(!parts.length){ $(msg).textContent="적은 내용이 없습니다."; return; }
@@ -1046,7 +1049,7 @@ async function copyRich(parts,msg,pics=[],note=""){
     box.style.cssText="position:fixed;left:-9999px;top:0;width:600px;background:#fff;color:#000;font-size:16px;white-space:normal";
     document.body.appendChild(box); const r=document.createRange(); r.selectNodeContents(box);
     const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); ok=document.execCommand("copy"); sel.removeAllRanges(); box.remove(); }catch(e){}
-  if(!ok){ try{ await write(); }catch(e){ await navigator.clipboard.writeText(text); if(pics.length){ pics=[]; note="사진은 담지 못했습니다. 위 단추로 하나씩 복사해 주세요."; } } }
+  if(!ok){ try{ await write(); }catch(e){ await navigator.clipboard.writeText(text); if(pics.length){ pics=[]; note="사진은 담지 못했습니다. 위 순수익 칸의 단추로 하나씩 복사해 주세요."; } } }
   say(msg,(pics.length?`사진 ${pics.length}장과 글을 복사했습니다. 월부닷컴에 한 번만 붙여넣으세요.`:"복사했습니다.")+(note?" "+note:""),note?9000:4000);
 }
 
@@ -1394,49 +1397,30 @@ function shotPerf(s){
     if(m[2]){ x.fillStyle=m[2][0]<0?"#d93025":"#188038"; x.font="400 27px "+SHOT_F; x.fillText(m[2][1],a,b+116); } });
   c._name="실적_"+s.day; return c;
 }
-function shotNet(s,t){
-  let net=null, parts=null, blk=null;
-  (function walk(l){ for(const b of l||[]){ if(b.t==="cards"){ const f=b.items.find(i=>i.label.startsWith("순수익 (광고비")); if(f) net=f; } else if((b.t==="bars"||b.t==="donut")&&!parts){ parts=b.items; blk=b; } else if(b.t==="cols") b.c.forEach(walk); } })(t&&t.c);
-  const donut=!!(blk&&blk.t==="donut");   // 오늘 요약과 같은 모양: 광고가 적자가 아니면 도넛, 적자면 막대
-  if(!net&&!parts) return null;
-  const txt=h=>String(h||"").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&");
-  const W=1080,P=56, rows=parts?parts.length:0, H=40+(net?230:0)+(rows?(donut?Math.max(420,rows*66+40):rows*116+80):0)+30, c=document.createElement("canvas"), x=c.getContext("2d"); c.width=W; c.height=H;
-  x.fillStyle="#fff"; x.fillRect(0,0,W,H); x.textBaseline="alphabetic";
-  let y=40; const rr=(a,b,w,h,r)=>{ x.beginPath(); if(x.roundRect) x.roundRect(a,b,w,h,r); else x.rect(a,b,w,h); };
-  if(net){ const neg=/^[−-]/.test(net.value.trim()), col=neg?"#d93f3f":"#0f9d58";
-    rr(P,y,W-P*2,190,22); x.fillStyle="#f7f8f9"; x.fill(); rr(P,y,9,190,5); x.fillStyle=col; x.fill();
-    x.fillStyle="#656f85"; x.font="500 28px "+SHOT_F; x.fillText(net.label,P+38,y+54);
-    x.fillStyle="#091227"; x.font="700 60px "+SHOT_F; x.fillText(net.value,P+38,y+124);
-    x.fillStyle="#48546e"; x.font="400 25px "+SHOT_F; let sub=txt(net.sub); while(x.measureText(sub).width>W-P*2-76&&sub.length>4) sub=sub.slice(0,-2); x.fillText(sub,P+38,y+166); y+=230; }
-  if(rows&&donut){ const cx=P+170, cy=y+205, ro=165, ri=106, tot=parts.reduce((a,i)=>a+Math.max(i.v,0),0)||1, ce=blk.center||[]; let a0=-Math.PI/2;
-    parts.forEach(i=>{ const a1=a0+Math.max(i.v,0)/tot*Math.PI*2; if(a1>a0){ x.beginPath(); x.moveTo(cx,cy); x.arc(cx,cy,ro,a0,a1); x.closePath(); x.fillStyle=i.color; x.fill(); } a0=a1; });
-    x.beginPath(); x.arc(cx,cy,ri,0,Math.PI*2); x.fillStyle="#fff"; x.fill();
-    x.textAlign="center"; x.fillStyle="#656f85"; x.font="500 24px "+SHOT_F; x.fillText(txt(ce[0]),cx,cy-44);
-    x.fillStyle="#091227"; x.font="700 38px "+SHOT_F; x.fillText(txt(ce[1]),cx,cy+12); x.fillStyle="#656f85"; x.font="400 22px "+SHOT_F; x.fillText(txt(ce[2]),cx,cy+50);
-    const lx=P+372, ly=cy-rows*33;
-    parts.forEach((i,k)=>{ const b=ly+k*66; x.fillStyle=i.color; rr(lx,b+18,24,24,5); x.fill();
-      x.textAlign="left"; x.fillStyle="#48546e"; x.font="500 25px "+SHOT_F; x.fillText(i.label,lx+38,b+40);
-      x.textAlign="right"; x.fillStyle="#091227"; x.font="600 26px "+SHOT_F; x.fillText("$"+i.v.toFixed(2),W-P-212,b+40);
-      x.fillStyle="#656f85"; x.font="400 23px "+SHOT_F; if(i.krw!=null) x.fillText("₩"+Math.round(i.krw).toLocaleString(),W-P-76,b+40); if(i.pct!=null) x.fillText(Math.round(i.pct)+"%",W-P,b+40);
-      if(k<rows-1){ x.fillStyle="#eef0f3"; x.fillRect(lx,b+64,W-P-lx,1); } });
-    x.textAlign="left"; }
-  else if(rows){ const L=380, R=W-P-10, vs=parts.map(i=>i.v), lo=Math.min(0,...vs), hi=Math.max(0,...vs), sp=(hi-lo)||1, zx=L+(0-lo)/sp*(R-L);
-    parts.forEach((i,k)=>{ const b=y+k*116, w=Math.abs(i.v)/sp*(R-L), g=i.v<0?"−":"+", tt=i.text||`${g}$${Math.abs(i.v).toFixed(2)}${i.krw!=null?` · ${g}₩${Math.round(Math.abs(i.krw)).toLocaleString()}`:""}`;
-      x.textAlign="right"; x.fillStyle="#48546e"; x.font="500 28px "+SHOT_F; x.fillText(i.label,L-28,b+36);
-      x.fillStyle=i.v<0?"#c0392b":"#1e8449"; x.font="600 26px "+SHOT_F; x.fillText(tt,L-28,b+76); x.textAlign="left";
-      x.fillStyle="#eef0f3"; x.fillRect(L,b+52,R-L,1); x.fillStyle=i.color; x.fillRect(i.v<0?zx-w:zx,b+14,Math.max(w,3),76); });
-    x.fillStyle="#8b93a3"; x.fillRect(zx-1,y,3,rows*116); x.font="400 24px "+SHOT_F; x.textAlign="center"; x.fillText("달러",(L+R)/2,y+rows*116+44); x.textAlign="left"; }
-  c._name="순수익_"+s.day; return c;
+/* 블로그 순수익 그림(그리기는 cards.js): 금액과 구성은 오늘 요약의 순수익 카드 값. 날짜별 막대는 사용자가 빼라고 했다. 요약을 만든 뒤에 적은 애드포스트는 한 줄로 더한다 */
+function blogNet(t){ let net=null, blk=null;
+  (function walk(l){ for(const b of l||[]){ if(b.t==="cards"){ const f=b.items.find(i=>i.label.startsWith("순수익 (광고비")); if(f) net=f; } else if((b.t==="bars"||b.t==="donut")&&!blk) blk=b; else if(b.t==="cols") b.c.forEach(walk); } })(t&&t.c);
+  if(!net||!blk) return null; const sub=String(net.sub||"").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").split(" · ");
+  return {won:(/^[−-]/.test(net.value.trim())?-1:1)*(+sub[0].replace(/[^\d]/g,"")||0),usd:net.value,more:sub.slice(1).join(" · "),items:blk.items}; }
+function blogCard(d,b,src){
+  const late=adpLate(d,src.adb), won=b.won+late;
+  const items=b.items.map(i=>({label:i.label,color:i.color,krw:Math.round(i.krw??0)})).filter(i=>i.krw); if(late) items.push({label:"애드포스트",color:"#6a4ce2",krw:late});
+  const sum=items.reduce((a,i)=>a+Math.max(i.krw,0),0)||1; items.forEach(i=>{ i.pct=i.krw>0?i.krw/sum*100:null; });
+  const c=cardBlog({date:mdKo(d),net:won,sub:late?`애드포스트 ${smWon(late)} 포함`:[b.usd.replace("+",""),b.more].filter(Boolean).join(" · "),items,day:dayAll(d,src),month:monthNet(d,src),blogMonth:monthNet(d,src,1)});
+  c._name="블로그순수익_"+d; return c;
 }
+const mdKo=d=>`${+d.slice(5,7)}월 ${+d.slice(8)}일`;
+function netFig(host,c,extra,label){ host.innerHTML=""; c.setAttribute("role","img"); c.setAttribute("aria-label",label); const b=document.createElement("div"); b.className="b";
+  extra.forEach(([n,x])=>{ const e=document.createElement("button"); e.className="btn"; e.textContent=n+" 복사"; e.onclick=()=>copyCanvas(x,x._name); b.append(e); }); host.append(c,b); }
+const fontReady=async()=>{ try{ await Promise.all([400,500,600,700,800].map(w=>document.fonts.load(w+' 40px "Pretendard Variable"',"순수익 0"))); }catch(e){} };
 async function renderShots(){
+  const host=$("#netBlog"), no=t=>{ host.innerHTML=`<p class="no">${t}</p>`; };
   try{
-    const s=await getSnap("shot"); if(!s||!s.now) return;
-    try{ await document.fonts.load('700 40px "Pretendard Variable"'); await document.fonts.load('400 40px "Pretendard Variable"'); }catch(e){}
-    const list=[["파란 창",shotBlue(s)],["애드센스 실적",shotPerf(s)],["순수익",shotNet(s,await getSnap("today"))]].filter(x=>x[1]);
-    const host=$("#shots"); host.innerHTML=""; SHOTS=list.map(x=>x[1]); SHOTDAY=s.day;
-    list.forEach(([name,c])=>{ const f=document.createElement("figure"), b=document.createElement("button"); b.className="btn"; b.textContent=name+" 복사"; b.onclick=()=>copyCanvas(c,c._name); f.append(c,b); host.appendChild(f); });
-    $("#shotAt").textContent="기준일 "+s.day+" · 계정A 애드센스"; $("#shotCard").hidden=false;
-  }catch(e){ console.error(e); }
+    const s=await getSnap("shot"); if(!s||!s.now){ no("블로그 순수익 자료가 아직 없습니다."); return; }
+    const src=await netSrc(); await fontReady(); const net=src.blog?blogCard(s.day,src.blog,src):null, list=[["파란 창",shotBlue(s)],["애드센스 실적",shotPerf(s)],["순수익",net]].filter(x=>x[1]);
+    SHOTS=list.map(x=>x[1]); SHOTDAY=s.day;
+    if(net) netFig(host,net,list,"블로그 순수익 "+mdKo(s.day)); else no("블로그 순수익 자료가 아직 없습니다.");
+  }catch(e){ console.error(e); no("블로그 순수익을 그리지 못했습니다. 새로고침해 주세요."); }
 }
 /* ── 데이터·목표·승인 화면: 내보낸 자료(카드·표·그래프)를 이 화면의 부품으로 그린다 ── */
 const SNAP={}, SNAPAT={}, SW={}; let plotly=null;
@@ -1820,7 +1804,7 @@ async function loadMonth(){
   let net={}; try{ net=(await getSnap("net_daily"))||{}; }catch(e){}
   let smn={}; try{ smn=(await getSnap("net_smn"))||{}; }catch(e){}   // 날짜별 소문내기 몫 {net: 텐핑 수익 − 광고비, in: 텐핑 수익}
   /* 달력과 합계의 순수익 = 블로그 + 소문내기. 복기 탭에 방금 적은 텐핑 매출과 애드포스트 수익은 아침 갱신 전이라도 여기서 더한다(2027-01-01) */
-  days.forEach(x=>{ x.net=net[x.iso]; if(x.net==null) return; const o=smn[x.iso]||{net:0,in:0}, r=smRev(smv,x.iso), add=SMI[x.iso]?(r||0)-(+o.in||0):0; x.net+=add+Object.entries(ADI[x.iso]||{}).reduce((a,[k,w])=>a+(w||0)-(((adb[k]||{})[x.iso])||0),0); if(smn[x.iso]||add) x.smn=(+o.net||0)+add; x.miss=x.smn!=null&&r==null&&!(+o.in); });
+  days.forEach(x=>{ const q=dayNet(x.iso,{net,smn,smv,adb}); if(!q) return; const o=smn[x.iso]||{in:0}, r=smRev(smv,x.iso); x.net=q.net; if(q.smn!=null) x.smn=q.smn; x.miss=x.smn!=null&&r==null&&!(+o.in); });
   const tp=days.reduce((a,x)=>a+x.posts,0), ts=days.reduce((a,x)=>a+x.side,0), tn=days.reduce((a,x)=>a+(x.net||0),0);
   const sd=days.filter(x=>x.smn!=null), sn=sd.reduce((a,x)=>a+x.smn,0), sm0=sd.filter(x=>x.miss).length;
   const ci=(d,k="")=>`<svg class="ci${k}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -1869,7 +1853,7 @@ $("#dPick").onchange=e=>e.target.value&&go(e.target.value);
 async function start(session){ uid=session.user.id; noteUser=session.user; $("#login").hidden=true; $("#app").hidden=false; day=iso(new Date()); const h=location.hash.slice(1);
   if(["today","net","invalid","push","campaign","organic","smn"].includes(h)) group("data",h); else if(h==="sites") group("sites"); else if(h==="inflow") group("inflow"); else if(h==="income") group("income"); else if(["note","idea","read"].includes(h)||h.startsWith("mn=")) group("note");
   else group("review",["review","month","goal"].includes(h)?h:"plan");
-  await loadAll(); loadFacts(); renderShots(); }
+  await loadAll(); loadFacts(); renderShots(); shLoad(); }
 $("#lbtn").onclick=async()=>{ $("#lerr").textContent=""; const {data,error}=await sb.auth.signInWithPassword({email:$("#lemail").value.trim(),password:$("#lpw").value});
   if(error){ $("#lerr").textContent="로그인하지 못했습니다. 이메일과 비밀번호를 확인해 주세요."; return; } start(data.session); };
 $("#lpw").onkeydown=e=>{ if(e.key==="Enter") $("#lbtn").click(); };

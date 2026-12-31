@@ -1,7 +1,7 @@
 /* 소문내기(텐핑 제휴마케팅) — 복기 탭의 텐핑 매출 칸 + 데이터 > 소문내기 화면 (2027-01-01).
    매출은 day_fields(key=smn.in, day=매출이 난 날)에 {"rev":{"머천트":원},"ev":[{"t":"시:분:초","m":"머천트","won":원,"title":"…"}]} 로 둔다.
    광고비·클릭은 스냅샷 smn(scripts/smn.py)에서 읽는다. 텐핑 화면 사진은 이 브라우저 안에서만 글자로 읽고 저장하지 않는다. */
-let SMI={}, SMI_OK=false, SMI_MINE={}, smPick=null, smExtra=[], smBusy=false;
+let SMI={}, SMI_OK=false, SMI_MINE={}, smPick=null, smExtra=[];
 const smWon=n=>(n<0?"−":"")+Math.abs(Math.round(n)).toLocaleString("ko-KR")+"원", smSign=n=>(n<0?"−":"+")+Math.abs(Math.round(n)).toLocaleString("ko-KR")+"원";
 const smMd=d=>`${+d.slice(5,7)}/${+d.slice(8)}`, smNorm=s=>String(s||"").replace(/[^0-9A-Za-z가-힣]/g,"");
 const smNum=s=>{ const t=String(s??"").replace(/[,\s원₩]/g,"").replace(/−/g,"-"); return t===""?null:/^-?\d+$/.test(t)?+t:NaN; };
@@ -19,15 +19,17 @@ const smNames=v=>[...new Set([...((v&&v.perf)||[]).map(p=>p[1]),...Object.values
 /* ── 복기 탭: 전날 텐핑 매출 칸 ── */
 async function renderSmnIn(force){
   const host=$("#smIn"), d=shift(day,-1); if(!host) return;
-  if(host.dataset.d!==d){ host.dataset.d=d; smExtra=[]; smPick=null; host.innerHTML=""; }
+  if(host.dataset.d!==d){ host.dataset.d=d; smExtra=[]; host.innerHTML=""; }
   let v=null; try{ v=await getSnap("smn"); if(!SMI_OK) await loadSmi(); }catch(e){ console.error(e); host.innerHTML='<p class="hint" style="margin:0">텐핑 매출 칸을 불러오지 못했습니다. 새로고침해 주세요.</p>'; return; }
   if(shift(day,-1)!==d) return;
+  drawSmCard(d); if(force) renderShots();
   if(!force&&host.contains(document.activeElement)&&/INPUT/.test(document.activeElement.tagName)) return;
   const cur=SMI[d]||{}, rev=cur.rev||{}, from=shift(d,-14), perf=((v&&v.perf)||[]), names=[...new Set([...perf.filter(p=>p[0]<=d&&p[0]>=from).map(p=>p[1]),...Object.keys(rev),...smExtra])];
   const spent=m=>{ const a=perf.filter(p=>p[0]===d&&p[1]===m); return a.length?a.reduce((x,p)=>x+(p[3]||0),0):null; };
   const has=perf.some(p=>p[0]===d), cost=smCost(v,d), r=smRev(v,d);
   host.innerHTML=`<h2 style="margin:0">${smMd(d)} 텐핑 매출 <span class="hint">텐핑 캐시 관리의 '실시간' 목록을 캡처한 뒤 이 화면에서 Ctrl+V</span></h2>
-   <div class="smi-paste"><button class="btn" id="smiClip">캡처 붙여넣기</button><label class="btn">사진 고르기<input type="file" id="smiFile" accept="image/*" hidden></label><span class="hint" id="smiMsg" aria-live="polite"></span></div>
+   <div class="smi-paste"><button class="btn" id="smiClip">캡처 붙여넣기</button><label class="btn">사진 고르기<input type="file" id="smiFile" accept="image/*" multiple hidden></label><span class="hint" id="smiMsg" aria-live="polite"></span></div>
+   <div class="shq" data-q="ten"></div>
    <div id="smiPick"></div>
    ${names.map((m,i)=>`<div class="smi-row"><span class="n">${esc(m)}</span><span class="hint">광고비 ${spent(m)==null?(has?"0원":"아직 안 들어옴"):smWon(spent(m))}</span><span class="v"><input type="text" inputmode="numeric" data-i="${i}" aria-label="${esc(m)} 텐핑 매출" placeholder="미입력" value="${rev[m]==null?"":rev[m].toLocaleString("ko-KR")}">원</span></div>`).join("")}
    <div class="smi-foot"><button class="btn" id="smiAdd">머천트 추가</button><span>${r==null?"매출 미입력":"매출 "+smWon(r)}${has||cost?` · 광고비 ${smWon(cost)}`:""}${r!=null&&(has||cost)?` · 순수익 <b class="${r-cost<0?"neg":"pos"}">${smSign(r-cost)}</b>`:""}</span></div>`;
@@ -35,11 +37,43 @@ async function renderSmnIn(force){
     if(Number.isNaN(n)){ $("#smiMsg").textContent="숫자만 적어 주세요."; e.focus(); return; }
     const o=SMI[d]||{}, nr={...(o.rev||{})}; if(n==null) delete nr[m]; else nr[m]=n; smSave(d,{...o,rev:nr}); renderSmnIn(true); });
   $("#smiAdd").onclick=()=>{ const m=(prompt("머천트 이름을 적어 주세요. 메타 캠페인 이름과 같게 적으면 광고비와 이어집니다.")||"").trim(); if(!m) return; if(!names.includes(m)) smExtra.push(m); renderSmnIn(true); };
-  $("#smiFile").onchange=e=>{ const f=e.target.files[0]; if(f) shotTake([f],"ten"); e.target.value=""; };
+  $("#smiFile").onchange=e=>{ const l=[...e.target.files]; e.target.value=""; if(l.length) shotTake(l,"ten"); };
   $("#smiClip").onclick=async()=>{ try{ for(const it of await navigator.clipboard.read()){ const t=it.types.find(x=>/^image\//.test(x)); if(t) return shotTake([await it.getType(t)],"ten"); } $("#smiMsg").textContent="복사해 둔 사진이 없습니다. 텐핑 화면을 먼저 캡처해 주세요."; }
     catch(e){ $("#smiMsg").textContent="브라우저가 막았습니다. 이 화면 빈 곳을 한 번 누르고 Ctrl+V 를 눌러 주세요."; } };
   if(smPick) drawSmPick(v);
+  drawShq();
 }
+
+/* 그날 순수익 {net: 블로그+소문내기, smn: 소문내기 몫}. 아침에 만든 값에, 화면에 방금 적은 텐핑 매출과 애드포스트를 더한다. 이번 달 달력과 순수익 그림이 같이 쓴다 */
+function dayNet(d,{net,smn,smv,adb}){ if(net[d]==null) return null; const o=smn[d]||{net:0,in:0}, add=SMI[d]?(smRev(smv,d)||0)-(+o.in||0):0;
+  return {net:net[d]+add+adpLate(d,adb),smn:smn[d]||add?(+o.net||0)+add:null}; }
+/* 아침 자료를 만든 뒤 화면에 적은 애드포스트(차이만) */
+const adpLate=(d,adb)=>Object.entries(ADI[d]||{}).reduce((a,[k,w])=>a+(w||0)-(((adb[k]||{})[d])||0),0);
+/* 순수익 그림 두 장이 같이 쓰는 자료. blog = 오늘 요약의 블로그 순수익(shot 기준일 하루치) */
+async function netSrc(){ if(!SMI_OK) await loadSmi(); if(!ADI_OK) await loadAdi();
+  const [net,smn,adb,smv,t,s]=await Promise.all(["net_daily","net_smn","net_adp","smn","today","shot"].map(getSnap)); return {net:net||{},smn:smn||{},adb:adb||{},smv,blog:blogNet(t),bday:s&&s.day}; }
+/* 그날 부업 총수익 = 블로그 + 소문내기. 광고비를 썼는데 매출을 안 적은 날은 아직 모르는 값이라 null */
+function dayAll(d,src){ const q=dayNet(d,src); if(smCost(src.smv,d)>0&&smRev(src.smv,d)==null) return null; const b=d===src.bday&&src.blog?src.blog.won+adpLate(d,src.adb):q&&q.net-(q.smn||0); return b==null?null:b+(smRev(src.smv,d)||0)-smCost(src.smv,d); }
+/* 그달 1일부터 그날까지 합(이번 달 달력과 같은 값). blogOnly 면 소문내기를 뺀다 */
+function monthNet(d,src,blogOnly){ let m=null; for(let x=d.slice(0,8)+"01";x<=d;x=shift(x,1)){ const q=dayNet(x,src); if(q) m=(m||0)+q.net-(blogOnly?q.smn||0:0); } return m; }
+/* 소문내기 사진 2장: ① 텐핑 매출 대표 이미지 ② 최근 14일 순수익 막대. 매출을 적기 전에는 만들지 않는다(광고비만 빠진 숫자가 게시판에 올라가지 않게) */
+let SMSHOTS=[], SMSHOTDAY="", SMWHY="사진이 아직 준비되지 않아 글만 담았습니다.";
+const smShots=()=>SMSHOTDAY===shift(day,-1)?SMSHOTS:[];
+async function drawSmCard(d){
+  const host=$("#netSmn"); if(!host) return;
+  try{
+    const src=await netSrc(), v=src.smv; await fontReady();
+    if(shift(day,-1)!==d) return;
+    const sale=smRev(v,d); SMSHOTS=[]; SMSHOTDAY=d;
+    if(sale==null){ SMWHY=`${smMd(d)} 텐핑 매출이 비어 있어 글만 담았습니다.`; host.innerHTML=`<p class="no">${smMd(d)} 텐핑 매출을 아래 칸에 넣으면<br>소문내기 순수익 그림이 여기에 나옵니다.</p>`; return; }
+    const days=[...new Set([...Object.keys((v&&v.days)||{}),...Object.keys(SMI)])].filter(x=>x<=d&&smRev(v,x)!=null).sort(), one=x=>smRev(v,x)-smCost(v,x), bars=[];
+    for(let i=13;i>=0;i--){ const x=shift(d,-i); bars.push({d:smMd(x),v:smRev(v,x)==null?null:one(x)}); }
+    while(bars.length>7&&bars[0].v==null) bars.shift();   // 시작한 지 얼마 안 됐으면 최근 7일만
+    const prev=smRev(v,shift(d,-1)), date=mdKo(d);
+    const a=cardSale({date,won:sale,diff:prev==null?null:sale-prev}), b=cardSmn({date,net:sale-smCost(v,d),sale,cost:smCost(v,d),bars,day:dayAll(d,src),month:monthNet(d,src),total:days.reduce((t,x)=>t+one(x),0)});
+    a._name="텐핑매출_"+d; b._name="소문내기순수익_"+d; SMSHOTS=[a,b];
+    netFig(host,b,[["대표 이미지",a],["순수익",b]],`소문내기 순수익 ${date} ${smSign(sale-smCost(v,d))}`);
+  }catch(e){ console.error(e); host.innerHTML='<p class="no">소문내기 순수익을 그리지 못했습니다. 새로고침해 주세요.</p>'; } }
 
 /* ── 텐핑 화면 사진 → 건별(언제·어느 머천트·얼마) ── */
 let smWorker=null;
@@ -73,23 +107,23 @@ function drawSmPick(v){
   const box=$("#smiPick"); if(!box||!smPick) return; const st=r=>{ if(r.won==null) return ["금액을 못 읽음","bad"]; if(!r.m) return ["머천트 이름을 적어 주세요","bad"]; const o=smOld(r); return o?(o.won===r.won?["이미 넣은 건","mut"]:[`금액 바뀜 (전 ${smWon(o.won)})`,"new"]):r.sure?["새 건","new"]:["새 건 · 금액 확인","bad"]; };
   box.innerHTML=`<div class="smi-pick"><b>읽은 내용</b><datalist id="smiNames">${smNames(v).map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
    ${smPick.map((r,i)=>{ const s=st(r); return `<div class="smi-ev" title="${esc(r.title)}"><span class="d">${smMd(r.date)} ${esc(r.t.slice(0,5))}</span><input type="text" class="m" list="smiNames" data-m="${i}" aria-label="머천트" value="${esc(r.m)}" placeholder="머천트"><span class="v"><input type="text" inputmode="numeric" data-w="${i}" aria-label="금액" value="${r.won==null?"":r.won.toLocaleString("ko-KR")}">원</span><em class="${s[1]}">${esc(s[0])}</em></div>`; }).join("")}
-   <div class="smi-foot"><button class="btn pri" id="smiOk">넣기</button><button class="btn" id="smiNo">취소</button><span class="hint">사진은 저장하지 않습니다.</span></div></div>`;
+   <div class="smi-foot"><button class="btn pri" id="smiOk">넣기</button><button class="btn" id="smiNo">취소</button><span class="hint">사진은 읽고 나면 지웁니다.</span></div></div>`;
   box.querySelectorAll("[data-m]").forEach(e=>e.onchange=()=>{ smPick[+e.dataset.m].m=e.value.trim(); drawSmPick(v); });
   box.querySelectorAll("[data-w]").forEach(e=>e.onchange=()=>{ const n=smNum(e.value), r=smPick[+e.dataset.w]; r.won=Number.isNaN(n)?null:n; r.sure=r.won!=null; drawSmPick(v); });
-  $("#smiNo").onclick=()=>{ smPick=null; box.innerHTML=""; };
+  $("#smiNo").onclick=()=>{ smPick=null; box.innerHTML=""; shEnd("ten","넣지 않음"); };
   $("#smiOk").onclick=()=>{ if(smPick.some(r=>r.won==null||!r.m)){ $("#smiMsg").textContent="빨간 글씨인 줄을 먼저 채워 주세요."; return; }
     const by={}, over=[]; let add=0, upd=0, same=0;
     smPick.forEach(r=>{ const o=smOld(r); if(o&&o.won===r.won){ same++; return; } const l=by[r.date]=by[r.date]||[], dup=l.find(e=>e.t===r.t&&e.m===r.m); if(dup) return; o?upd++:add++; l.push({t:r.t,m:r.m,won:r.won,title:r.title.slice(0,80)}); });
     Object.entries(by).forEach(([d,l])=>{ const o=SMI[d]||{}, ev=[...(o.ev||[]).filter(e=>!l.some(n=>n.t===e.t&&n.m===e.m)),...l].sort((a,b)=>a.t<b.t?-1:1), rev={...(o.rev||{})};
       new Set(l.map(e=>e.m)).forEach(m=>{ const was=rev[m], hand=was!=null&&!(o.ev||[]).some(e=>e.m===m); rev[m]=ev.filter(e=>e.m===m).reduce((a,e)=>a+e.won,0); if(hand&&was!==rev[m]) over.push(`${smMd(d)} ${m} 직접 적은 ${smWon(was)} → ${smWon(rev[m])}`); }); smSave(d,{...o,ev,rev}); });
-    const ds=Object.keys(by).sort(); smPick=null; renderSmnIn(true).then(()=>{ $("#smiMsg").textContent=ds.length?`${ds.map(smMd).join(", ")} 매출에 넣었습니다(새 건 ${add}${upd?`, 고친 건 ${upd}`:""}${same?`, 이미 있던 건 ${same}`:""}).${over.length?" 바뀐 값: "+over.join(", "):""}`:"모두 이미 넣은 건이라 바꾸지 않았습니다."; }); };
+    const ds=Object.keys(by).sort(); smPick=null; shEnd("ten",ds.length?ds.map(smMd).join(", ")+" 넣음":"이미 있음"); renderSmnIn(true).then(()=>{ $("#smiMsg").textContent=ds.length?`${ds.map(smMd).join(", ")} 매출에 넣었습니다(새 건 ${add}${upd?`, 고친 건 ${upd}`:""}${same?`, 이미 있던 건 ${same}`:""}).${over.length?" 바뀐 값: "+over.join(", "):""}`:"모두 이미 넣은 건이라 바꾸지 않았습니다."; }); };
 }
 
 /* ── 복기 탭: 애드포스트 수익(2027-01-01) — 직접 적거나 캡처를 한꺼번에 붙인다 ──
    day_fields(key=adpost.in, day=수익 난 날)에 {"issue":원,…}. 캡처에 보이는 날짜를 모두 넣는다. 05:30 갱신 때 scripts/smn.py 가 시트로 옮긴다.
    어느 블로그인지: ① 주소창의 블로그 아이디 ② 지난 며칠 금액이 이미 아는 금액과 같은 블로그 ③ 그래도 모르면 고르게 한다 */
 const ADB=[["zhihan","네블1","zhihanmom"],["issue","네블2","hotstarissue"],["parkgolf","네블3","parkgolf365guide"],["bokji24","네블4","bokji24guide"],["star","네블5","dkdtodn"]], adName=k=>ADB.find(b=>b[0]===k)[1];
-let ADI={}, ADI_OK=false, adPend=[], adBusy=false;
+let ADI={}, ADI_OK=false, adPend=[];
 async function loadAdi(){ const {data,error}=await sb.from("day_fields").select("day,value").eq("key","adpost.in"); if(error) throw error;
   ADI=Object.fromEntries((data||[]).map(r=>[r.day,r.value||{}])); ADI_OK=true; }
 /* 그날 그 블로그 금액: 화면에 적은 값(지웠으면 null) → 시트 값 → 없음 */
@@ -97,21 +131,22 @@ const adVal=(v,d,k)=>{ const i=ADI[d]; if(i&&k in i) return i[k]; const s=((v&&v
 function adSave(d,o){ const val={...(ADI[d]||{}),...o}; ADI[d]=val; queue("d:"+d+":adpost.in",()=>sb.from("day_fields").upsert({user_id:uid,day:d,key:"adpost.in",value:val,updated_at:new Date().toISOString()},{onConflict:"user_id,day,key"}),0); }
 async function renderAdIn(note){
   const host=$("#adIn"), d=shift(day,-1); if(!host) return;
-  if(host.dataset.d!==d){ host.dataset.d=d; adPend=[]; host.innerHTML=""; }
+  if(host.dataset.d!==d){ host.dataset.d=d; host.innerHTML=""; }
   let v=null; try{ v=await getSnap("smn"); if(!ADI_OK) await loadAdi(); }catch(e){ console.error(e); host.innerHTML='<p class="hint" style="margin:0">애드포스트 칸을 불러오지 못했습니다. 새로고침해 주세요.</p>'; return; }
   if(shift(day,-1)!==d||(note==null&&document.activeElement&&document.activeElement.dataset.b&&host.contains(document.activeElement))) return;
   const vals=ADB.map(b=>adVal(v,d,b[0])), has=vals.filter(x=>x!=null), keep=note!=null?note:($("#adMsg")?$("#adMsg").textContent:"");
-  host.innerHTML=`<h2 style="margin:0">${smMd(d)} 애드포스트 수익 <span class="hint">주소창까지 보이게 캡처해 붙여넣기 · 여러 장을 섞어 넣어도 됩니다</span></h2>
+  host.innerHTML=`<h2 style="margin:0">${smMd(d)} 애드포스트 수익 <span class="hint">주소창까지 보이게 캡처해 붙여넣기 · 기다리지 말고 이어서 붙여넣으세요</span></h2>
    <div class="smi-paste"><button class="btn" id="adClip">캡처 붙여넣기</button><label class="btn">사진 고르기<input type="file" id="adFile" accept="image/*" multiple hidden></label><span class="hint" id="adMsg" aria-live="polite">${esc(keep)}</span></div>
+   <div class="shq" data-q="ad"></div>
    <div id="adPick"></div>
    <div class="adg">${ADB.map((b,i)=>`<label><span>${b[1]}</span><span class="v"><input type="text" inputmode="numeric" data-b="${b[0]}" placeholder="미입력" value="${vals[i]==null?"":vals[i].toLocaleString("ko-KR")}">원</span></label>`).join("")}</div>
-   <div class="smi-foot"><span>${has.length?`합계 <b>${smWon(has.reduce((a,x)=>a+x,0))}</b>`:"미입력"}</span></div>`;
+   <div class="smi-foot"><span>${has.length?`합계 <b>${smWon(has.reduce((a,x)=>a+x,0))}</b>`:"미입력"}</span></div>`; if(SMI_OK){ drawSmCard(d); renderShots(); }
   host.querySelectorAll("[data-b]").forEach(e=>e.onchange=()=>{ const n=smNum(e.value); if(Number.isNaN(n)){ $("#adMsg").textContent="숫자만 적어 주세요."; e.focus(); return; } adSave(d,{[e.dataset.b]:n}); renderAdIn(""); });
-  $("#adFile").onchange=e=>{ const l=[...e.target.files]; if(l.length) shotTake(l,"ad"); };
+  $("#adFile").onchange=e=>{ const l=[...e.target.files]; e.target.value=""; if(l.length) shotTake(l,"ad"); };
   $("#adClip").onclick=async()=>{ try{ const fs=[]; for(const it of await navigator.clipboard.read()){ const t=it.types.find(x=>/^image\//.test(x)); if(t) fs.push(await it.getType(t)); }
       fs.length?shotTake(fs,"ad"):$("#adMsg").textContent="복사해 둔 사진이 없습니다. 먼저 캡처해 주세요."; }
     catch(e){ host.focus(); $("#adMsg").textContent="브라우저가 막았습니다. 지금 Ctrl+V 를 눌러 주세요."; } };
-  drawAdPend(v);
+  drawAdPend(v); drawShq();
 }
 /* 흐린 글자 비교: 아이디가 글 속에 몇 글자 차이로 들어 있는지 */
 function adDist(id,s){ let p=Array(s.length+1).fill(0); for(let i=1;i<=id.length;i++){ const q=[i]; for(let j=1;j<=s.length;j++) q[j]=Math.min(q[j-1]+1,p[j]+1,p[j-1]+(id[i-1]===s[j-1]?0:1)); p=q; } return Math.min(...p); }
@@ -156,29 +191,48 @@ function drawAdPend(v){
   const box=$("#adPick"); if(!box) return; if(!adPend.length){ box.innerHTML=""; return; }
   box.innerHTML=adPend.map((p,i)=>`<div class="smi-pick"><div class="smi-ev"><b>${p.who?`${adName(p.who)} 흐린 금액을 확인해 주세요`:"어느 블로그인지 골라 주세요"}</b><select data-w="${i}" aria-label="블로그"><option value="">고르기</option>${ADB.map(b=>`<option value="${b[0]}"${p.who===b[0]?" selected":""}>${b[1]}</option>`).join("")}</select></div>
    <div class="adg">${p.rows.map((r,j)=>`<label${r.sure?"":' class="q"'}><span>${smMd(r.date)}</span><span class="v"><input type="text" inputmode="numeric" data-r="${i}.${j}" value="${r.won==null?"":r.won.toLocaleString("ko-KR")}">원</span></label>`).join("")}</div>
-   <div class="smi-foot"><button class="btn pri" data-ok="${i}">넣기</button><button class="btn" data-no="${i}">취소</button><span class="hint">${p.rows.some(r=>!r.sure)?"빨간 날짜는 숫자가 흐려 확인이 필요합니다. ":""}사진은 저장하지 않습니다.</span></div></div>`).join("");
+   <div class="smi-foot"><button class="btn pri" data-ok="${i}">넣기</button><button class="btn" data-no="${i}">취소</button><span class="hint">${p.rows.some(r=>!r.sure)?"빨간 날짜는 숫자가 흐려 확인이 필요합니다. ":""}사진은 읽고 나면 지웁니다.</span></div></div>`).join("");
   box.querySelectorAll("[data-w]").forEach(e=>e.onchange=()=>{ adPend[+e.dataset.w].who=e.value; });
   box.querySelectorAll("[data-r]").forEach(e=>e.onchange=()=>{ const [i,j]=e.dataset.r.split("."), n=smNum(e.value); if(Number.isNaN(n)){ $("#adMsg").textContent="숫자만 적어 주세요."; return; } Object.assign(adPend[i].rows[j],{won:n,sure:true}); });
-  box.querySelectorAll("[data-no]").forEach(b=>b.onclick=()=>{ adPend.splice(+b.dataset.no,1); renderAdIn(""); });
-  box.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{ const p=adPend[+b.dataset.ok]; if(!p.who){ $("#adMsg").textContent="어느 블로그인지 먼저 골라 주세요."; return; } const n=adPut(p.who,p.rows,v); adPend.splice(+b.dataset.ok,1);
+  box.querySelectorAll("[data-no]").forEach(b=>b.onclick=()=>{ shEnd(adPend.splice(+b.dataset.no,1)[0].id,"넣지 않음"); renderAdIn(""); });
+  box.querySelectorAll("[data-ok]").forEach(b=>b.onclick=()=>{ const p=adPend[+b.dataset.ok]; if(!p.who){ $("#adMsg").textContent="어느 블로그인지 먼저 골라 주세요."; return; } const n=adPut(p.who,p.rows,v); adPend.splice(+b.dataset.ok,1); shEnd(p.id,`${adName(p.who)} ${adSpan(p.rows)}`);
     adPend.forEach(q=>{ if(!q.who) q.who=adByPast(q.rows,v); }); renderAdIn(`${adName(p.who)} ${adSpan(p.rows)} ${n?n+"일치를 넣었습니다.":"이미 넣은 금액과 같습니다."}`); });
 }
-/* 복기 화면에 붙인 사진을 차례로 읽는다. 텐핑인지 애드포스트인지도 내용으로 가른다(어느 칸에 붙여도 됨) */
-async function shotTake(files,first){
-  const say2=t=>{ const e=$(first==="ad"?"#adMsg":"#smiMsg"); if(e) e.textContent=t; }, d0=day; if(adBusy||smBusy){ say2("앞 사진을 아직 읽는 중입니다."); return; }
-  adBusy=smBusy=true; smPick=null; const done=[], miss=[], ten=[];
-  try{ const v=await getSnap("smn"); if(!SMI_OK) await loadSmi(); if(!ADI_OK) await loadAdi();
-    for(const [i,f] of files.entries()){ say2(`${files.length>1?`${i+1}/${files.length}번째 `:""}사진을 읽는 중… (한 장에 5초쯤)`);
-      let a=null, t=[]; try{ if(first!=="ad") t=await smRead(f); if(!t.length){ a=await adRead(f); if(!a.rows.length&&first==="ad") t=await smRead(f); } }catch(e){ console.error(e); }
-      if(day!==d0) return;
-      if(t.length) ten.push(...t); else if(a&&a.rows.length){ const who=a.who||adByPast(a.rows,v); if(!who){ adPend.push({who,rows:a.rows}); continue; }   // 어느 블로그인지 모르면 통째로 확인받는다
-        const ok=a.rows.filter(r=>r.sure), no=a.rows.filter(r=>!r.sure&&adVal(v,r.date,who)!==r.won); if(ok.length){ const n=adPut(who,ok,v); done.push(`${adName(who)} ${adSpan(ok)}${n?"":"(이미 있음)"}`); } if(no.length) adPend.push({who,rows:no}); } else miss.push(i+1); }
-    adPend.forEach(q=>{ if(!q.who) q.who=adByPast(q.rows,v); });
-    const m=[done.length?`넣었습니다: ${done.join(", ")}.`:"",adPend.length?`${adPend.length}장은 아래에서 확인해 주세요.`:"",miss.length?`${files.length>1?miss.join(", ")+"번째 사진은 ":""}날짜와 금액을 찾지 못했습니다. 날짜별 금액 목록이 보이게 캡처해 주세요.`:""].filter(Boolean).join(" ");
-    if(ten.length){ smPick=ten.map(r=>({...r,m:smGuess(r.title,v)})); drawSmPick(v); }
-    const sm=$("#smiMsg"); if(sm) sm.textContent=first!=="ad"&&!done.length&&!adPend.length?m:""; await renderAdIn(first==="ad"||done.length||adPend.length?m:"");
-    if(ten.length) $("#smIn").scrollIntoView({block:"center"}); else if(done.length||adPend.length) $("#adIn").scrollIntoView({block:"center"});
-  }catch(e){ console.error(e); say2("사진을 읽지 못했습니다. 금액을 직접 적어 주세요."); }finally{ adBusy=smBusy=false; } }
+/* 붙여넣은 사진은 바로 작은 그림으로 보여 주고, 읽기는 뒤에서 한 장씩 한다(2027-01-01). 붙여넣기가 멈추고 2.5초 뒤부터 읽는다.
+   읽기 전에 화면을 닫아도 남게 이 브라우저 안(IndexedDB)에만 잠시 두고, 다 읽고 넣으면 지운다. 텐핑인지 애드포스트인지는 내용으로 가른다(어느 칸에 붙여도 됨) */
+let SHQ=[], shLast="ten", shAt=0, shRun=false;
+const shWait=ms=>new Promise(r=>setTimeout(r,ms)), shOpen=()=>new Promise((ok,no)=>{ const r=indexedDB.open("record-shots",1); r.onupgradeneeded=()=>r.result.createObjectStore("q",{keyPath:"id"}); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
+async function shDb(m,x){ try{ const db=await shOpen(); return await new Promise((ok,no)=>{ const q=db.transaction("q",m==="getAll"?"readonly":"readwrite").objectStore("q")[m](...(x===undefined?[]:[x])); q.onsuccess=()=>{ ok(q.result); db.close(); }; q.onerror=()=>{ no(q.error); db.close(); }; }); }catch(e){ console.warn("사진 임시 보관",e); return null; } }
+function shToast(t){ let e=$("#shToast"); if(!e){ e=document.createElement("div"); e.id="shToast"; e.setAttribute("role","status"); document.body.append(e); } e.textContent=t; e.className="on"; clearTimeout(e._t); e._t=setTimeout(()=>e.className="",2600); }
+function shotTake(files,first){
+  first=first||shLast; shLast=first; shAt=Date.now(); let n=0;
+  for(const f of files){ if(SHQ.some(q=>q.st!=="miss"&&q.blob.size===f.size&&q.blob.type===f.type)) continue; n++;
+    const q={id:Date.now()+"-"+Math.random().toString(36).slice(2,8),first,blob:f,url:URL.createObjectURL(f),st:"wait",msg:""}; SHQ.push(q); shDb("put",{id:q.id,first,blob:f}); }
+  shToast(n?`사진 ${n}장 받았습니다(모두 ${SHQ.length}장). 바로 다음 사진을 붙여넣으세요.`:"같은 사진이 이미 올라가 있습니다."); drawShq(); shWork(); }
+function drawShq(){ $$(".shq").forEach(b=>{ const l=SHQ.filter(q=>q.first===b.dataset.q), left=l.filter(q=>q.st==="wait"||q.st==="read").length, ask=l.filter(q=>q.st==="ask").length, T={wait:"올라감 · 읽기 전",read:"읽는 중",ask:"확인 필요",miss:"못 읽음"};
+  b.innerHTML=l.length?`<div class="h"><b>사진 ${l.length}장 올라감</b> <span class="hint">${left?`${left}장 남음 · 읽는 동안 계속 붙여넣어도 됩니다`:ask?"아래에서 확인해 주세요":"모두 읽었습니다"}</span>${l.some(q=>q.st==="done"||q.st==="miss")?'<button class="btn" type="button" data-clr>끝난 사진 치우기</button>':""}</div><div class="l">${l.map((q,i)=>`<figure class="${q.st}"><a href="${q.url}" target="_blank" title="크게 보기"><img src="${q.url}" alt="${i+1}번째 사진"></a><button type="button" data-del="${q.id}" aria-label="${i+1}번째 사진 빼기">×</button><figcaption>${q.st==="done"?"✓ "+esc(q.msg):T[q.st]}</figcaption></figure>`).join("")}</div>`:"";
+  b.onclick=e=>{ const d=e.target.closest("[data-del]"), gone=d?SHQ.filter(q=>q.id===d.dataset.del):e.target.closest("[data-clr]")?l.filter(q=>q.st==="done"||q.st==="miss"):[]; if(!gone.length) return;
+    gone.forEach(q=>{ q.gone=true; URL.revokeObjectURL(q.url); shDb("delete",q.id); const i=adPend.findIndex(p=>p.id===q.id); if(i>=0) adPend.splice(i,1); }); SHQ=SHQ.filter(q=>!q.gone); getSnap("smn").then(drawAdPend); drawShq(); }; }); }
+/* 확인을 마친 사진: id 하나, 또는 "ten" 이면 확인을 기다리던 텐핑 사진 전부 */
+function shEnd(id,msg){ SHQ.forEach(q=>{ if(q.id===id||(id==="ten"&&q.ten&&q.st==="ask")){ q.st="done"; q.msg=msg; shDb("delete",q.id); } }); drawShq(); }
+async function shIdle(){ while(/INPUT|SELECT/.test((document.activeElement||{}).tagName)&&document.activeElement.closest("#adIn,#smIn")) await shWait(400); }   // 금액을 적는 중이면 칸을 다시 그리지 않고 기다린다
+async function shWork(){
+  if(shRun) return; shRun=true;
+  try{ let q; while(q=SHQ.find(x=>x.st==="wait")){
+    while(Date.now()-shAt<2500) await shWait(300);
+    if(q.gone) continue; q.st="read"; drawShq();
+    try{ const v=await getSnap("smn"); if(!SMI_OK) await loadSmi(); if(!ADI_OK) await loadAdi();
+      let a=null, t=[]; if(q.first!=="ad") t=await smRead(q.blob); if(!t.length){ a=await adRead(q.blob); if(!a.rows.length&&q.first==="ad") t=await smRead(q.blob); }
+      if(q.gone) continue; await shIdle(); if(q.gone) continue;
+      if(t.length){ q.ten=true; q.st="ask"; const same=(x,y)=>x.date===y.date&&x.t===y.t&&x.title===y.title; smPick=[...(smPick||[]),...t.filter(r=>!(smPick||[]).some(y=>same(r,y))).map(r=>({...r,m:smGuess(r.title,v)}))]; await renderSmnIn(true); }
+      else if(a&&a.rows.length){ const who=a.who||adByPast(a.rows,v), ok=who?a.rows.filter(r=>r.sure):[], no=who?a.rows.filter(r=>!r.sure&&adVal(v,r.date,who)!==r.won):a.rows;   // 어느 블로그인지 모르면 통째로 확인받는다
+        const n=ok.length?adPut(who,ok,v):0; if(no.length){ adPend.push({who,rows:no,id:q.id}); q.st="ask"; } else{ q.st="done"; q.msg=`${adName(who)} ${adSpan(a.rows)}${n?"":" 이미 있음"}`; shDb("delete",q.id); }
+        adPend.forEach(p=>{ if(!p.who) p.who=adByPast(p.rows,v); }); await renderAdIn(""); }
+      else{ q.st="miss"; shDb("delete",q.id); const m=$(q.first==="ad"?"#adMsg":"#smiMsg"); if(m) m.textContent="날짜와 금액을 찾지 못한 사진이 있습니다. 날짜별 금액 목록이 보이게 다시 캡처해 주세요."; }
+    }catch(e){ console.error(e); q.st="miss"; const m=$(q.first==="ad"?"#adMsg":"#smiMsg"); if(m) m.textContent="읽지 못한 사진이 있습니다. 금액을 직접 적거나, 새로고침하면 다시 읽습니다."; }
+    drawShq(); } }finally{ shRun=false; } }
+/* 지난번에 다 못 읽은 사진을 이어서 읽는다 */
+async function shLoad(){ const l=(await shDb("getAll"))||[]; l.filter(x=>!SHQ.some(q=>q.id===x.id)).sort((a,b)=>a.id<b.id?-1:1).forEach(x=>SHQ.push({...x,url:URL.createObjectURL(x.blob),st:"wait",msg:""})); if(l.length){ drawShq(); shWork(); } }
 
 /* ── 데이터 > 소문내기 ── */
 async function drawSmn(v,host){
