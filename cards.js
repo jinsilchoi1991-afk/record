@@ -75,35 +75,17 @@
     ctx.textAlign = "left";
   }
 
-  function drawMetrics(ctx, metrics, topY) {
-    const left = 64;
-    const right = 1016;
-    const gap = 24;
-    const cellW = (right - left - gap * 2) / 3;
-
-    metrics.forEach(([label, value], i) => {
-      const x = left + i * (cellW + gap);
-      ctx.strokeStyle = "#d8dde3";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x, topY);
-      ctx.lineTo(x + cellW, topY);
-      ctx.stroke();
-
-      const n = value == null ? null : Number(value) || 0;
-      fit(ctx, label, x + cellW / 2, topY + 42, cellW, 30, 28, 500, "#626a74", "center");
-      fit(
-        ctx,
-        money(n, true),
-        x + cellW / 2,
-        topY + 98,
-        cellW,
-        48,
-        30,
-        750,
-        n == null ? "#8b929a" : profitColor(n),
-        "center"
-      );
+  // 아랫줄: 오늘 부업 총수익 하나, 옆에 작게 블로그와 소문내기(2027-01-01 사용자 지시). day = {b,s,all}, 모르는 값은 null
+  function drawDay(ctx, day) {
+    ctx.fillStyle = "#d8dde3";
+    ctx.fillRect(64, 878, 952, 2);
+    const color = (v) => v == null ? "#8b929a" : profitColor(v);
+    fit(ctx, "오늘 부업 총수익", 64, 922, 520, 34, 28, 600, "#626a74");
+    fit(ctx, money(day.all, true), 64, 990, 520, 80, 48, 800, color(day.all));
+    [["블로그", day.b], ["소문내기", day.s]].forEach(([label, v], i) => {
+      const y = 938 + i * 54;
+      fit(ctx, label, 640, y, 130, 32, 28, 500, "#626a74");
+      fit(ctx, v == null ? "미입력" : money(v, true), 1016, y, 236, 38, 28, 700, color(v), "right");
     });
   }
 
@@ -147,11 +129,7 @@
     fit(ctx, "=", 540, 548, 100, 56, 40, 700, "#8b929a", "center");
     band(576, 264, net ? profitColor(net) : "#6b7480", "순수익", money(net, true), "#ffffff", 124);
 
-    drawMetrics(ctx, [
-      ["오늘 부업 총수익", d.day],
-      ["이번 달 부업 총수익", d.month],
-      ["소문내기 총수익", d.total]
-    ], 884);
+    drawDay(ctx, d.day);
 
     return c;
   }
@@ -212,11 +190,7 @@
       fit(ctx, pct, 1016, y, 136, size - 4, 28, 500, "#626a74", "right");
     });
 
-    drawMetrics(ctx, [
-      ["오늘 부업 총수익", d.day],
-      ["이번 달 부업 총수익", d.month],
-      ["이번 달 블로그 순수익", d.blogMonth]
-    ], 884);
+    drawDay(ctx, d.day);
 
     return c;
   }

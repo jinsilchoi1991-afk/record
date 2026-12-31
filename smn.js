@@ -52,10 +52,8 @@ const adpLate=(d,adb)=>Object.entries(ADI[d]||{}).reduce((a,[k,w])=>a+(w||0)-(((
 /* 순수익 그림 두 장이 같이 쓰는 자료. blog = 오늘 요약의 블로그 순수익(shot 기준일 하루치) */
 async function netSrc(){ if(!SMI_OK) await loadSmi(); if(!ADI_OK) await loadAdi();
   const [net,smn,adb,smv,t,s]=await Promise.all(["net_daily","net_smn","net_adp","smn","today","shot"].map(getSnap)); return {net:net||{},smn:smn||{},adb:adb||{},smv,blog:blogNet(t),bday:s&&s.day}; }
-/* 그날 부업 총수익 = 블로그 + 소문내기. 광고비를 썼는데 매출을 안 적은 날은 아직 모르는 값이라 null */
-function dayAll(d,src){ const q=dayNet(d,src); if(smCost(src.smv,d)>0&&smRev(src.smv,d)==null) return null; const b=d===src.bday&&src.blog?src.blog.won+adpLate(d,src.adb):q&&q.net-(q.smn||0); return b==null?null:b+(smRev(src.smv,d)||0)-smCost(src.smv,d); }
-/* 그달 1일부터 그날까지 합(이번 달 달력과 같은 값). blogOnly 면 소문내기를 뺀다 */
-function monthNet(d,src,blogOnly){ let m=null; for(let x=d.slice(0,8)+"01";x<=d;x=shift(x,1)){ const q=dayNet(x,src); if(q) m=(m||0)+q.net-(blogOnly?q.smn||0:0); } return m; }
+/* 그날 부업 총수익 all = 블로그 b + 소문내기 s. 광고비를 썼는데 매출을 안 적은 날은 아직 모르는 값이라 null */
+function dayAll(d,src){ const q=dayNet(d,src), r=smRev(src.smv,d), c=smCost(src.smv,d), b=d===src.bday&&src.blog?src.blog.won+adpLate(d,src.adb):q?q.net-(q.smn||0):null, s=c>0&&r==null?null:(r||0)-c; return {b,s,all:b==null||s==null?null:b+s}; }
 /* 소문내기 사진 2장: ① 텐핑 매출 대표 이미지 ② 매출 − 광고비 = 순수익 세 띠. 매출을 적기 전에는 만들지 않는다(광고비만 빠진 숫자가 게시판에 올라가지 않게) */
 let SMSHOTS=[], SMSHOTDAY="", SMWHY="사진이 아직 준비되지 않아 글만 담았습니다.";
 const smShots=()=>SMSHOTDAY===shift(day,-1)?SMSHOTS:[];
@@ -66,9 +64,8 @@ async function drawSmCard(d){
     if(shift(day,-1)!==d) return;
     const sale=smRev(v,d); SMSHOTS=[]; SMSHOTDAY=d;
     if(sale==null){ SMWHY=`${smMd(d)} 텐핑 매출이 비어 있어 글만 담았습니다.`; host.innerHTML=`<p class="no">${smMd(d)} 텐핑 매출을 아래 칸에 넣으면<br>소문내기 순수익 그림이 여기에 나옵니다.</p>`; return; }
-    const days=[...new Set([...Object.keys((v&&v.days)||{}),...Object.keys(SMI)])].filter(x=>x<=d&&smRev(v,x)!=null).sort(), one=x=>smRev(v,x)-smCost(v,x);
     const prev=smRev(v,shift(d,-1)), date=mdKo(d);
-    const a=cardSale({date,won:sale,diff:prev==null?null:sale-prev}), b=cardSmn({date,net:sale-smCost(v,d),sale,cost:smCost(v,d),day:dayAll(d,src),month:monthNet(d,src),total:days.reduce((t,x)=>t+one(x),0)});
+    const a=cardSale({date,won:sale,diff:prev==null?null:sale-prev}), b=cardSmn({date,net:sale-smCost(v,d),sale,cost:smCost(v,d),day:dayAll(d,src)});
     a._name="텐핑매출_"+d; b._name="소문내기순수익_"+d; SMSHOTS=[a,b];
     netFig(host,b,[["대표 이미지",a],["순수익",b]],`소문내기 순수익 ${date} ${smSign(sale-smCost(v,d))}`);
   }catch(e){ console.error(e); host.innerHTML='<p class="no">소문내기 순수익을 그리지 못했습니다. 새로고침해 주세요.</p>'; } }

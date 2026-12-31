@@ -530,8 +530,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <script src="./pdfview.js?v=1223b"></script>
 <script src="./notes.js?v=1231g"></script>
 <script src="./pic.js?v=1231e"></script>
-<script src="./cards.js?v=0101f"></script>
-<script src="./smn.js?v=0101f"></script>
+<script src="./cards.js?v=0101g"></script>
+<script src="./smn.js?v=0101g"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -1407,7 +1407,7 @@ function blogCard(d,b,src){
   const items=b.items.map(i=>({label:i.label,color:i.color,krw:Math.round(i.krw??0),usd:i.v})).filter(i=>i.krw);
   const base=b.items.find(i=>i.krw&&i.v&&Math.abs(i.v)>=1), rate=base?base.krw/base.v:0, lu=rate?late/rate:null, u0=(/^[−-]/.test(b.usd)?-1:1)*(+b.usd.replace(/[^\d.]/g,"")||0), usd=x=>(x<0?"−":"")+"$"+Math.abs(x).toFixed(2); if(late) items.push({label:"애드포스트",color:"#6a4ce2",krw:late,usd:lu});
   const sum=items.reduce((a,i)=>a+Math.max(i.krw,0),0)||1; items.forEach(i=>{ i.pct=i.krw>0?i.krw/sum*100:null; });
-  const c=cardBlog({date:mdKo(d),net:won,sub:late?[lu==null?"":usd(u0+lu),`애드포스트 ${smWon(late)} 포함`].filter(Boolean).join(" · "):[usd(u0),b.more].filter(Boolean).join(" · "),items,day:dayAll(d,src),month:monthNet(d,src),blogMonth:monthNet(d,src,1)});
+  const c=cardBlog({date:mdKo(d),net:won,sub:late?[lu==null?"":usd(u0+lu),`애드포스트 ${smWon(late)} 포함`].filter(Boolean).join(" · "):[usd(u0),b.more].filter(Boolean).join(" · "),items,day:dayAll(d,src)});
   c._name="블로그순수익_"+d; return c;
 }
 const mdKo=d=>`${+d.slice(5,7)}월 ${+d.slice(8)}일`;
