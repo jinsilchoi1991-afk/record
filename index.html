@@ -1401,7 +1401,9 @@ function shotPerf(s){
 function blogNet(t){ let net=null, blk=null;
   (function walk(l){ for(const b of l||[]){ if(b.t==="cards"){ const f=b.items.find(i=>i.label.startsWith("순수익 (광고비")); if(f) net=f; } else if((b.t==="bars"||b.t==="donut")&&!blk) blk=b; else if(b.t==="cols") b.c.forEach(walk); } })(t&&t.c);
   if(!net||!blk) return null; const sub=String(net.sub||"").replace(/<[^>]+>/g,"").replace(/&amp;/g,"&").split(" · ");
-  return {won:(/^[−-]/.test(net.value.trim())?-1:1)*(+sub[0].replace(/[^\d]/g,"")||0),usd:net.value,more:sub.slice(1).join(" · "),items:blk.items}; }
+  return {won:(/^[−-]/.test(net.value.trim())?-1:1)*(+sub[0].replace(/[^\d]/g,"")||0),usd:net.value,more:sub.slice(1).join(" · "),items:blk.items.map(i=>i.krw!=null?i:{...i,krw:barKrw(i.text)})}; }
+/* 광고 랜딩이 적자인 날은 구성이 도넛이 아니라 막대(bars)로 오고 원화가 글자("−$2.58 · −₩3,424")로만 들어 있다 */
+const barKrw=t=>{ const m=/([−-]?)\s*₩\s*([\d,]+)/.exec(String(t||"")); return m?(m[1]?-1:1)*+m[2].replace(/,/g,""):null; };
 function blogCard(d,b,src){
   const late=adpLate(d,src.adb), won=b.won+late;
   const items=b.items.map(i=>({label:i.label,color:i.color,krw:Math.round(i.krw??0),usd:i.v})).filter(i=>i.krw);
