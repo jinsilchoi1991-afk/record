@@ -111,6 +111,16 @@
     return c;
   }
 
+  // 월간 복기 대표 그림(2027-01-02): 그 달 순수익 금액만 크게. 바탕은 1월 목표 카드와 같은 색이고, 목록에서 잘려도 보이게 가운데에 둔다
+  function cardMonth(d) {
+    const c = canvas();
+    const ctx = context(c, d.smn ? SMN : "#2750a8");
+    fit(ctx, d.title, 540, 372, 960, 92, 56, 700, "#ffffff", "center");
+    fit(ctx, money(d.won, true), 540, 562, 960, 230, 76, 800, "#ffd58a", "center");
+    fit(ctx, d.sub || "", 540, 742, 900, 48, 30, 600, "#ffffff", "center");
+    return c;
+  }
+
   function cardSmn(d) {
     const c = canvas();
     const ctx = context(c);
@@ -375,5 +385,5 @@
     return c;
   }
 
-  Object.assign(window, { cardSale, cardSmn, cardBlog, cardFlow });
+  Object.assign(window, { cardSale, cardSmn, cardBlog, cardFlow, cardMonth });
 })();

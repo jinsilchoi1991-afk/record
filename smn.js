@@ -16,6 +16,10 @@ function smSave(d,val){ SMI[d]=val; SMI_MINE[d]={v:val,at:Date.now()}; if(shift(
 /* 알고 있는 머천트: 광고 캠페인 이름 + 지금까지 적은 이름 */
 const smNames=v=>[...new Set([...((v&&v.perf)||[]).map(p=>p[1]),...Object.values(SMI).flatMap(i=>Object.keys(i.rev||{}))])];
 
+/* DB 가 없던 날 = 매출 0원. 비워 둔 날(미입력)과 구분된다. 캡처에서 읽은 건도 함께 지운다 */
+function smNoDb(d,v){ const m=[...new Set([...((v&&v.perf)||[]).filter(p=>p[0]===d).map(p=>p[1]),...Object.keys((SMI[d]||{}).rev||{})])], {ev,...o}=SMI[d]||{};
+  smSave(d,{...o,rev:Object.fromEntries((m.length?m:[smNames(v)[0]||"소문내기"]).map(x=>[x,0]))}); renderSmnIn(true); }
+
 /* ── 복기 탭: 전날 텐핑 매출 칸 ── */
 async function renderSmnIn(force){
   const host=$("#smIn"), d=shift(day,-1); if(!host) return;
@@ -27,12 +31,15 @@ async function renderSmnIn(force){
   const cur=SMI[d]||{}, rev=cur.rev||{}, from=shift(d,-14), perf=((v&&v.perf)||[]), names=[...new Set([...perf.filter(p=>p[0]<=d&&p[0]>=from).map(p=>p[1]),...Object.keys(rev),...smExtra])];
   const spent=m=>{ const a=perf.filter(p=>p[0]===d&&p[1]===m); return a.length?a.reduce((x,p)=>x+(p[3]||0),0):null; };
   const has=perf.some(p=>p[0]===d), cost=smCost(v,d), r=smRev(v,d);
-  host.innerHTML=`<h2 style="margin:0">${smMd(d)} 텐핑 매출 <span class="hint">텐핑 캐시 관리의 '실시간' 목록을 캡처한 뒤 이 화면에서 Ctrl+V</span></h2>
-   <div class="smi-paste"><button class="btn" id="smiClip">캡처 붙여넣기</button><label class="btn">사진 고르기<input type="file" id="smiFile" accept="image/*" multiple hidden></label><span class="hint" id="smiMsg" aria-live="polite"></span></div>
+  if(!names.length) names.push(smNames(v)[0]||"소문내기");   // 적을 칸이 늘 하나는 있게
+  host.innerHTML=`<h2 style="margin:0">${smMd(d)} 텐핑 매출 <span class="hint">금액을 바로 적거나, 아래에서 캡처를 붙여넣으세요</span></h2>
+   ${names.map((m,i)=>`<div class="smi-row"><span class="n">${esc(m)}</span><label class="smi-won"><input type="text" inputmode="numeric" data-i="${i}" aria-label="${esc(m)} 텐핑 매출" placeholder="금액 적기" value="${rev[m]==null?"":rev[m].toLocaleString("ko-KR")}">원</label><span class="hint">광고비 ${spent(m)==null?(has?"0원":"아직 안 들어옴"):smWon(spent(m))}</span></div>`).join("")}
+   <div class="smi-foot"><label class="smi-no"><input type="checkbox" id="smiNone"${r===0?" checked":""}>DB 없음 (매출 0원)</label><button class="btn" id="smiAdd">머천트 추가</button><span>${r==null?"매출 미입력":"매출 "+smWon(r)}${has||cost?` · 광고비 ${smWon(cost)}`:""}${r!=null&&(has||cost)?` · 순수익 <b class="${r-cost<0?"neg":"pos"}">${smSign(r-cost)}</b>`:""}</span></div>
+   <div class="smi-paste"><button class="btn" id="smiClip">캡처 붙여넣기</button><label class="btn">사진 고르기<input type="file" id="smiFile" accept="image/*" multiple hidden></label><span class="hint">텐핑 캐시 관리의 '실시간' 목록을 캡처한 뒤 이 화면에서 Ctrl+V 해도 됩니다</span><span class="hint" id="smiMsg" aria-live="polite"></span></div>
    <div class="shq" data-q="ten"></div>
-   <div id="smiPick"></div>
-   ${names.map((m,i)=>`<div class="smi-row"><span class="n">${esc(m)}</span><span class="hint">광고비 ${spent(m)==null?(has?"0원":"아직 안 들어옴"):smWon(spent(m))}</span><span class="v"><input type="text" inputmode="numeric" data-i="${i}" aria-label="${esc(m)} 텐핑 매출" placeholder="미입력" value="${rev[m]==null?"":rev[m].toLocaleString("ko-KR")}">원</span></div>`).join("")}
-   <div class="smi-foot"><button class="btn" id="smiAdd">머천트 추가</button><span>${r==null?"매출 미입력":"매출 "+smWon(r)}${has||cost?` · 광고비 ${smWon(cost)}`:""}${r!=null&&(has||cost)?` · 순수익 <b class="${r-cost<0?"neg":"pos"}">${smSign(r-cost)}</b>`:""}</span></div>`;
+   <div id="smiPick"></div>`;
+  $("#smiNone").onchange=e=>{ if(!e.target.checked){ smSave(d,{...(SMI[d]||{}),rev:{}}); renderSmnIn(true); return; }
+    if(r&&!confirm(`적어 둔 매출 ${smWon(r)}을 0원으로 바꿀까요?`)){ e.target.checked=false; return; } smNoDb(d,v); };
   host.querySelectorAll("[data-i]").forEach(e=>e.onchange=()=>{ const n=smNum(e.value), m=names[+e.dataset.i];
     if(Number.isNaN(n)){ $("#smiMsg").textContent="숫자만 적어 주세요."; e.focus(); return; }
     const o=SMI[d]||{}, nr={...(o.rev||{})}; if(n==null) delete nr[m]; else nr[m]=n; smSave(d,{...o,rev:nr}); renderSmnIn(true); });
@@ -68,7 +75,7 @@ async function drawSmCard(d){
     if(shift(day,-1)!==d) return;
     const sale=smRev(v,d); SMSHOTS=[]; SMSHOTDAY=d;
     if(sale==null){ SMWHY=`${smMd(d)} 텐핑 매출이 비어 있어 순수익 그림은 뺐습니다.`; host.innerHTML=`<p class="no">${smMd(d)} 텐핑 매출을 아래 칸에 넣으면<br>소문내기 순수익 그림이 여기에 나옵니다.<br><button class="btn" id="smZero">DB가 없었어요 (매출 0원)</button></p>`;
-      $("#smZero").onclick=()=>{ const m=[...new Set(((v&&v.perf)||[]).filter(p=>p[0]===d).map(p=>p[1]))], o=SMI[d]||{}; smSave(d,{...o,rev:Object.fromEntries((m.length?m:[smNames(v)[0]||"소문내기"]).map(x=>[x,0]))}); renderSmnIn(true); }; return; }
+      $("#smZero").onclick=()=>smNoDb(d,v); return; }
     const prev=smRev(v,shift(d,-1)), date=mdKo(d);
     const a=cardSale({date,won:sale,diff:prev==null?null:sale-prev}), b=cardSmn({date,net:sale-smCost(v,d),sale,cost:smCost(v,d),day:dayAll(d,src),ad:smAd(v,d)});
     a._name="텐핑매출_"+d; b._name="소문내기순수익_"+d; SMSHOTS=[a,b];
