@@ -77,7 +77,8 @@ async function vsRender(){ const box=$("#vision"); if(!VS.ready) box.innerHTML='
     <div class="vs-rows">${VS_R.map(row).join("")}</div><p class="hint" style="margin:10px 0 0">'외부유입 30개', '순수익 150만원'처럼 적으면 진행 정도를 자동으로 셉니다.</p></div>
     <div class="card"><h2>${t.slice(0,4)}년 중간 지점</h2><div class="vs-mids">${mid}</div></div>
     <div class="card"><h2>중심잡기</h2><p class="hint">부업에 몰입해도 놓치지 않을 것. 숫자로 재지 않고 월간 복기 때 한 번 돌아봅니다.</p><div class="grid2" style="margin-top:8px"><div class="vf"><small>가족</small>${vsArea("v","care.f","눌러서 적기","","가족")}</div><div class="vf"><small>건강</small>${vsArea("v","care.h","눌러서 적기","","건강")}</div></div></div><div id="vsOld"></div>`;
-  vsDom(); vsPg(); vsOld(); }
+  vsDom(); vsPg(); vsOld();
+  if(VS.go){ const [k,l]=VS.go.split("|"), e=$$(`.vr[data-row="${k}"] textarea`)[l==="s"?1:0]; if(e){ e.focus({preventScroll:true}); e.scrollIntoView({block:"center"}); } } VS.go=""; }
 /* 전에 복기 탭 맨 아래에 적어 둔 목표 글은 지우지 않고 여기서 보여 준다 */
 function vsOld(){ const el=$("#vsOld"); if(!el) return; const l=[["연간 목표","goal.year"],["이번 달 목표","goal.month"]].filter(([,k])=>String(S[k]||"").trim());
   el.innerHTML=l.length?`<details class="card"><summary>전에 복기 탭에 적어 둔 목표</summary>${l.map(([n,k])=>`<p class="vt-t">${n}</p><div class="vs-pre">${esc(String(S[k]).trim())}</div>`).join("")}</details>`:""; }
@@ -90,10 +91,19 @@ let vsBarDay="";
 async function vsBar(){ const el=$("#vsBar"); if($("#review").hidden) return; const d0=day; if(vsBarDay!==d0&&!el.innerHTML) el.innerHTML='<div class="card"><p class="hint">목표를 불러오는 중…</p></div>';
   try{ await vsLoad(shift(d0,-1)); }catch(e){ console.error(e); el.innerHTML='<div class="card"><p class="hint">목표를 불러오지 못했습니다.</p></div>'; return; }
   if(day!==d0) return; vsBarDay=d0; vsBarDraw(); vsWeekDraw(); }
-function vsBarDraw(){ const d=shift(day,-1), mo=d.slice(0,7), sun=vsSun(d), v=VS.v||{}, w=VS.w[sun]||{}, m=VS.m[mo]||{};
-  const cell=(n,x,p)=>`<div class="vst"><small>${n}</small>${x?`<b>${esc(x)}</b>${p}`:`<button type="button" class="vgo" data-vgo>목표 적기</button>`}</div>`;
-  const lane=l=>{ const a=vsGet(v,"d."+l), ms=vsSpan(mo+"-01",d), ws=vsSpan(sun,d), dp=vsProg(a,l,[d],true); return `<div class="vlane"><b><i class="${l}"></i>${LANE[l]}</b>${cell(vsMd(d),a,dp||vsPill(d,l))}${cell("이번 주",w[l],vsProg(w[l],l,ws))}${cell("이번 달",(m[l]||[])[0],vsProg((m[l]||[])[0],l,ms))}</div>`; };
-  $("#vsBar").innerHTML=`<div class="card"><div class="hd"><h2>목표까지 어디쯤</h2><div class="acts"><button type="button" class="btn" data-vgo>도미노 전체 보기</button></div></div>${m.one?`<p class="vone"><span>${+mo.slice(5)}월 원씽</span>${esc(m.one)}</p>`:""}${lane("b")}${lane("s")}</div>`; }
+/* 이번 달·이번 주 목표를 큰 카드 두 장으로 보이고(사용자 요청 2027-01-02), 아래로 내리면 같은 내용이 상단 메뉴 밑에 한 줄로 붙어 있다. 하루 목표는 지켰는지만 작게 */
+function vsCards(){ const d=shift(day,-1), mo=d.slice(0,7), sun=vsSun(d), sat=shift(sun,6), end=shift(vsMon(mo,1)+"-01",-1), m=VS.m[mo]||{}, w=VS.w[sun]||{}, left=e=>{ const n=Math.round((new Date(e+"T00:00:00")-new Date(d+"T00:00:00"))/864e5); return n?`${n}일 남음`:"마지막 날"; };
+  return [{k:"m",t:`${+mo.slice(5)}월 목표`,s:left(end),one:m.one,g:{b:(m.b||[])[0],s:(m.s||[])[0]},days:vsSpan(mo+"-01",d)},{k:"w",t:"이번 주 목표",s:`${vsMd(sun)}~${vsMd(sat)} · ${left(sat)}`,g:{b:w.b,s:w.s},days:vsSpan(sun,d)}]; }
+const vsPct=q=>Math.max(0,Math.round(q.have/q.goal*100));
+function vsBarDraw(){ const d=shift(day,-1), v=VS.v||{}, C=vsCards();
+  const lane=(c,l)=>{ const x=c.g[l]; if(!x) return `<div class="vcl"><small>${LANE[l]}</small><button type="button" class="vcgo" data-vgo="${c.k}|${l}">눌러서 목표 적기</button></div>`;
+    const q=vsMeter(x,l,c.days), dg=vsGet(v,"d."+l); return `<div class="vcl"><small>${LANE[l]}</small><strong>${esc(x)}</strong>${q?`<div class="vcb"><i style="width:${Math.min(100,vsPct(q))}%"></i></div><em>${q.none?"아직 기록 없음":`${q.f(q.have)} · ${vsPct(q)}%${q.have>=q.goal?" 달성":""}`}</em>`:dg?`<em>하루 목표 지킨 날 ${vsKept(l,c.days,dg)}일</em>`:""}</div>`; };
+  const dl=l=>{ const a=vsGet(v,"d."+l); if(!a) return ""; const q=vsMeter(a,l,[d],true); return `<span class="vdl"><i class="${l}"></i>${LANE[l]} <b>${esc(a)}</b> ${q?(q.none?"기록 없음":`${q.f(q.have)}${q.have>=q.goal?" 달성":""}`):vsPill(d,l)}</span>`; }, row=dl("b")+dl("s");
+  $("#vsBar").innerHTML=`<div class="vcs">${C.map(c=>`<div class="vc ${c.k}"><div class="vch"><b>${c.t}</b><span>${c.s}</span></div>${c.one?`<p class="vco">${esc(c.one)}</p>`:""}<div class="vcg">${lane(c,"b")}${lane(c,"s")}</div></div>`).join("")}</div><div class="vday"><span>${vsMd(d)} 하루 목표</span>${row||'<button type="button" class="vgo" data-vgo="d|b">목표 적기</button>'}<button type="button" class="vgo" data-vgo>도미노 전체 보기</button></div>`;
+  $("#vsPin").innerHTML=C.map(c=>`<button type="button" class="${c.k}" aria-label="${c.t} 카드로 가기"><b>${c.k==="m"?c.t.replace(" 목표",""):"이번 주"}</b><span>${["b","s"].map(l=>{ const x=c.g[l], q=x&&vsMeter(x,l,c.days); return `<span class="${x?"":"no"}"><small>${LANE[l]}</small><i>${x?esc(x):"목표 없음"}</i>${q&&!q.none?` <em>${vsPct(q)}%</em>`:""}</span>`; }).join("")}</span></button>`).join(""); vsPinUp(); }
+function vsPinUp(){ const e=$("#vsPin"), on=!$("#review").hidden&&!!e.innerHTML&&$("#vsBar").getBoundingClientRect().bottom<$("header").offsetHeight; if(e.hidden===on){ e.hidden=!on; document.body.classList.toggle("vspin",on); } }
+addEventListener("scroll",vsPinUp,{passive:true}); addEventListener("resize",vsPinUp);
+
 /* 일요일 화면에만: 어제로 끝난 지난주 목표를 이번 주에도 그대로 둘지 */
 const VS_CH=["그대로","올림","내림"];
 function vsWeekDraw(){ const el=$("#vsWeek"); if(new Date(day+"T00:00:00").getDay()!==0){ el.innerHTML=""; return; }
@@ -169,7 +179,8 @@ let vsT; document.addEventListener("input",e=>{ const t=e.target.closest&&e.targ
 document.addEventListener("click",e=>{ const q=s=>e.target.closest&&e.target.closest(s); let b;
   if(b=q("#vsDom [data-row]")){ const r=$(`.vr[data-row="${b.dataset.row}"]`); $$(".vr,#vsDom button").forEach(x=>x.classList.toggle("on",x.dataset.row===b.dataset.row)); r.scrollIntoView({block:"center",behavior:"smooth"}); }
   else if(b=q("[data-ok]")){ const [d,l,v]=b.dataset.ok.split("|"); vsOk(d,l,v); if(q("#vision")){ vsDom(); vsPg(); } else vsBarDraw(); }
-  else if(q("[data-vgo]")){ view("goal"); window.scrollTo(0,0); }
+  else if(q("#vsPin")) window.scrollTo({top:0,behavior:"smooth"});
+  else if(b=q("[data-vgo]")){ const to=b.dataset.vgo; window.scrollTo(0,0); VS.go=to; view("goal"); }
   else if(b=q("[data-wc]")){ const [l,c]=b.dataset.wc.split("|"), o="w:"+day, L=VS.w[shift(day,-7)]||{}; vsSet(o,l+"c",c,0); if(c==="그대로") vsSet(o,l,L[l]||"",0); vsWeekDraw(); if(c!=="그대로"){ const t=$(`#vsWeek textarea[data-p="${l}"]`); t.focus(); t.setSelectionRange(t.value.length,t.value.length); } }
   else if(b=q("[data-mt]")){ MV.tab=b.dataset.mt; mvAll(); }
   else if(b=q("[data-mr]")){ const [p,c]=b.dataset.mr.split("|"), o="r:"+MV.mon; vsSet(o,p,vsGet(vsObj(o),p)===c?"":c,0); const y=window.scrollY; mvRev(); window.scrollTo(0,y); } });
