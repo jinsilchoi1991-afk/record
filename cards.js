@@ -56,9 +56,9 @@
     return value > 0 ? "#1f845a" : value < 0 ? "#c9372c" : "#8b929a";
   }
 
-  // 제목 상자 색: 블로그 = 수익인증 파란 창, 소문내기 = 대표 이미지 바탕(같은 분홍)
+  // 제목 상자 색: 블로그 = 수익인증 파란 창, 소문내기 = 대표 이미지 바탕(같은 남색)
   const BLUE = "#3367c5";
-  const PINK = "#b23a6c";
+  const SMN = "#1f2633";   // 복기 탭 소문내기 원씽 카드와 같은 남색(2027-01-02, 전에는 분홍)
   const NAVY = "#223168";   // 텐핑 로고 색
 
   function header(ctx, title, date, color) {
@@ -91,7 +91,7 @@
 
   function cardSale(d) {
     const c = canvas();
-    const ctx = context(c, PINK);
+    const ctx = context(c, SMN);
     const amount = Math.max(0, Math.min(9999999, Math.round(Number(d.won) || 0)));
     const amountText = `${amount.toLocaleString("ko-KR")}원`;
 
@@ -114,7 +114,7 @@
   function cardSmn(d) {
     const c = canvas();
     const ctx = context(c);
-    header(ctx, "소문내기 순수익", d.date, PINK);
+    header(ctx, "소문내기 순수익", d.date, SMN);
 
     // 블로그 카드와 같은 구성(2027-01-01 사용자 지시). 위 막대 = 매출, 아래 막대 = 그 돈이 광고비와 순수익으로 나뉜 것.
     // 손해인 날은 광고비가 더 길고, 모자란 만큼을 위 막대에 빨강으로 잇는다. ad = {click,cpc,db}, 모르는 값은 null
@@ -263,7 +263,7 @@
   function cardFlow(d) {
     const c = canvas();
     const ctx = context(c);
-    header(ctx, d.title, d.date, d.pink ? PINK : BLUE);
+    header(ctx, d.title, d.date, d.smn ? SMN : BLUE);
     fit(ctx, d.label, 64, 178, 952, 34, 28, 600, "#626a74");
     fit(ctx, money(d.net, true), 64, 254, 952, 100, 54, 800, profitColor(d.net));
     fit(ctx, d.sub || "", 64, 338, 952, 32, 24, 500, "#626a74");
