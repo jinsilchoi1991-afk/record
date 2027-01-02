@@ -106,13 +106,15 @@ async function vsBar(){ const el=$("#vsBar"); if($("#review").hidden) return; co
 /* 맨 위 카드 두 장: 왼쪽 블로그 원씽, 오른쪽 소문내기 원씽(2027-01-02 사용자 요청, 이번 주 목표 카드는 뺌). 원씽은 카드에서 바로 적는다. 아래로 내리면 상단 메뉴 밑에 한 줄로 붙어 있다 */
 function vsCards(){ const d=shift(day,-1), mo=d.slice(0,7), end=shift(vsMon(mo,1)+"-01",-1), m=VS.m[mo]||{}, n=Math.round((new Date(end+"T00:00:00")-new Date(d+"T00:00:00"))/864e5), days=vsSpan(mo+"-01",d);
   return ["b","s"].map(l=>({l,mo,k:+mo.slice(5),left:n?`${n}일 남음`:"마지막 날",one:String(m[VS_ONE[l]]||"").trim(),goal:String((m[l]||[])[0]||"").trim(),days})); }
+/* 이 달 들어 복기하는 날까지 지킨 날과 빠진 날. 소문내기는 직접 누르는 것이라, 복기하는 날을 아직 안 눌렀으면 빠진 날로 세지 않는다 */
+const vsKM=(l,days)=>{ const k=vsKept(l,days), d=days[days.length-1], wait=l==="s"&&d&&!((VS.days[d]||{})["goal.ok"]||{}).s?1:0; return `지킨 날 ${k}일 · 빠진 날 ${days.length-k-wait}일`; };
 const vsPct=q=>Math.max(0,Math.round(q.have/q.goal*100));
 function vsBarDraw(){ const d=shift(day,-1);
-  const sub=c=>{ const q=vsMeter(c.goal,c.l,c.days); return `<div class="vcl">${c.goal?`<small>${c.k}월 목표</small><strong>${esc(c.goal)}</strong>`:""}${q?`<div class="vcb"><i style="width:${Math.min(100,vsPct(q))}%"></i></div><em>${q.none?"아직 기록 없음":`${q.f(q.have)} · ${vsPct(q)}%${q.have>=q.goal?" 달성":""}`}</em>`:""}${vsDay(c.l,d)?`<em>하루 목표 지킨 날 ${vsKept(c.l,c.days)}일</em>`:""}</div>`; };
+  const sub=c=>{ const q=vsMeter(c.goal,c.l,c.days); return `<div class="vcl">${c.goal?`<small>${c.k}월 목표</small><strong>${esc(c.goal)}</strong>`:""}${q?`<div class="vcb"><i style="width:${Math.min(100,vsPct(q))}%"></i></div><em>${q.none?"아직 기록 없음":`${q.f(q.have)} · ${vsPct(q)}%${q.have>=q.goal?" 달성":""}`}</em>`:""}${vsDay(c.l,d)?`<em>${vsKM(c.l,c.days)}</em>`:""}</div>`; };
   const dl=l=>{ const a=vsDay(l,d); if(!a) return ""; const q=vsMeter(a,l,[d],true); return `<span class="vdl"><i class="${l}"></i>${LANE[l]} <b>${esc(a)}</b> ${q?`<span>${q.none?"기록 없음":q.f(q.have)}</span>`:""}${vsPill(d,l)}</span>`; }, row=dl("b")+dl("s");
   $("#vsBar").innerHTML=`<div class="vcs">${vsCards().map(c=>`<div class="vc ${c.l}"><div class="vch"><b>${c.k}월 ${LANE[c.l]} 원씽</b><span>${c.left}</span></div>${vsArea("m:"+c.mo,VS_ONE[c.l],"딱 하나만 적기","vcone",`${LANE[c.l]} ${c.k}월 원씽`)}${sub(c)}</div>`).join("")}</div><div class="vday"><span>${vsMd(d)} 하루 목표</span>${row||'<button type="button" class="vgo" data-vgo="d|b">목표 적기</button>'}<button type="button" class="vgo" data-vgo>도미노 전체 보기</button></div>`;
   vsPinDraw(); }
-function vsPinDraw(){ $("#vsPin").innerHTML=vsCards().map(c=>{ const q=vsMeter(c.goal,c.l,c.days); return `<button type="button" class="${c.l}" aria-label="${LANE[c.l]} 원씽 카드로 가기"><b>${LANE[c.l]}</b><span><span class="${c.one?"":"no"}"><i>${c.one?esc(c.one):"원씽 없음"}</i>${q&&!q.none?` <em>${vsPct(q)}%</em>`:""}</span></span></button>`; }).join(""); vsPinUp(); }
+function vsPinDraw(){ $("#vsPin").innerHTML=vsCards().map(c=>`<button type="button" class="${c.l}" aria-label="${LANE[c.l]} 원씽 카드로 가기"><b>${LANE[c.l]}</b><span><span class="${c.one?"":"no"}"><i>${c.one?esc(c.one):"원씽 없음"}</i>${vsDay(c.l,shift(day,-1))?` <em>${vsKM(c.l,c.days)}</em>`:""}</span></span></button>`).join(""); vsPinUp(); }
 function vsPinUp(){ const e=$("#vsPin"), on=!$("#review").hidden&&!!e.innerHTML&&$("#vsBar").getBoundingClientRect().bottom<$("header").offsetHeight; if(e.hidden===on){ e.hidden=!on; document.body.classList.toggle("vspin",on); } }
 document.addEventListener("DOMContentLoaded",()=>{ addEventListener("scroll",vsPinUp,{passive:true}); addEventListener("resize",vsPinUp); });   // 화면이 다 열리기 전에는 $ 가 아직 없다
 
