@@ -142,6 +142,7 @@ td a:hover{text-decoration:underline}
 .tag.warn{background:#fdf1e3;color:var(--amber)}
 .scroll{overflow-x:auto}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .band{z-index:1;align-self:start;margin:27px 3px 0;height:21px;border-radius:0;background:#d1342b;color:#fff;font-size:12.5px;font-weight:700;line-height:21px;padding:0 9px;overflow:hidden;white-space:nowrap;pointer-events:none}.cal .band.st{border-top-left-radius:7px;border-bottom-left-radius:7px}.cal .band.en{border-top-right-radius:7px;border-bottom-right-radius:7px}.cal .band:not(.st){margin-left:0}.cal .band:not(.en){margin-right:0}.cal .d.bd>b{margin-bottom:26px}
 .cal .hd{display:block;text-align:center;font-size:13px;color:var(--sub);padding:2px;margin:0}
 .cal .d{border:1px solid var(--soft);border-radius:10px;min-height:74px;padding:5px 6px;cursor:pointer;background:#fff;font-size:13px;min-width:0;overflow:hidden}
 .cal .d.hit{background:#E3F1DC}.cal .d.part{background:#FFF7DD}.cal .d.today{outline:2px solid var(--navy)}.cal .d.blank{border:0;background:none;cursor:default}
@@ -149,6 +150,7 @@ td a:hover{text-decoration:underline}
 .ci{width:13px;height:13px;vertical-align:-2px;margin-right:3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ci.cb{stroke:none}.cal .d{position:relative}.cal .hab{position:absolute;right:6px;bottom:5px;line-height:1;color:var(--navy)}.cal .hab .ci{width:17px;height:17px;margin:0 0 0 4px}
 .cal .n1{font-weight:700}.cal .n2{display:none!important;font-weight:700}
+.mpick{margin-bottom:14px}#mTitle{min-width:0;text-align:left}.mpy{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.mpm{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}.mpick button{min-height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;font-size:14.5px;font-weight:500;padding:0 4px;white-space:nowrap}.mpy button{padding:0 18px;font-weight:700}.mpick button:hover:not(:disabled):not(.on){border-color:#9aa1ae;background:var(--bg2)}.mpick button.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}.mpick button.now:not(.on){border-color:var(--navy);font-weight:700}.mpick button:disabled{background:var(--bg);color:var(--mute);border-color:var(--soft);cursor:default}
 .mnav{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}.mnav h2{margin:0;min-width:110px;text-align:center}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin-top:8px}.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 svg text{font-size:11px;fill:#656f85}
@@ -282,11 +284,11 @@ tr.now td{background:var(--blue-soft);font-weight:700}
   .rv2 .card{display:block}.rv2{row-gap:14px}.carry2>div+div{border-left:0;padding-left:0}
   .nets,.grid2,.rv2,.carry2,.tt,.goalrow,.in3,.in2,.works{grid-template-columns:minmax(0,1fr)}
   .date{margin-left:0;width:100%}.date input{flex:1}
-  .cal{gap:3px}.cal .d{min-height:56px;padding:4px 3px;border-radius:8px;font-size:11px;text-align:center}.cal .d b{font-size:12px}
+  .cal{gap:3px}.cal .d{min-height:56px;padding:4px 3px;border-radius:8px;font-size:11px;text-align:center}.cal .d b{font-size:12px}.cal .band{margin-top:25px;height:18px;line-height:18px;font-size:11px;padding:0 6px}.cal .d.bd>b{margin-bottom:22px}
   .cal .n2 .ci{display:none}.cal .hab{position:static;display:block;margin-top:2px}.cal .hab .ci{width:13px;height:13px;margin:0 1px}
   .cal .ci{width:10px;height:10px;margin-right:1px;vertical-align:-1px}
   .cal .n1{display:none!important}.cal .n2{display:block!important;font-size:11px;letter-spacing:-.03em}
-  .mnav .hint{width:100%}
+  .mnav .hint{width:100%}.mpm{grid-template-columns:repeat(6,minmax(0,1fr))}.mpick button{min-height:44px}
   .amt{font-size:26px}
   .pay{flex-wrap:wrap}.pay .p1{flex-basis:calc(100% - 90px)}.pay .p2{margin-left:auto}
   th,td{padding:6px 5px;font-size:13.5px}
@@ -500,7 +502,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <section id="snap" hidden><div id="vision" hidden></div><p class="hint" id="snapAt"></p><div id="snapHead"></div><div id="snapBody"></div></section>
 <section id="month" hidden>
   <div class="card">
-    <div class="mnav"><button class="btn" id="mPrev">◀</button><h2 id="mTitle"></h2><button class="btn" id="mNext">▶</button><span class="hint" id="mSum"></span></div>
+    <div class="mpick"><div class="mpy" id="mYears" role="group" aria-label="연도"></div><div class="mpm" id="mMonths" role="group" aria-label="월"></div></div>
+    <div class="mnav"><h2 id="mTitle"></h2><span class="hint" id="mSum"></span></div>
     <p id="mNet"></p>
     <div class="cal" id="cal"></div>
     <p class="hint" id="incNote" style="margin:8px 0 0"></p>
@@ -568,7 +571,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <script src="./cards.js?v=0102a"></script>
 <script src="./smn.js?v=0102b"></script>
 <script src="./rvpic.js?v=0102b"></script>
-<script src="./vision.js?v=0102c"></script>
+<script src="./vision.js?v=0102d"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -1829,7 +1832,7 @@ const GCOL={"네이버":"#7BB661","카페":"#F2A65A","기타":"#6C9BE0"};
 async function loadMonth(){
   if(!mon) mon=day.slice(0,7); const mon0=mon;   // 읽는 사이 다른 달로 넘기면 먼저 부른 쪽은 그리지 않는다(달이 섞이지 않게)
   const [y,m]=mon.split("-").map(Number), last=new Date(y,m,0).getDate();
-  $("#mTitle").textContent=`${y}년 ${m}월`;
+  $("#mTitle").textContent=`${y}년 ${m}월`; mPick();
   const {data,error}=await sb.from("day_fields").select("day,key,value").gte("day",`${mon}-01`).lte("day",`${mon}-${pad(last)}`).in("key",["posts","time","routine"]);
   let smv=null, adb={}, inc={}; try{ await loadSmi(); await loadAdi(); smv=await getSnap("smn"); adb=(await getSnap("net_adp"))||{}; inc=(await getSnap("incidents"))||{}; }catch(e){ console.error(e); }
   if(mon!==mon0) return;
@@ -1857,8 +1860,11 @@ async function loadMonth(){
   $("#mNet").innerHTML=`순수익 <b class="${tn<0?"neg":"pos"}">${sw(tn)}원</b><span>${sd.length?`블로그 ${sw(tn-sn)}원 · 소문내기 ${sw(sn)}원${sm0?` (텐핑 매출 미입력 ${sm0}일은 광고비만 뺌)`:""}`:"소문내기 기록 없음"}</span>`;
   $("#mSum").textContent=`글 ${tp}개 · 부업 ${ts}시간 · 하루 글 목표 ${goal}개`;
   const first=new Date(y,m-1,1).getDay(), today=iso(new Date());
+  /* 며칠 이어진 일은 띠로: 칸 자리를 정해 두고 주마다 한 줄씩 그 위에 얹는다 */
+  const at=i=>({c:(first+i)%7,r:Math.floor((first+i)/7)+2}), bands=(inc.bands||[]).map(b=>({...b,i0:days.findIndex(x=>x.iso>=b.from),i1:days.filter(x=>x.iso<=b.to).length-1})).filter(b=>b.from<=days[days.length-1].iso&&b.to>=days[0].iso), inBand=x=>bands.some(b=>x.iso>=b.from&&x.iso<=b.to);
+  const strips=bands.map(b=>{ let h=""; for(let i=b.i0;i<=b.i1;){ const a=at(i), e=Math.min(b.i1,i+6-a.c), z=at(e); h+=`<div class="band${days[i].iso===b.from?" st":""}${days[e].iso===b.to?" en":""}" style="grid-row:${a.r};grid-column:${a.c+1}/${z.c+2}" title="${esc(b.label)}">${esc(b.label)}</div>`; i=e+1; } return h; }).join("");
   $("#cal").innerHTML=["일","월","화","수","목","금","토"].map(w=>`<div class="hd">${w}</div>`).join("")+"<div class='d blank'></div>".repeat(first)
-    +days.map(x=>`<div class="d ${x.posts>=goal&&goal?"hit":x.posts?"part":""} ${x.iso===today?"today":""}" data-d="${x.iso}"${x.smn!=null?` title="블로그 ${sw(x.net-x.smn)}원 + 소문내기 ${sw(x.smn)}원${x.miss?" (텐핑 매출 미입력)":""}"`:""}><b>${x.d}</b>${((inc.days||{})[x.iso]||[]).map(a=>`<span class="inc ${esc(a[0])}" title="${esc(a[3])}">${esc(a[1]).replace("무효트래픽","무효<wbr>트래픽")}${a[2]?`<i> ${esc(a[2])}</i>`:""}</span>`).join("")}${x.net!=null?`<span class="n1" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sw(x.net)}</span><span class="n2" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sh(x.net)}</span>`:""}${x.posts?`<span>${CI.pen}${x.posts}</span>`:""}${x.side?`<span>${CI.clock}${x.side}h</span>`:""}${x.book||x.yoga?`<em class="hab">${x.book?CI.book:""}${x.yoga?CI.yoga:""}</em>`:""}</div>`).join("");
+    +days.map((x,i)=>`<div style="grid-row:${at(i).r};grid-column:${at(i).c+1}" class="d ${inBand(x)?"bd ":""}${x.posts>=goal&&goal?"hit":x.posts?"part":""} ${x.iso===today?"today":""}" data-d="${x.iso}"${x.smn!=null?` title="블로그 ${sw(x.net-x.smn)}원 + 소문내기 ${sw(x.smn)}원${x.miss?" (텐핑 매출 미입력)":""}"`:""}><b>${x.d}</b>${((inc.days||{})[x.iso]||[]).map(a=>`<span class="inc ${esc(a[0])}" title="${esc(a[3])}">${esc(a[1]).replace("무효트래픽","무효<wbr>트래픽")}${a[2]?`<i> ${esc(a[2])}</i>`:""}</span>`).join("")}${x.net!=null?`<span class="n1" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sw(x.net)}</span><span class="n2" style="color:${x.net<0?"#c9372c":"#1f845a"}">${CI.coin}${sh(x.net)}</span>`:""}${x.posts?`<span>${CI.pen}${x.posts}</span>`:""}${x.side?`<span>${CI.clock}${x.side}h</span>`:""}${x.book||x.yoga?`<em class="hab">${x.book?CI.book:""}${x.yoga?CI.yoga:""}</em>`:""}</div>`).join("")+strips;
   $("#incNote").textContent=(inc.text||{})[mon]||"";
   mvRender(mon,{days});   // 날짜를 누르면 달력 아래에 그날 복기 글이 열린다(vision.js)
   // 그래프(SVG 막대)
@@ -1873,8 +1879,15 @@ async function loadMonth(){
   $("#chSide").innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%">${axis(sm)}${axis(cm,true)}${xl}`+days.map(x=>{const h=(H-B-T)*x.side/sm; return h?`<rect x="${L+bw*(x.d-1)+1}" y="${H-B-h}" width="${Math.max(bw-2,1)}" height="${h}" fill="#6C9BE0"><title>${x.d}일 ${x.side}시간</title></rect>`:""}).join("")
     +`<polyline points="${pts}" fill="none" stroke="#2c2460" stroke-width="2"/></svg>`;
 }
-const mShift=n=>{ const [y,m]=mon.split("-").map(Number), d=new Date(y,m-1+n,1); mon=`${d.getFullYear()}-${pad(d.getMonth()+1)}`; loadMonth(); };
-$("#mPrev").onclick=()=>mShift(-1); $("#mNext").onclick=()=>mShift(1);
+/* 연도·월 칸. 자료가 있는 2026년 3월부터 이번 달까지 누를 수 있다. 연도를 누르면 그해의 가장 최근 달로 간다 */
+const M_MIN="2026-03";
+function mPick(){ const now=iso(new Date()).slice(0,7), [y]=mon.split("-").map(Number), ny=+now.slice(0,4), go=m=>{ if(m===mon) return; mon=m; loadMonth(); };
+  const bt=(t,on,cur,off,lab,f)=>{ const b=document.createElement("button"); b.type="button"; b.textContent=t; b.className=(on?"on ":"")+(cur?"now":""); b.disabled=off; b.setAttribute("aria-pressed",on); b.setAttribute("aria-label",lab); b.onclick=f; return b; };
+  const fy=document.activeElement&&document.activeElement.closest&&document.activeElement.closest(".mpick")?document.activeElement.getAttribute("aria-label"):"";
+  const ys=[]; for(let a=+M_MIN.slice(0,4);a<=Math.max(ny,y);a++) ys.push(a);
+  $("#mYears").replaceChildren(...ys.map(a=>bt(`${a}년`,a===y,false,false,`${a}년`,()=>{ if(a!==y) go(a>=ny?now:`${a}-12`); })));
+  $("#mMonths").replaceChildren(...[...Array(12)].map((_,i)=>{ const q=`${y}-${pad(i+1)}`; return bt(`${i+1}월`,q===mon,q===now,(q<M_MIN||q>now)&&q!==mon,`${y}년 ${i+1}월${q===now?" (이번 달)":""}`,()=>go(q)); }));
+  if(fy){ const b=[...$$(".mpick button")].find(x=>x.getAttribute("aria-label")===fy); if(b) b.focus({preventScroll:true}); } }
 
 /* ── 화면 전환·날짜 ── */
 function view(v){

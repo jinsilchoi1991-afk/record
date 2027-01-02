@@ -102,7 +102,7 @@ function vsBarDraw(){ const d=shift(day,-1), v=VS.v||{}, C=vsCards();
   $("#vsBar").innerHTML=`<div class="vcs">${C.map(c=>`<div class="vc ${c.k}"><div class="vch"><b>${c.t}</b><span>${c.s}</span></div>${c.one?`<p class="vco">${esc(c.one)}</p>`:""}<div class="vcg">${lane(c,"b")}${lane(c,"s")}</div></div>`).join("")}</div><div class="vday"><span>${vsMd(d)} 하루 목표</span>${row||'<button type="button" class="vgo" data-vgo="d|b">목표 적기</button>'}<button type="button" class="vgo" data-vgo>도미노 전체 보기</button></div>`;
   $("#vsPin").innerHTML=C.map(c=>`<button type="button" class="${c.k}" aria-label="${c.t} 카드로 가기"><b>${c.k==="m"?c.t.replace(" 목표",""):"이번 주"}</b><span>${["b","s"].map(l=>{ const x=c.g[l], q=x&&vsMeter(x,l,c.days); return `<span class="${x?"":"no"}"><small>${LANE[l]}</small><i>${x?esc(x):"목표 없음"}</i>${q&&!q.none?` <em>${vsPct(q)}%</em>`:""}</span>`; }).join("")}</span></button>`).join(""); vsPinUp(); }
 function vsPinUp(){ const e=$("#vsPin"), on=!$("#review").hidden&&!!e.innerHTML&&$("#vsBar").getBoundingClientRect().bottom<$("header").offsetHeight; if(e.hidden===on){ e.hidden=!on; document.body.classList.toggle("vspin",on); } }
-addEventListener("scroll",vsPinUp,{passive:true}); addEventListener("resize",vsPinUp);
+document.addEventListener("DOMContentLoaded",()=>{ addEventListener("scroll",vsPinUp,{passive:true}); addEventListener("resize",vsPinUp); });   // 화면이 다 열리기 전에는 $ 가 아직 없다
 
 /* 일요일 화면에만: 어제로 끝난 지난주 목표를 이번 주에도 그대로 둘지 */
 const VS_CH=["그대로","올림","내림"];
@@ -119,6 +119,7 @@ const mvTxt=(x,w,k)=>{ const a=MV.rec[x]||{}, r=MV.rec[shift(x,1)]||{}; let t=St
   const c=a.carry||{}, ox=r[w+".ox"]||{}, seen=new Set(), l=lines(a[w+".next"]).filter(raw=>{ const s=raw.replace(/^[-•]\s*/,""); if(!s||seen.has(s)) return false; seen.add(s); return true; }).map(raw=>{ const s=raw.replace(/^[-•]\s*/,""), v=c[raw]?"O":ox[s]==="X"?"X":""; return s+(v?` (${v})`:""); });
   return t||l.some(s=>/ \([OX]\)$/.test(s))?[...l,...t.split("\n").filter(s=>s.trim()&&!seen.has(s.trim().replace(/^[-•]\s*/,"")))].join("\n"):""; };
 const mvPics=(x,w,k)=>(((MV.rec[shift(x,1)]||{})["rv.pics"]||{})[w+"."+k]||[]);
+const mvHasL=(x,w)=>{ const r=MV.rec[shift(x,1)], p=w==="b"?"review.":"sm."; return !!r&&((w==="b"?MV_B:MV_S).some(([k])=>String(r[p+k]||"").trim())||Object.entries(r["rv.pics"]||{}).some(([k,l])=>k.startsWith(p)&&l&&l.length)); };
 const mvHas=x=>{ const r=MV.rec[shift(x,1)]; return !!r&&[...MV_B.map(([k])=>"review."+k),...MV_S.map(([k])=>"sm."+k)].some(k=>String(r[k]||"").trim())||!!r&&Object.values(r["rv.pics"]||{}).some(l=>l&&l.length); };
 async function mvLoad(mon){ const nx=vsMon(mon,1), a=await sb.from("day_fields").select("day,key,value").gte("day",mon+"-01").lte("day",nx+"-01").in("key",["carry","review.ox","sm.ox","rv.pics","goal.ok","posts",...MV_B.map(([k])=>"review."+k),...MV_S.map(([k])=>"sm."+k)]);
   if(a.error) throw a.error; const b=await sb.from("day_fields").select("day,key,value").in("key",["plan.m","mrev"]).gte("day",mon+"-01").lte("day",nx+"-01"); if(b.error) throw b.error;
@@ -144,30 +145,32 @@ function mvDay(x,keep){ if(MV.sel===x&&!keep){ MV.sel=""; $("#mvDay").innerHTML=
   $$("#mvDay .mvimg").forEach(i=>rvpGet(i.dataset.pic).then(()=>{ i.src=rvpU[i.dataset.pic]; i.onclick=()=>window.open(i.src,"_blank"); },()=>i.remove()));
   if(!keep) $("#mvDay").scrollIntoView({block:"nearest",behavior:"smooth"}); }
 function mvAll(){ const k=MV.tab; $$("#mvTab button").forEach(b=>{ b.classList.toggle("on",b.dataset.mt===k); b.setAttribute("aria-pressed",b.dataset.mt===k); });
-  const l=(MV.x.days||[]).map(d=>{ const b=mvTxt(d.iso,"review",k), s=k==="tip"?[mvTxt(d.iso,"sm","learn"),mvTxt(d.iso,"sm","apply")].filter(Boolean).join("\n"):mvTxt(d.iso,"sm",k); return b||s?`<div class="mvr"><b>${+MV.mon.slice(5)}/${d.d}</b><div class="vs-pre">${b?esc(b):""}${b&&s?"\n":""}${s?`<span class="mvl s">소문내기</span>\n${esc(s)}`:""}</div></div>`:""; }).join("");
-  $("#mvAll").innerHTML=l||'<p class="hint">이 달에 적은 글이 없습니다.</p>'; }
+  const li=f=>(MV.x.days||[]).map(d=>{ const v=f(d.iso); return v?`<div class="mvr"><b>${+MV.mon.slice(5)}/${d.d}</b><div class="vs-pre">${esc(v)}</div></div>`:""; }).join("");
+  const b=li(x=>mvTxt(x,"review",k)), s=li(x=>k==="tip"?[mvTxt(x,"sm","learn"),mvTxt(x,"sm","apply")].filter(Boolean).join("\n"):mvTxt(x,"sm",k));
+  $("#mvAll").innerHTML=b||s?`<div class="${b&&s?"mv2":""}">${b?`<div data-lane="b"><p class="mvl b">블로그</p>${b}</div>`:""}${s?`<div data-lane="s"><p class="mvl s">소문내기</p>${s}</div>`:""}</div>`:'<p class="hint">이 달에 적은 글이 없습니다.</p>'; }
 
 /* ── 월간 복기 ── 숫자는 자동, 해석과 글만 직접 */
 const MV_L=[["b","블로그"],["s","소문내기"],["g","기버마인드"],["v","영향력"]];
-function mvNums(){ const D0=MV.x.days||[], n=D0.filter(d=>d.net!=null), sum=(l,f)=>l.reduce((a,d)=>a+(f(d)||0),0), sg=v=>(v<0?"−":"+")+vsNum(Math.abs(v))+"원", out=[], t=vsToday(), prev=vsMon(MV.mon,-1);
-  if(n.length){ const tot=sum(n,d=>d.net), sm=n.filter(d=>d.smn!=null), st=sum(sm,d=>d.smn), hi=n.reduce((a,d)=>d.net>a.net?d:a), lo=n.reduce((a,d)=>d.net<a.net?d:a); let pv=0, pn=0;
-    vsSpan(prev+"-01",shift(MV.mon+"-01",-1)).forEach(d=>{ const q=VS.net&&VS.net(d); if(q){ pv+=q.all; pn++; } });
-    out.push(["net","순수익",sg(tot),pn?`${+prev.slice(5)}월 ${sg(pv)}`:""],["b","블로그",sg(tot-st),""]); if(sm.length){ if(mvSp()) out[0][3]=[out[0][3],`소문내기 ${sg(st)} 포함`].filter(Boolean).join(" · "); else out.push(["s","소문내기",sg(st),`${sm.length}일 기록`]); } out.push(["hi","가장 좋은 날",`${hi.d}일 ${sg(hi.net)}`,""],["lo","가장 나쁜 날",`${lo.d}일 ${sg(lo.net)}`,""]); }
-  const fp=D0.find(d=>d.posts||d.side), from=fp&&fp.d>1?`${fp.d}일부터 기록`:""; out.push(["posts","쓴 글",sum(D0,d=>d.posts)+"개",from],["side","부업 시간",sum(D0,d=>d.side)+"시간",from],["rev","복기 쓴 날",D0.filter(d=>mvHas(d.iso)).length+"일",""]);
+/* 블로그 숫자 — 소문내기 몫은 뺀다(2027-01-02 사용자 지시: 월간 복기는 둘을 완전히 나눈다) */
+function mvNums(){ const D0=MV.x.days||[], n=D0.filter(d=>d.net!=null).map(d=>({...d,b:d.net-(d.smn||0)})), sum=(l,f)=>l.reduce((a,d)=>a+(f(d)||0),0), sg=v=>(v<0?"−":"+")+vsNum(Math.abs(v))+"원", out=[], t=vsToday(), prev=vsMon(MV.mon,-1);
+  if(n.length){ const tot=sum(n,d=>d.b), hi=n.reduce((a,d)=>d.b>a.b?d:a), lo=n.reduce((a,d)=>d.b<a.b?d:a); let pv=0, pn=0;
+    vsSpan(prev+"-01",shift(MV.mon+"-01",-1)).forEach(d=>{ const q=VS.net&&VS.net(d); if(q){ pv+=q.b; pn++; } });
+    out.push(["b","블로그 순수익",sg(tot),pn?`${+prev.slice(5)}월 ${sg(pv)}`:""],["hi","가장 좋은 날",`${hi.d}일 ${sg(hi.b)}`,""],["lo","가장 나쁜 날",`${lo.d}일 ${sg(lo.b)}`,""]); }
+  const fp=D0.find(d=>d.posts||d.side), from=fp&&fp.d>1?`${fp.d}일부터 기록`:""; out.push(["posts","쓴 글",sum(D0,d=>d.posts)+"개",from],["side","부업 시간",sum(D0,d=>d.side)+"시간",from],["rev","복기 쓴 날",D0.filter(d=>mvHasL(d.iso,"b")).length+"일",""]);
   const g=vsGet(VS.v,"d.b"); if(g){ const ds=D0.map(d=>d.iso).filter(d=>d<t&&(vsPosts(d)||((MV.rec[d]||{})["goal.ok"]||{}).b)); const m=vsMeter(g,"b",[],true); if(m||ds.length) out.push(["day","하루 목표 지킨 날",vsKept("b",ds,g)+"일",`지금 블로그 하루 목표 ${g} 기준`]); } return out; }
 const mvPlanTxt=a=>[a&&a[0],a&&a[1]].filter(x=>String(x||"").trim()).join(" ← ");
 function mvPill(id,opts,cur){ return `<span class="vpill">${opts.map(c=>`<button type="button" data-mr="${id}|${c}" class="${cur===c?"on":""}" aria-pressed="${cur===c}">${c}</button>`).join("")}</span>`; }
-/* 월간 복기 그림 네 장: 블로그(일별·월별, 소문내기 포함) + 소문내기(일별·월별). 블로그는 2026년 3월부터 보고 있는 달까지, 순수익은 달력과 같은 값 */
-const MV_C=[["광고 랜딩 – 광고비","#2a78d6"],["푸쉬 수익","#1baf7a"],["오가닉","#eda100"],["소문내기","#e87ba4"]], MV_CS=[["텐핑 매출","#e87ba4"],["광고비","#b4bcc9"]], MV_S0="2027-01";   // 소문내기 월간 복기는 2027년 1월부터(사용자 지시)
+/* 월간 복기 그림 네 장: 블로그(일별·월별) + 소문내기(일별·월별). 서로 섞지 않는다. 블로그는 2026년 3월부터 보고 있는 달까지 */
+const MV_C=[["광고 랜딩 – 광고비","#2a78d6"],["푸쉬 수익","#1baf7a"],["오가닉","#eda100"]], MV_CS=[["텐핑 매출","#e87ba4"],["광고비","#b4bcc9"]], MV_S0="2027-01", MV_S1="2026-12";   // 소문내기 월간 복기는 2027년 1월부터(사용자 지시). 시작한 달인 12월은 숫자 한 줄과 1월 계획만
 async function mvShots(mo){ const src=await netSrc(), flow=(await getSnap("net_flow"))||{}; await fontReady(); const t=vsToday(), end=shift(vsMon(mo,1)+"-01",-1), sg=n=>(n<0?"–":"+")+vsNum(Math.abs(n))+"원", sum=(l,f)=>l.reduce((a,q)=>a+f(q),0);
-  const one=d=>{ const q=dayNet(d,src), f=flow[d]; if(!q&&!f) return null; const s=q?q.smn||0:0, n=q?q.net:f[0]+f[1]+f[2], a=f?f[0]:0, p=f?f[1]:0; return {net:n,v:[a,p,n-s-a-p,s],d}; };
+  const one=d=>{ const q=dayNet(d,src), f=flow[d]; if(!q&&!f) return null; const n=q?q.net-(q.smn||0):f[0]+f[1]+f[2], a=f?f[0]:0, p=f?f[1]:0; return {net:n,v:[a,p,n-a-p],d}; };
   const sm=d=>{ if(d>=t) return null; const r=smRev(src.smv,d), c=smCost(src.smv,d); return r==null&&!c?null:{net:(r||0)-c,v:[r||0,-c],d,miss:c>0&&r==null}; };
   const md=vsSpan(mo+"-01",end), months=(a,f)=>{ const l=[]; for(let m=a;m<=mo;m=vsMon(m,1)){ const q=vsSpan(m+"-01",shift(vsMon(m,1)+"-01",-1)).map(f).filter(Boolean); l.push({m,q:q.length?{net:sum(q,x=>x.net),v:q[0].v.map((_,i)=>sum(q,x=>x.v[i])),n:q.length}:null}); } return l; };
   const lab=m=>m.endsWith("-01")?`${m.slice(2,4)}.1월`:`${+m.slice(5)}월`, k=+mo.slice(5), yr=`${mo.slice(0,4)}년 `, pm=l=>`흑자 ${l.filter(q=>q.net>0).length}일 · 적자 ${l.filter(q=>q.net<0).length}일`, hi=l=>{ const h=l.reduce((a,q)=>q.net>a.net?q:a); return ` · 최고 ${+h.d.slice(8)}일 ${sg(h.net)}`; };
-  const out={mon:mo,b:[],s:[],miss:0}, cb=md.map(one), lb=cb.filter(Boolean); if(!lb.length) return out; const ss=sum(lb,q=>q.v[3]), hasS=lb.some(q=>q.v[3]), parts=hasS?MV_C:MV_C.slice(0,3), cut=q=>q&&{...q,v:q.v.slice(0,parts.length)}, tot=sum(lb,q=>q.net);
-  const A=cardFlow({title:`${k}월 일별 순수익`,date:`${yr}${k}월`,label:`${k}월 순수익`,net:tot,sub:hasS?`블로그 ${sg(tot-ss)} · 소문내기 ${sg(ss)}`:"애드센스 + 애드포스트 – 광고비",sub2:pm(lb)+hi(lb),parts,cols:cb.map(cut),x:md.map(d=>+d.slice(8)+"일"),daily:true}); A._name=`${mo}_일별순수익`;
-  const first=Object.keys(flow).sort()[0], L=months(first&&first.slice(0,7)<mo?first.slice(0,7):mo,one), all=sum(L,x=>x.q?x.q.net:0), anyS=L.some(x=>x.q&&x.q.v[3]), pb=anyS?MV_C:MV_C.slice(0,3), M0=L[0].m, top=L.filter(x=>x.q).reduce((a,x)=>x.q.net>a.q.net?x:a,L.find(x=>x.q));
-  const B=cardFlow({title:"월별 순수익",date:`${M0.slice(0,4)}년 ${+M0.slice(5)}월 ~ ${mo.slice(0,4)}년 ${k}월`,label:`${+M0.slice(5)}월부터 누적 순수익`,net:all,sub:`${L.length}개월 · 월 평균 ${sg(all/L.length)}`,sub2:`최고 ${lab(top.m)} ${sg(top.q.net)}`,parts:pb,cols:L.map(x=>x.q&&{...x.q,v:x.q.v.slice(0,pb.length)}),x:L.map(x=>lab(x.m)),goal:1000000,goalText:"월 100만원"}); B._name=`${mo}_월별순수익`; out.b=[A,B];
+  const out={mon:mo,b:[],s:[],miss:0}, cb=md.map(one), lb=cb.filter(Boolean); if(!lb.length) return out; const tot=sum(lb,q=>q.net);
+  const A=cardFlow({title:`${k}월 블로그 순수익`,date:`${yr}${k}월`,label:`${k}월 블로그 순수익`,net:tot,sub:"애드센스 + 애드포스트 – 광고비",sub2:pm(lb)+hi(lb),parts:MV_C,cols:cb,x:md.map(d=>+d.slice(8)+"일"),daily:true}); A._name=`${mo}_블로그_일별순수익`;
+  const first=Object.keys(flow).sort()[0], L=months(first&&first.slice(0,7)<mo?first.slice(0,7):mo,one), all=sum(L,x=>x.q?x.q.net:0), M0=L[0].m, top=L.filter(x=>x.q).reduce((a,x)=>x.q.net>a.q.net?x:a,L.find(x=>x.q));
+  const B=cardFlow({title:"월별 블로그 순수익",date:`${M0.slice(0,4)}년 ${+M0.slice(5)}월 ~ ${mo.slice(0,4)}년 ${k}월`,label:`${+M0.slice(5)}월부터 누적 순수익`,net:all,sub:`${L.length}개월 · 월 평균 ${sg(all/L.length)}`,sub2:`최고 ${lab(top.m)} ${sg(top.q.net)}`,parts:MV_C,cols:L.map(x=>x.q),x:L.map(x=>lab(x.m)),goal:1000000,goalText:"월 100만원"}); B._name=`${mo}_블로그_월별순수익`; out.b=[A,B];
   if(mo<MV_S0) return out;
   const cs=md.map(sm), ls=cs.filter(Boolean); if(!ls.length) return out; out.miss=ls.filter(q=>q.miss).length; const un=out.miss?` · 매출 미입력 ${out.miss}일`:"", sn=sum(ls,q=>q.net);
   const C=cardFlow({pink:true,title:`${k}월 소문내기 순수익`,date:`${yr}${k}월`,label:`${k}월 소문내기 순수익`,net:sn,sub:`텐핑 매출 ${vsNum(sum(ls,q=>q.v[0]))}원 · 광고비 ${vsNum(-sum(ls,q=>q.v[1]))}원`,sub2:pm(ls)+hi(ls)+un,parts:MV_CS,cols:cs,x:md.map(d=>+d.slice(8)+"일"),daily:true}); C._name=`${mo}_소문내기_일별순수익`;
@@ -176,38 +179,43 @@ async function mvShots(mo){ const src=await netSrc(), flow=(await getSnap("net_f
 async function mvFigs(force){ const mo=MV.mon, put=()=>["b","s"].forEach(w=>{ const h=$("#mvFig_"+w); if(!h) return; const l=MV.shots[w]; if(!l.length){ h.innerHTML='<p class="hint">이 달 순수익 자료가 아직 없습니다.</p>'; return; } h.innerHTML=""; l.forEach(c=>{ const d=document.createElement("div"); h.append(d); netFig(d,c,[["그림",c]],c._name.replace(/_/g," ")); }); });
   if(!force&&MV.shots&&MV.shots.mon===mo){ put(); return; } MV.shots=null;
   try{ const s=await mvShots(mo); if(MV.mon!==mo) return; MV.shots=s; put(); }catch(e){ console.error(e); ["b","s"].forEach(w=>{ const h=$("#mvFig_"+w); if(h) h.innerHTML='<p class="hint">순수익 그림을 그리지 못했습니다. 새로고침해 주세요.</p>'; }); } }
+const mvDaysS=m=>vsSpan(m+"-01",shift(vsMon(m,1)+"-01",-1)).filter(d=>d<vsToday()&&(smRev(SNAP.smn||{},d)!=null||smCost(SNAP.smn||{},d))).length;
 /* 소문내기 월간 숫자(자동) */
 function mvNumsS(){ const sh=vsToday(), v=SNAP.smn||{}, mo=MV.mon, sg=n=>(n<0?"−":"+")+vsNum(Math.abs(n))+"원", get=m=>vsSpan(m+"-01",shift(vsMon(m,1)+"-01",-1)).filter(d=>d<sh).map(d=>({d,r:smRev(v,d),c:smCost(v,d)})).filter(x=>x.r!=null||x.c).map(x=>({...x,n:(x.r||0)-x.c})), l=get(mo), pv=get(vsMon(mo,-1)), S=(a,k)=>a.reduce((t,x)=>t+(x[k]||0),0); if(!l.length) return [];
   const r=S(l,"r"), c=S(l,"c"), miss=l.filter(x=>x.c&&x.r==null).length, hi=l.reduce((a,x)=>x.n>a.n?x:a), lo=l.reduce((a,x)=>x.n<a.n?x:a), P=(v.perf||[]).filter(p=>p[0].startsWith(mo)&&p[0]<sh), ck=P.reduce((a,p)=>a+(p[8]||0),0), G={};
   P.forEach(p=>{ (G[p[1]]=G[p[1]]||{r:0,c:0}).c+=p[3]||0; }); l.forEach(x=>Object.entries((SMI[x.d]||{}).rev||{}).forEach(([m,n])=>{ if(typeof n==="number") (G[m]=G[m]||{r:0,c:0}).r+=n; }));
+  const g=vsGet(VS.v,"d.s")||"", ds=g?(MV.x.days||[]).map(d=>d.iso).filter(d=>d<sh&&((MV.rec[d]||{})["goal.ok"]||{}).s):[];   // 소문내기 하루 목표는 직접 누른 O·X 만 센다
   const best=Object.entries(G).map(([m,x])=>[m,x.r-x.c]).sort((a,b)=>b[1]-a[1]);
-  return [["net","소문내기 순수익",sg(r-c),pv.length?`${+vsMon(mo,-1).slice(5)}월 ${sg(S(pv,"n"))}, ${pv.length}일치`:""],["rev","텐핑 매출",vsNum(r)+"원",miss?`미입력 ${miss}일`:""],["cost","광고비",vsNum(c)+"원",[c&&r?`광고비 대비 매출 ${Math.round(r/c*100)}%`:"",ck?`클릭 ${vsNum(ck)}번, 클릭당 ${vsNum(c/ck)}원`:""].filter(Boolean).join(" · ")],["hi","가장 좋은 날",`${+hi.d.slice(8)}일 ${sg(hi.n)}`,""],["lo","가장 나쁜 날",`${+lo.d.slice(8)}일 ${sg(lo.n)}`,""],...(best.length?[["mer",best.length>1?"가장 잘된 머천트":"머천트",best[0][0],sg(best[0][1])]]:[])]; }
-const mvSp=()=>MV.mon>=MV_S0;
-function mvRev(){ const mo=MV.mon, nx=vsMon(mo,1), o="r:"+mo, no="m:"+nx, r=vsObj(o), P=VS.m[mo]||{}, k=+mo.slice(5), nk=+nx.slice(5), ds=(MV.x.days||[]).map(d=>d.iso).filter(d=>d<=vsToday()), sp=mvSp();
+  return [["net","소문내기 순수익",sg(r-c),pv.length?`${+vsMon(mo,-1).slice(5)}월 ${sg(S(pv,"n"))}, ${pv.length}일치`:""],["rev","텐핑 매출",vsNum(r)+"원",miss?`미입력 ${miss}일`:""],["cost","광고비",vsNum(c)+"원",[c&&r?`광고비 대비 매출 ${Math.round(r/c*100)}%`:"",ck?`클릭 ${vsNum(ck)}번, 클릭당 ${vsNum(c/ck)}원`:""].filter(Boolean).join(" · ")],["hi","가장 좋은 날",`${+hi.d.slice(8)}일 ${sg(hi.n)}`,""],["lo","가장 나쁜 날",`${+lo.d.slice(8)}일 ${sg(lo.n)}`,""],...(best.length?[["mer",best.length>1?"가장 잘된 머천트":"머천트",best[0][0],sg(best[0][1])]]:[]),["rv","복기 쓴 날",(MV.x.days||[]).filter(d=>mvHasL(d.iso,"s")).length+"일",""],...(ds.length?[["day","하루 목표 지킨 날",vsKept("s",ds,g)+"일",`지금 소문내기 하루 목표 ${g} 기준`]]:[])]; }
+function mvRev(){ const mo=MV.mon, nx=vsMon(mo,1), o="r:"+mo, no="m:"+nx, r=vsObj(o), P=VS.m[mo]||{}, k=+mo.slice(5), nk=+nx.slice(5), ds=(MV.x.days||[]).map(d=>d.iso).filter(d=>d<=vsToday()), sp=mo>=MV_S1, full=mo>=MV_S0;
   const plan=L=>L.filter(([l])=>mvPlanTxt(P[l])).map(([l,n])=>[l,n,mvPlanTxt(P[l]),l==="b"||l==="s"?vsProg((P[l]||[])[0],l,ds):""]), rows=l=>l.length?l.map(([l,n,t,p])=>`<div class="mvc"><div><b>${n}</b> ${esc(t)}<div class="vp">${p}</div></div>${mvPill("ok."+l,["O","△","X"],vsGet(r,"ok."+l))}</div>`).join(""):`<p class="hint">${k}월 목표로 적어 둔 것이 없습니다.</p>`;
   const nums=(l,pre)=>l.map(([id,n,v,s])=>`<div class="mvn"><span>${n}${s?`<small>${esc(s)}</small>`:""}</span><b>${esc(v)}</b>${vsArea(o,pre+id,"→ 해석 한 줄","",n+" 해석")}</div>`).join(""), next=L=>L.map(([l,n])=>`<div class="mva"><b>${n}</b>${vsArea(no,l+".0","결과: 무엇이 되어 있을까")}<span aria-hidden="true">←</span>${vsArea(no,l+".1","행동: 매일 할 것")}</div>`).join("");
-  const head=(t,w,id)=>`<div class="hd"><h2>${t}</h2><div class="acts"><span class="hint" id="${id}" aria-live="polite"></span><button type="button" class="btn pri" data-mcopy="${w}">월부닷컴용 복사</button></div></div><div class="mvfigs" id="mvFig_${w}"><p class="hint">순수익 그림을 그리는 중…</p></div>`, LB=sp?MV_L.filter(([l])=>l!=="s"):MV_L, LS=MV_L.filter(([l])=>l==="s");
+  const head=(t,w,id)=>`<div class="hd"><h2>${t}</h2><div class="acts"><span class="hint" id="${id}" aria-live="polite"></span><button type="button" class="btn pri" data-mcopy="${w}">월부닷컴용 복사</button></div></div><div class="mvfigs" id="mvFig_${w}"><p class="hint">순수익 그림을 그리는 중…</p></div>`, LB=MV_L.filter(([l])=>l!=="s"), LS=MV_L.filter(([l])=>l==="s");
+  const y1=(l,p)=>{ const g=vsGet(VS.v,"y1."+l), c=vsGet(r,p); return `<div class="mvc" style="border:0"><div>${g?`<div><b>${LANE[l]}</b> ${esc(g)}</div>`:'<span class="hint">아직 적은 1년 목표가 없습니다.</span>'}</div>${mvPill(p,VS_CH,c)}</div>${!g||c&&c!=="그대로"?`<div class="vf"><small><i class="${l}"></i>${LANE[l]} 1년 목표 ${g?"고치기":"적기"}</small>${vsArea("v","y1."+l,"눌러서 적기")}</div>`:""}`; };
+  const one=mvNumsS()[0];
   $("#mvRev").innerHTML=`<div class="card">${head(`${k}월 월간 복기${sp?" · 블로그":""}`,"b","mvMsg")}
     <h3>1. 숫자</h3>${nums(mvNums(),"n.")}
     <h3>2. 이번 달 목표, 지켰나</h3>${rows([...(P.one?[["one","원씽",P.one,""]]:[]),...plan(LB)])}
     <div class="grid2"><div><h3>3. 잘한 것</h3>${vsArea(o,"good","잘한 것 → 다음 달에도 하려면","tall")}</div><div><h3>4. 부족한 것</h3>${vsArea(o,"bad","부족한 것 → 어떻게 바꿀지","tall")}</div></div>
     <h3>5. 느낀 점</h3>${vsArea(o,"feel","이번 달을 돌아보며","tall")}<h3>중심잡기</h3><p class="hint">${["care.f","care.h"].map(p=>vsGet(VS.v,p)).filter(Boolean).map(esc).join(" · ")||"가족과 건강을 한 번 돌아봅니다"}</p>${vsArea(o,"care","가족과 건강은 어땠나")}
-    <h3>6. 1년 목표, 조정할까</h3><div class="mvc" style="border:0"><div>${["b","s"].filter(l=>vsGet(VS.v,"y1."+l)).map(l=>`<div><b>${LANE[l]}</b> ${esc(vsGet(VS.v,"y1."+l))}</div>`).join("")||'<span class="hint">아직 적은 1년 목표가 없습니다.</span>'}</div>${mvPill("y1",VS_CH,r.y1)}</div>${r.y1&&r.y1!=="그대로"?`<div class="grid2">${["b","s"].map(l=>`<div class="vf"><small><i class="${l}"></i>${LANE[l]} 1년 목표 고치기</small>${vsArea("v","y1."+l,"눌러서 적기")}</div>`).join("")}</div>`:""}
-    <h3>7. ${nk}월 계획</h3><p class="hint">여기에 적으면 ${nk}월 도미노와 복기 탭에 나옵니다.</p><div class="mva"><b>원씽</b>${vsArea(no,"one","이것 하나는 반드시","full")}</div>${next(LB)}</div>${sp?`
+    <h3>6. 1년 목표, 조정할까</h3>${y1("b","y1")}
+    <h3>7. ${nk}월 계획</h3><p class="hint">여기에 적으면 ${nk}월 도미노와 복기 탭에 나옵니다.</p><div class="mva"><b>원씽</b>${vsArea(no,"one","이것 하나는 반드시","full")}</div>${next(LB)}</div>${sp&&!full?`
+    <div class="card"><div class="hd"><h2>${k}월 소문내기</h2></div><p class="hint">소문내기 월간 복기는 1월분부터 씁니다. 12월은 숫자와 1월 계획만 둡니다.</p>${one?nums([["s",one[1],one[2],`${mvDaysS(mo)}일 기록`]],"n."):""}<h3>${nk}월 계획</h3>${next(LS)}</div>`:""}${full?`
     <div class="card">${head(`${k}월 월간 복기 · 소문내기`,"s","mvMsgS")}
     <h3>1. 숫자</h3>${nums(mvNumsS(),"sm.n.")||'<p class="hint">이 달 소문내기 기록이 아직 없습니다.</p>'}
     <h3>2. 이번 달 목표, 지켰나</h3>${rows(plan(LS))}
     <div class="grid2"><div><h3>3. 잘한 것</h3>${vsArea(o,"sm.good","잘한 것 → 다음 달에도 하려면","tall")}</div><div><h3>4. 부족한 것</h3>${vsArea(o,"sm.bad","부족한 것 → 어떻게 바꿀지","tall")}</div></div>
     <h3>5. 느낀 점</h3>${vsArea(o,"sm.feel","이번 달을 돌아보며","tall")}
-    <h3>6. ${nk}월 계획</h3>${next(LS)}</div>`:""}`;
+    <h3>6. 1년 목표, 조정할까</h3>${y1("s","sm.y1")}
+    <h3>7. ${nk}월 계획</h3>${next(LS)}</div>`:""}`;
   $$("#mvRev [data-mcopy]").forEach(b=>b.onclick=()=>mvCopy(b.dataset.mcopy)); mvFigs(); }
 /* 그림 두 장(일별·월별)과 글을 한 번에. 블로그와 소문내기는 따로 */
-function mvCopy(w){ const mo=MV.mon, r=VS.r[mo]||{}, P=VS.m[mo]||{}, N=VS.m[vsMon(mo,1)]||{}, k=+mo.slice(5), nk=+vsMon(mo,1).slice(5), T=s=>String(s||"").trim(), sp=mvSp(), S=w==="s", sm=r.sm||{};
+function mvCopy(w){ const mo=MV.mon, r=VS.r[mo]||{}, P=VS.m[mo]||{}, N=VS.m[vsMon(mo,1)]||{}, k=+mo.slice(5), nk=+vsMon(mo,1).slice(5), T=s=>String(s||"").trim(), S=w==="s", sm=r.sm||{};
   const nums=(l,pre)=>l.map(([id,n,v,s])=>`${n} ${v}${s?` (${s})`:""}${T(vsGet(r,pre+id))?`\n→ ${T(vsGet(r,pre+id)).replace(/^→\s*/,"")}`:""}`).join("\n");
-  const pl=(X,ok)=>[...(!S&&T(X.one)?[`원씽: ${T(X.one)}${ok&&vsGet(r,"ok.one")?` (${r.ok.one})`:""}`]:[]),...MV_L.filter(([l])=>(!sp||(l==="s")===S)&&mvPlanTxt(X[l])).map(([l,n])=>`${n}: ${mvPlanTxt(X[l])}${ok&&vsGet(r,"ok."+l)?` (${r.ok[l]})`:""}`)].join("\n");
-  const y=r.y1?(sp?["b"]:["b","s"]).filter(l=>vsGet(VS.v,"y1."+l)).map(l=>`${LANE[l]}: ${vsGet(VS.v,"y1."+l)}`).join("\n")+`\n→ ${r.y1}`:"";
-  const parts=S?[[`${k}월 소문내기 숫자`,nums(mvNumsS(),"sm.n.")],[`${k}월 목표 점검`,pl(P,true)],["잘한 것",T(sm.good)],["부족한 것",T(sm.bad)],["느낀 점",T(sm.feel)],[`${nk}월 계획`,pl(N)]]
-    :[[`${k}월 숫자`,nums(mvNums(),"n.")],[`${k}월 목표 점검`,pl(P,true)],["잘한 것",T(r.good)],["부족한 것",T(r.bad)],["느낀 점",T(r.feel)],["가족과 건강",T(r.care)],["1년 목표",y.trim()],[`${nk}월 계획`,pl(N)]];
+  const pl=(X,ok)=>[...(!S&&T(X.one)?[`원씽: ${T(X.one)}${ok&&vsGet(r,"ok.one")?` (${r.ok.one})`:""}`]:[]),...MV_L.filter(([l])=>(l==="s")===S&&mvPlanTxt(X[l])).map(([l,n])=>`${n}: ${mvPlanTxt(X[l])}${ok&&vsGet(r,"ok."+l)?` (${r.ok[l]})`:""}`)].join("\n");
+  const yg=T(vsGet(VS.v,"y1."+w)), yc=S?sm.y1:r.y1, y=yc&&yg?`${yg}\n→ ${yc}`:"";
+  const parts=S?[[`${k}월 소문내기 숫자`,nums(mvNumsS(),"sm.n.")],[`${k}월 목표 점검`,pl(P,true)],["잘한 것",T(sm.good)],["부족한 것",T(sm.bad)],["느낀 점",T(sm.feel)],["1년 목표",y],[`${nk}월 계획`,pl(N)]]
+    :[[`${k}월 블로그 숫자`,nums(mvNums(),"n.")],[`${k}월 목표 점검`,pl(P,true)],["잘한 것",T(r.good)],["부족한 것",T(r.bad)],["느낀 점",T(r.feel)],["가족과 건강",T(r.care)],["1년 목표",y],[`${nk}월 계획`,pl(N)]];
   const pics=MV.shots&&MV.shots.mon===mo?MV.shots[w]:[], note=!pics.length?"순수익 그림은 아직 준비되지 않아 뺐습니다.":S&&MV.shots.miss?`텐핑 매출을 안 적은 날이 ${MV.shots.miss}일 있어 순수익이 실제보다 낮습니다.`:"";
   copyRich(parts.filter(([,v])=>v),S?"#mvMsgS":"#mvMsg",pics.map(c=>c.toDataURL("image/jpeg",.92)),note); }
 
