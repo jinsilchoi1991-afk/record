@@ -234,6 +234,18 @@ async function shWork(){
 /* 지난번에 다 못 읽은 사진을 이어서 읽는다 */
 async function shLoad(){ const l=(await shDb("getAll"))||[]; l.filter(x=>!SHQ.some(q=>q.id===x.id)).sort((a,b)=>a.id<b.id?-1:1).forEach(x=>SHQ.push({...x,url:URL.createObjectURL(x.blob),st:"wait",msg:""})); if(l.length){ drawShq(); shWork(); } }
 
+/* ── 데이터 > 순수익: 블로그+소문내기 그래프 바로 아래에 소문내기만(2027-01-02 사용자 지시). 텐핑 매출은 복기 탭에 적는 대로 반영, 어제까지 ── */
+function smNetBlocks(v){ const now=iso(new Date()), days=[...new Set([...Object.keys(v.days||{}),...Object.keys(SMI).filter(d=>smRev(v,d)!=null)])].filter(d=>d<now).sort(); if(!days.length) return [];
+  const last=shift(now,-1), rows=days.map(d=>({d,r:smRev(v,d),c:smCost(v,d)})), at=Object.fromEntries(rows.map(x=>[x.d,x])), M={}; rows.forEach(x=>{ const m=M[x.d.slice(0,7)]=M[x.d.slice(0,7)]||{r:0,c:0,n:0,miss:0}; m.r+=x.r||0; m.c+=x.c; m.n++; if(x.c>0&&x.r==null) m.miss++; });
+  const ms=Object.keys(M).sort(), d30=[...Array(30)].map((_,i)=>shift(last,i-29)), miss=rows.filter(x=>x.c>0&&x.r==null).length;
+  const chart=(title,x,l,line)=>({t:"chart",title,spec:{data:[
+    {type:"bar",name:"텐핑 매출",x,y:l.map(q=>q?q.r||0:0),marker:{color:"#e87ba4"},hovertemplate:"%{x} 매출 %{y:,.0f}원<extra></extra>"},
+    {type:"bar",name:"광고비",x,y:l.map(q=>q?-q.c:0),marker:{color:"#b4bcc9"},hovertemplate:"%{x} 광고비 %{y:,.0f}원<extra></extra>"},
+    {type:"scatter",name:"소문내기 순수익",mode:line?"lines+markers":"markers",x,y:l.map(q=>q?(q.r||0)-q.c:null),line:{color:"#0b0b0b",width:2},marker:{color:"#0b0b0b",size:line?5:9},hovertemplate:"%{x} 순수익 %{y:+,.0f}원<extra></extra>"},...(line?[]:[{type:"scatter",mode:"text",showlegend:false,hoverinfo:"skip",cliponaxis:false,x,y:l.map(q=>q.r||0),text:l.map(q=>smSign((q.r||0)-q.c)),textposition:"top center",textfont:{size:12,color:"#0b0b0b"}}])],
+    layout:{height:line?300:280,barmode:"relative",bargap:line?.3:.6,xaxis:{type:"category",nticks:10,...(line?{}:{range:[-.5,Math.max(4.5,ms.length-.5)]})},yaxis:{tickformat:",.0f",ticksuffix:"원",...(line?{}:{range:[Math.min(0,...l.map(q=>-q.c))*1.08-1,Math.max(0,...l.map(q=>q.r||0))+Math.max(1000,...l.map(q=>(q.r||0)+q.c))*.15]})},shapes:[{type:"line",xref:"paper",x0:0,x1:1,y0:0,y1:0,line:{color:"#c3c2b7",width:1}}]}}});
+  return [{t:"h",v:"소문내기 순수익 — 텐핑 매출에서 광고비 뺀 값"},...(miss?[{t:"alert",k:"info",v:`텐핑 매출을 적지 않은 날이 ${miss}일 있습니다. 그날은 광고비만 빠져 실제보다 낮게 보입니다.`}]:[]),
+    chart("일별 소문내기 순수익 (원) · 최근 30일",d30.map(smMd),d30.map(d=>at[d]),true),chart("월별 소문내기 순수익 (원)",ms,ms.map(m=>M[m]),false),
+    {t:"table",head:["월","기록한 날","텐핑 매출","광고비","소문내기 순수익"],rows:ms.map(m=>{ const x=M[m], n=x.r-x.c; return {c:[m,x.n+"일"+(x.miss?` (매출 미입력 ${x.miss}일)`:""),smWon(x.r),smWon(x.c),[smSign(n),n<0?"critical":"good"]]}; })}]; }
 /* ── 데이터 > 소문내기 ── */
 async function drawSmn(v,host){
   try{ await loadSmi(); }catch(e){ console.error(e); }

@@ -350,11 +350,11 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 .legend i.rvd,.cal .d.rv b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#2f6fed}.cal .d.rv b::after{margin-left:4px;vertical-align:2px}.cal .d.sel{outline:2px solid #e8792e}
 .mvday{margin-top:12px;background:var(--bg);border-radius:12px;padding:14px 18px}.mvday h3{margin:0;font-size:16px}.mvday .vt-t:first-child{margin-top:4px}.mvl{font-weight:700;margin:0}.mvl.b{color:#2358c4}.mvl.s{color:#2c2460}.mv2{display:grid;grid-template-columns:1fr 1fr;gap:26px}.mvimg{display:block;max-width:100%;height:auto;border-radius:8px;margin-top:8px;cursor:pointer}
 #mvAll{max-height:440px;overflow:auto}.mvr{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--soft)}.mvr .mvl{font-size:13px}
-#mvRev h3{font-size:15px;margin:22px 0 6px}.mvn{display:grid;grid-template-columns:150px 180px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--soft)}.mvn>span,.mvn>b{padding-top:8px;font-variant-numeric:tabular-nums}.mvn small{display:block;color:var(--sub);font-size:12.5px}
+.mvfigs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:10px}.mvfigs canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}.mvfigs .b{display:flex;gap:6px;margin-top:8px}#mvRev .card+.card{margin-top:14px}#mvRev h3{font-size:15px;margin:22px 0 6px}.mvn{display:grid;grid-template-columns:150px 180px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--soft)}.mvn>span,.mvn>b{padding-top:8px;font-variant-numeric:tabular-nums}.mvn small{display:block;color:var(--sub);font-size:12.5px}
 .mvc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--soft)}.mva{display:grid;grid-template-columns:92px minmax(0,1fr) 18px minmax(0,1fr);gap:8px;align-items:center;padding:5px 0}.mva .full{grid-column:2/5}.mva span{text-align:center;color:var(--sub)}
 @media(max-width:760px){.vt.why{font-size:18px}.vs-dom{gap:5px;padding:0 2px}.vs-dom button{flex:1 1 0;height:calc(var(--h)*.62);padding:6px 2px;justify-content:flex-start}.vs-dom b{display:none}.vs-dom span{font-size:11.5px;text-align:center;line-height:1.25}
   .vr,.vlane,.mv2{grid-template-columns:minmax(0,1fr)}.vr.one .vf{grid-column:auto}.vr>b{padding:0}.vr>b small{display:inline;margin-left:6px}.vs-mids{grid-template-columns:minmax(0,1fr)}.mvday{padding:12px 13px}
-  .mvn{grid-template-columns:minmax(0,1fr) auto}.mvn textarea{grid-column:1/3}.mvn>b{text-align:right}.mva{grid-template-columns:minmax(0,1fr)}.mva .full{grid-column:auto}.mva span{display:none}.cal .d.rv b::after{width:5px;height:5px;margin-left:2px}.vwk,.mvc{grid-template-columns:minmax(0,1fr)}.vwk textarea{grid-column:auto}.vpill{justify-self:start}}
+  .mvfigs{grid-template-columns:minmax(0,1fr)}.mvn{grid-template-columns:minmax(0,1fr) auto}.mvn textarea{grid-column:1/3}.mvn>b{text-align:right}.mva{grid-template-columns:minmax(0,1fr)}.mva .full{grid-column:auto}.mva span{display:none}.cal .d.rv b::after{width:5px;height:5px;margin-left:2px}.vwk,.mvc{grid-template-columns:minmax(0,1fr)}.vwk textarea{grid-column:auto}.vpill{justify-self:start}}
 </style>
 </head>
 <body>
@@ -565,10 +565,10 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <script src="./pdfview.js?v=1223b"></script>
 <script src="./notes.js?v=1231g"></script>
 <script src="./pic.js?v=1231e"></script>
-<script src="./cards.js?v=0101l"></script>
-<script src="./smn.js?v=0102a"></script>
+<script src="./cards.js?v=0102a"></script>
+<script src="./smn.js?v=0102b"></script>
 <script src="./rvpic.js?v=0102b"></script>
-<script src="./vision.js?v=0102b"></script>
+<script src="./vision.js?v=0102c"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -1451,7 +1451,7 @@ function blogCard(d,b,src){
 const mdKo=d=>`${+d.slice(5,7)}월 ${+d.slice(8)}일`;
 function netFig(host,c,extra,label){ host.innerHTML=""; c.setAttribute("role","img"); c.setAttribute("aria-label",label); const b=document.createElement("div"); b.className="b";
   extra.forEach(([n,x])=>{ const e=document.createElement("button"); e.className="btn"; e.textContent=n+" 복사"; e.onclick=()=>copyCanvas(x,x._name); b.append(e); }); host.append(c,b); }
-const fontReady=async()=>{ try{ await Promise.all([400,500,600,700,800].map(w=>document.fonts.load(w+' 40px "Pretendard Variable"',"소문내기 블로그 순수익 오늘 부업 총 텐핑 매출 광고비 광고 랜딩 순이익 푸쉬 검색유입 애드포스트 네이버 이슈글 클릭당 전환율 초보 고수 전날 대비 남음 포함 미입력 미만 번건월일원의가이 DB $+−–·,.%() 0123456789"))); }catch(e){} };
+const fontReady=async()=>{ try{ await Promise.all([400,500,600,700,800].map(w=>document.fonts.load(w+' 40px "Pretendard Variable"',"소문내기 블로그 순수익 오늘 부업 총 텐핑 매출 광고비 광고 랜딩 순이익 푸쉬 검색유입 애드포스트 네이버 이슈글 클릭당 전환율 초보 고수 전날 대비 남음 포함 미입력 미만 일별 월별 흑자 적자 최고 최저 부터 누적 평균 개월 목표 오가닉 만 천 반영 기록 년 합계 비용 번건월일원의가이 DB $+−–·,.%() 0123456789"))); }catch(e){} };
 async function renderShots(){
   const host=$("#netBlog"), no=t=>{ host.innerHTML=`<p class="no">${t}</p>`; };
   try{
@@ -1682,7 +1682,7 @@ async function showSnap(k){
     if(!v||(v.v!==2&&!(k==="organic"&&v.v===3))){ body.innerHTML='<p class="hint">아직 자료가 없습니다. 내일 아침 자동 갱신 뒤에 보입니다.</p>'; return; }
     $("#snapAt").textContent=(v.at||"")+" 기준 · 매일 아침 자동 갱신";
     if(head&&head.v===2&&k==="today") draw(head.c,$("#snapHead"));
-    body.innerHTML=""; if(k==="sites") drawSites(v,body); else if(k==="organic") drawOrganic(v,body); else if(k==="smn") await drawSmn(v,body); else draw(v.c,body);
+    body.innerHTML=""; if(k==="sites") drawSites(v,body); else if(k==="organic") drawOrganic(v,body); else if(k==="smn") await drawSmn(v,body); else if(k==="net"){ let add=[]; try{ await loadSmi(); add=smNetBlocks((await getSnap("smn"))||{}); }catch(e){ console.error(e); } const at=v.c.findIndex(b=>b.t==="h"&&/골든크로스/.test(b.v)), i=at<0?v.c.length:at; draw([...v.c.slice(0,i),...add,...v.c.slice(i)],body); } else draw(v.c,body);
     if(k==="today"){ const o=await getSnap("organic"); if(o&&o.v>=2&&o.summary){ const box=mk("div"); draw(o.summary,box); const first=body.querySelector(".dvcards"); if(first) first.after(box); else body.prepend(box); } }
     if(k==="smn") $("#snapAt").textContent="광고비 "+(v.metaAt||v.at||"")+" 기준 · 텐핑 매출은 복기 탭에 적는 대로 반영"; if(k==="organic") $("#snapAt").textContent=(v.at||"")+" 기준 · 숫자를 읽는 대로 갱신";
   }catch(e){ console.error(e); $("#snapBody").innerHTML='<p class="hint">불러오지 못했습니다.</p>'; }

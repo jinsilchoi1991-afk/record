@@ -258,5 +258,122 @@
     return c;
   }
 
-  Object.assign(window, { cardSale, cardSmn, cardBlog });
+  // 월간 복기 그림(2027-01-02): 일별·월별 순수익 쌓은 막대. cols = [{x, v:[조각별 원], net}|null], 조각 순서는 parts 와 같다.
+  // daily 면 순수익을 선으로 잇고, 월별이면 막대 위에 금액을 적는다
+  function cardFlow(d) {
+    const c = canvas();
+    const ctx = context(c);
+    header(ctx, d.title, d.date, d.pink ? PINK : BLUE);
+    fit(ctx, d.label, 64, 178, 952, 34, 28, 600, "#626a74");
+    fit(ctx, money(d.net, true), 64, 254, 952, 100, 54, 800, profitColor(d.net));
+    fit(ctx, d.sub || "", 64, 338, 952, 32, 24, 500, "#626a74");
+    fit(ctx, d.sub2 || "", 64, 382, 952, 32, 24, 500, "#626a74");
+
+    const X0 = 150, X1 = 1016, Y0 = 456, Y1 = 906;
+    const sums = d.cols.filter(Boolean).map((q) => [q.v.reduce((a, v) => a + Math.max(v, 0), 0), q.v.reduce((a, v) => a + Math.min(v, 0), 0), q.net]);
+    let hi = Math.max(1000, d.goal || 0, ...sums.map((s) => Math.max(s[0], s[2])));
+    let lo = Math.min(0, ...sums.map((s) => Math.min(s[1], s[2])));
+    if (!d.daily) hi *= 1.1;   // 막대 위 금액 자리
+    const step = [1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1e6, 2e6, 5e6, 1e7].find((s) => Math.ceil(hi / s) + Math.ceil(-lo / s) <= 6) || 2e7;
+    hi = Math.ceil(hi / step) * step;
+    lo = -Math.ceil(-lo / step) * step;
+    const Y = (v) => Y1 - (v - lo) / (hi - lo) * (Y1 - Y0);
+    const unit = (v) => v === 0 ? "0" : `${v < 0 ? "–" : ""}${Math.abs(v) >= 10000 ? `${(Math.abs(v) / 10000).toLocaleString("ko-KR")}만` : `${Math.abs(v) / 1000}천`}`;
+    for (let v = lo; v <= hi; v += step) {
+      ctx.fillStyle = v === 0 ? "#9aa3ad" : "#e8ebef";
+      ctx.fillRect(X0, Y(v) - 1, X1 - X0, 2);
+      fit(ctx, unit(v), X0 - 14, Y(v), 84, 26, 20, 500, "#727983", "right");
+    }
+
+    const n = d.cols.length;
+    const w = (X1 - X0) / n;
+    const bw = Math.min(64, Math.max(6, w * 0.72));
+    const cx = (i) => X0 + w * (i + 0.5);
+    const every = d.daily ? 5 : Math.ceil(n / 12);
+    d.cols.forEach((q, i) => {
+      if (q) {
+        let up = 0, down = 0;
+        q.v.forEach((v, j) => {
+          if (!v) return;
+          const a = v > 0 ? up : down;
+          const y = Y(Math.max(a, a + v)), h = Math.abs(Y(a) - Y(a + v));
+          ctx.fillStyle = d.parts[j][1];
+          ctx.fillRect(cx(i) - bw / 2, y, bw, Math.max(h - (a ? 2 : 0), 1));
+          if (v > 0) up += v; else down += v;
+        });
+      }
+    });
+    if (d.goal) {
+      ctx.save();
+      ctx.strokeStyle = "#c9372c";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 9]);
+      ctx.beginPath();
+      ctx.moveTo(X0, Y(d.goal));
+      ctx.lineTo(X1, Y(d.goal));
+      ctx.stroke();
+      ctx.restore();
+      fit(ctx, d.goalText, X0 + 6, Y(d.goal) - 22, 400, 26, 22, 600, "#c9372c");
+    }
+    const INK = "#20252b";
+    if (d.daily) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      let on = false;
+      d.cols.forEach((q, i) => { if (!q) { on = false; return; } if (on) ctx.lineTo(cx(i), Y(q.net)); else ctx.moveTo(cx(i), Y(q.net)); on = true; });
+      ctx.stroke();
+    }
+    d.cols.forEach((q, i) => {
+      if (q) {
+        ctx.beginPath();
+        ctx.arc(cx(i), Y(q.net), d.daily ? 6 : 8, 0, Math.PI * 2);
+        ctx.fillStyle = INK;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+        if (!d.daily) {
+          const top = Math.max(q.v.reduce((a, v) => a + Math.max(v, 0), 0), q.net);
+          const big = Math.abs(q.net) >= 10000;
+          const text = `${q.net < 0 ? "–" : ""}${big ? `${(Math.abs(q.net) / 10000).toFixed(Math.abs(q.net) >= 1e6 ? 0 : 1).replace(/\.0$/, "")}만` : Math.abs(q.net).toLocaleString("ko-KR")}`;
+          if (i % every === (n - 1) % every) {
+            ctx.lineWidth = 8;
+            ctx.strokeStyle = "#ffffff";
+            ctx.font = `700 27px ${font}`;
+            ctx.textAlign = "center";
+            ctx.strokeText(text, cx(i), Y(top) - 26, w * every - 4);
+            fit(ctx, text, cx(i), Y(top) - 26, w * every - 4, 27, 20, 700, profitColor(q.net), "center");
+          }
+        }
+      }
+      const show = d.daily ? i === 0 || (i + 1) % 5 === 0 : i % every === (n - 1) % every;
+      if (show) fit(ctx, d.x[i], cx(i), Y1 + 34, Math.max(w * every - 4, 40), 26, 20, 500, "#727983", "center");
+    });
+
+    // 범례
+    const keys = [...d.parts.map(([label, color]) => [label, color, false]), [d.netName || "순수익", INK, true]];
+    ctx.font = `600 28px ${font}`;
+    let size = 28;
+    const width = () => { ctx.font = `600 ${size}px ${font}`; return keys.reduce((a, [t]) => a + 36 + ctx.measureText(t).width, 0) + 32 * (keys.length - 1); };
+    while (size > 20 && width() > 952) size--;
+    let x = 540 - width() / 2;
+    keys.forEach(([text, color, dot]) => {
+      if (dot) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x - 2, 1011, 28, 4);
+        ctx.beginPath();
+        ctx.arc(x + 12, 1013, 8, 0, Math.PI * 2);
+        ctx.fill();
+      } else rounded(ctx, x, 1001, 24, 24, 6, color);
+      ctx.font = `600 ${size}px ${font}`;
+      const tw = ctx.measureText(text).width;
+      fit(ctx, text, x + 36, 1014, tw + 2, size, 18, 600, "#252a30");
+      x += 36 + tw + 32;
+    });
+    return c;
+  }
+
+  Object.assign(window, { cardSale, cardSmn, cardBlog, cardFlow });
 })();
