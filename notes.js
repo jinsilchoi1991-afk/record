@@ -1557,7 +1557,7 @@
           <button data-fmt="hl-blue" class="mn-sw" title="파란 형광펜"><i style="background:#bfdbfe"></i></button>
           <button data-fmt="hl-green" class="mn-sw" title="초록 형광펜"><i style="background:#bbf7d0"></i></button>
           <button data-fmt="hl-gray" class="mn-sw" title="회색 형광펜"><i style="background:#e2e8f0"></i></button>
-          <button data-fmt="clear" class="mn-sw" title="색·서식 지우기"><i class="none"></i></button>
+          <button data-fmt="clear" class="mn-sw" title="형광펜·색·서식 지우기"><i class="none"></i></button>
           <span id="mnHeadingColorWrap" hidden>
             <span class="mn-fmt-sep"></span>
             <button data-hbg="blk-yellow" class="mn-sw line" title="제목 줄 전체 노란색"><i style="background:#fef9c3"></i></button>
@@ -1661,6 +1661,58 @@
         </div>`).join('') || `<div class="mn-hint" style="text-align:center;padding:12px">등록된 패턴이 없습니다.</div>`;
     }
 
+    /* 글자 서식(2027-01-02 다시 씀). 전에는 지운 글자를 형광펜 안쪽에 도로 넣어서 색이 남았다.
+       같은 단추를 한 번 더 누르면 꺼지고, 다른 색을 누르면 덧칠하지 않고 바뀐다. 줄바꿈과 링크는 그대로 둔다 */
+    const FMT_TAG = { bold: ['B', 'STRONG'], underline: ['U'], strike: ['S', 'STRIKE', 'DEL'], hl: ['MARK'], tx: ['FONT'] };
+    const fmtGroup = k => /^(hl|tx)-/.test(k) ? k.slice(0, 2) : k;
+    // 이 꼬리표에서 그 서식만 뺀 것: 그대로면 같은 것, 남길 게 없으면 null
+    function fmtPare(el, g) {
+      const all = g === 'clear', tags = all ? [...Object.values(FMT_TAG).flat(), 'I', 'EM', 'CODE'] : FMT_TAG[g];
+      if (tags.includes(el.tagName)) return null;
+      const cls = [...el.classList].filter(x => !(all ? /^(hl|tx)-/ : g === 'hl' ? /^hl-/ : g === 'tx' ? /^tx-/ : /^$/).test(x));
+      const style = all && el.hasAttribute('style');
+      if (cls.length === el.classList.length && !style) return el;
+      const n = el.cloneNode(false);
+      if (cls.length) n.className = cls.join(' '); else n.removeAttribute('class');
+      if (style) n.removeAttribute('style');
+      return n.tagName === 'SPAN' && !n.attributes.length ? null : n;
+    }
+    const fmtHas = (el, k) => /^(hl|tx)-/.test(k) ? el.classList.contains(k) : FMT_TAG[k].includes(el.tagName);
+    // 고른 글자가 전부 이미 그 서식인지(겹친 색은 안쪽 것이 보이는 색)
+    function fmtAllOn(host, range, k) {
+      const g = fmtGroup(k), tw = document.createTreeWalker(host, NodeFilter.SHOW_TEXT); let n, seen = false;
+      while ((n = tw.nextNode())) {
+        if (!range.intersectsNode(n)) continue;
+        const a = n === range.startContainer ? range.startOffset : 0, b = n === range.endContainer ? range.endOffset : n.length;
+        if (!n.data.slice(a, b).trim()) continue;
+        let e = n.parentElement; while (e !== host && fmtPare(e, g) === e) e = e.parentElement;
+        if (e === host || !fmtHas(e, k)) return false;
+        seen = true;
+      }
+      return seen;
+    }
+    function fmtApply(host, range, kind) {
+      const g = fmtGroup(kind), off = kind === 'clear' || fmtAllOn(host, range, kind);
+      let frag = range.extractContents();
+      // 서식 안쪽을 골랐으면 그 서식을 앞뒤로 갈라 바깥에 넣는다. 사이에 낀 다른 서식은 고른 글자에 다시 입힌다
+      const at = range.startContainer, up = []; let top = -1;
+      for (let e = at.nodeType === 1 ? at : at.parentElement; e && e !== host; e = e.parentElement) { if (fmtPare(e, g) !== e) top = up.length; up.push(e); }
+      if (top >= 0) {
+        for (const e of up.slice(0, top + 1)) { const w = fmtPare(e, g); if (!w) continue; const box = w === e ? e.cloneNode(false) : w; box.appendChild(frag); frag = document.createDocumentFragment(); frag.appendChild(box); }
+        const r = document.createRange(); r.setStart(range.startContainer, range.startOffset); r.setEndAfter(up[top]);
+        up[top].after(r.extractContents()); range.setStartAfter(up[top]); range.collapse(true);
+      }
+      [...frag.querySelectorAll('*')].reverse().forEach(e => { const w = fmtPare(e, g); if (w === e) return; if (w) { w.append(...e.childNodes); e.replaceWith(w); } else e.replaceWith(...e.childNodes); });
+      if (!off) {
+        const el = document.createElement(kind === 'bold' ? 'b' : kind === 'underline' ? 'u' : kind === 'strike' ? 's' : 'span');
+        if (!FMT_TAG[kind]) el.className = kind;
+        el.appendChild(frag); range.insertNode(el);
+      } else range.insertNode(frag);
+      // 가르고 남은 빈 껍데기 치우기
+      [...host.querySelectorAll('b,strong,i,em,u,s,span,a,code,mark,font')].reverse().forEach(e => { if (!e.textContent && !e.querySelector('img,br')) e.remove(); });
+      host.normalize();
+    }
+
     // 전역 이벤트 연결 (1회)
     if (!window.__mnGlobalBound) {
       window.__mnGlobalBound = true;
@@ -1730,16 +1782,7 @@
       const btn = e.target.closest('button[data-fmt]');
       if (!btn) return;
       const kind = btn.dataset.fmt;
-      if (kind === 'clear') {
-        const plain = document.createTextNode(range.toString());
-        range.deleteContents();
-        range.insertNode(plain);
-      } else {
-        const el = document.createElement(kind === 'bold' ? 'b' : kind === 'underline' ? 'u' : kind === 'strike' ? 's' : 'span');
-        if (!['bold', 'underline', 'strike'].includes(kind)) el.className = kind;
-        el.appendChild(range.extractContents());
-        range.insertNode(el);
-      }
+      fmtApply(host, range, kind);
       blk.html = host.innerHTML;
       scheduleSavePage(pg.id);
       sel.removeAllRanges();
