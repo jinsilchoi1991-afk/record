@@ -114,7 +114,9 @@ function vsBarDraw(){ const d=shift(day,-1);
   const dl=l=>{ const a=vsDay(l,d); if(!a) return ""; const q=vsMeter(a,l,[d],true); return `<span class="vdl"><i class="${l}"></i>${LANE[l]} <b>${esc(a)}</b> ${q?`<span>${q.none?"기록 없음":q.f(q.have)}</span>`:""}${vsPill(d,l)}</span>`; }, row=dl("b")+dl("s");
   $("#vsBar").innerHTML=`<div class="vcs">${vsCards().map(c=>`<div class="vc ${c.l}"><div class="vch"><b>${c.k}월 ${LANE[c.l]} 원씽</b><span>${c.left}</span></div>${vsArea("m:"+c.mo,VS_ONE[c.l],"딱 하나만 적기","vcone",`${LANE[c.l]} ${c.k}월 원씽`)}${sub(c)}</div>`).join("")}</div><div class="vday"><span>${vsMd(d)} 하루 목표</span>${row||'<button type="button" class="vgo" data-vgo="d|b">목표 적기</button>'}<button type="button" class="vgo" data-vgo>도미노 전체 보기</button></div>`;
   vsPinDraw(); }
-function vsPinDraw(){ $("#vsPin").innerHTML=vsCards().map(c=>`<button type="button" class="${c.l}" aria-label="${LANE[c.l]} 원씽 카드로 가기"><b>${LANE[c.l]}</b><span><span class="${c.one?"":"no"}"><i>${c.one?esc(c.one):"원씽 없음"}</i>${vsDay(c.l,shift(day,-1))?` <em>${vsKM(c.l,c.days)}</em>`:""}</span></span></button>`).join(""); vsPinUp(); }
+/* 작은 줄에는 퍼센트만(2027-01-02 사용자 요청): 이번 달 목표의 진행. 셀 수 없는 목표면 지킨 날 ÷ 그달 날수 */
+const vsPinPct=c=>{ const q=vsMeter(c.goal,c.l,c.days); if(q&&!q.none) return vsPct(q)+"%"; const [y,m]=c.mo.split("-").map(Number); return vsDay(c.l,c.mo+"-01")?Math.round(vsKept(c.l,c.days)/new Date(y,m,0).getDate()*100)+"%":""; };
+function vsPinDraw(){ $("#vsPin").innerHTML=vsCards().map(c=>`<button type="button" class="${c.l}" aria-label="${LANE[c.l]} 원씽 카드로 가기"><b>${LANE[c.l]}</b><span><span class="${c.one?"":"no"}"><i>${c.one?esc(c.one):"원씽 없음"}</i>${vsPinPct(c)?` <em>${vsPinPct(c)}</em>`:""}</span></span></button>`).join(""); vsPinUp(); }
 function vsPinUp(){ const e=$("#vsPin"), on=!$("#review").hidden&&!!e.innerHTML&&$("#vsBar").getBoundingClientRect().bottom<$("header").offsetHeight; if(e.hidden===on){ e.hidden=!on; document.body.classList.toggle("vspin",on); } }
 document.addEventListener("DOMContentLoaded",()=>{ addEventListener("scroll",vsPinUp,{passive:true}); addEventListener("resize",vsPinUp); });   // 화면이 다 열리기 전에는 $ 가 아직 없다
 
