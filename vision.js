@@ -150,7 +150,7 @@ function mvAll(){ const k=MV.tab; $$("#mvTab button").forEach(b=>{ b.classList.t
   $("#mvAll").innerHTML=b||s?`<div class="${b&&s?"mv2":""}">${b?`<div data-lane="b"><p class="mvl b">블로그</p>${b}</div>`:""}${s?`<div data-lane="s"><p class="mvl s">소문내기</p>${s}</div>`:""}</div>`:'<p class="hint">이 달에 적은 글이 없습니다.</p>'; }
 
 /* ── 월간 복기 ── 숫자는 자동, 해석과 글만 직접 */
-const MV_L=[["b","블로그"],["s","소문내기"],["g","기버마인드"],["v","영향력"]];
+const MV_L=[["b","실력"],["s","소문내기"],["g","기버마인드"],["v","영향력"]];
 /* 블로그 숫자 — 소문내기 몫은 뺀다(2027-01-02 사용자 지시: 월간 복기는 둘을 완전히 나눈다) */
 function mvNums(){ const D0=MV.x.days||[], n=D0.filter(d=>d.net!=null).map(d=>({...d,b:d.net-(d.smn||0)})), sum=(l,f)=>l.reduce((a,d)=>a+(f(d)||0),0), sg=v=>(v<0?"−":"+")+vsNum(Math.abs(v))+"원", out=[], t=vsToday(), prev=vsMon(MV.mon,-1);
   if(n.length){ const tot=sum(n,d=>d.b), hi=n.reduce((a,d)=>d.b>a.b?d:a), lo=n.reduce((a,d)=>d.b<a.b?d:a); let pv=0, pn=0;
