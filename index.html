@@ -567,7 +567,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <script src="./sheet.js?v=1231f"></script>
 <script src="./db.js?v=0102n1"></script>
 <script src="./pdfview.js?v=1223b"></script>
-<script src="./notes.js?v=0102n1"></script>
+<script src="./notes.js?v=0102n2"></script>
 <script src="./pic.js?v=1231e"></script>
 <script src="./cards.js?v=0102d"></script>
 <script src="./smn.js?v=0102s"></script>
@@ -1724,6 +1724,26 @@ async function freshen(){
   }catch(e){ console.error(e); }finally{ freshBusy=false; }
 }
 document.addEventListener("visibilitychange",freshen); window.addEventListener("focus",freshen); window.addEventListener("pageshow",freshen); setInterval(freshen,600000);
+
+/* 새 판 확인: 열어 둔 화면이 옛 판이면 새로 읽는다. 쓰는 중이면 건드리지 않고 아래에 단추만 띄운다 */
+let verAt=0, verNew="";
+const verIdle=()=>!pending&&!/중…/.test($("#mnSaveStatus")?.textContent||"")&&!document.activeElement?.closest?.("input,textarea,select,[contenteditable=true]")&&!document.querySelector(".mn-dock:not([hidden]),dialog[open]");
+async function verReload(){ for(let i=0;i<25&&(pending||/중…/.test($("#mnSaveStatus")?.textContent||""));i++) await new Promise(r=>setTimeout(r,200)); location.reload(); }
+async function verCheck(auto){
+  if(document.hidden||Date.now()-verAt<60000) return; verAt=Date.now();
+  try{
+    const r=await fetch(location.pathname,{method:"HEAD",cache:"no-store"}), at=r.ok&&r.headers.get("last-modified");
+    if(!at||new Date(at)-new Date(document.lastModified)<5000) return;
+    verNew=at;
+    let did=""; try{ did=sessionStorage.getItem("verDid")||""; }catch(e){}
+    if(auto&&verIdle()&&did!==at){ try{ sessionStorage.setItem("verDid",at); }catch(e){ return verBar(); } return verReload(); }   // 같은 판으로는 한 번만
+    verBar();
+  }catch(e){}
+}
+function verBar(){ if($("#verBar")) return; const b=document.createElement("button"); b.id="verBar"; b.type="button"; b.textContent="화면이 새로 바뀌었습니다 · 눌러서 새로고침";
+  b.style.cssText="position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2000;border:0;border-radius:22px;padding:11px 20px;background:#1f2a44;color:#fff;font-size:14px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.22);cursor:pointer;white-space:nowrap";
+  b.onclick=()=>{ b.textContent="바꾸는 중…"; try{ sessionStorage.setItem("verDid",verNew); }catch(e){} verReload(); }; document.body.append(b); }
+if(!new URLSearchParams(location.search).get("s")){ setTimeout(()=>verCheck(true),1500); document.addEventListener("visibilitychange",()=>verCheck(true)); addEventListener("focus",()=>verCheck(true)); addEventListener("pageshow",()=>verCheck(true)); setInterval(()=>verCheck(false),600000); }
 
 /* ── 큰 분류 ── */
 const SECS=["plan","inflow","review","month","read","income","snap","idea","note"];

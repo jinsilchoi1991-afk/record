@@ -135,7 +135,7 @@
   // ---------- 사진·파일 ----------
   // 저장소는 로그인한 본인만 읽는다. 블록에는 'mnfile:경로'만 적어 두고, 볼 때 몇 시간짜리 임시 주소를 받아 채운다.
   const FILE_PREFIX = 'mnfile:';
-  const PANE_VER = '1231g';   // pane.html 을 고치면 같이 올린다
+  const PANE_VER = '0102n2';   // pane.html 을 고치면 같이 올린다
   const SIGN_SEC = 6 * 3600;
   const signedUrls = {};                       // 경로 → { url, until }
   const filePath = u => String(u || '').startsWith(FILE_PREFIX) ? u.slice(FILE_PREFIX.length) : '';
@@ -797,22 +797,37 @@
       const n = head.toString().length;
       if (indent([bid], e.shiftKey ? -1 : 1)) { scheduleSavePage(state.currentId); render(); caretAt(bid, n); }
     }
-    // 줄 맨 앞에서 '---' 를 치면 그 줄 위에 구분선이 생기고 커서는 그대로 남는다(폰 자판은 '--' 를 '—' 로 바꾸기도 한다)
+    // '---' 만 있는 줄 → 구분선. 본문·목록·체크·인용 어디서든, 한 블록 안에서 줄바꿈한 줄에서도 된다.
+    // 세 번째 '-' 를 치는 순간과 엔터에서 확인한다(폰 자판은 '--' 를 '—' 로 바꾸기도 한다)
+    const DASH = /^(?:[-−－─–—]{3,}|[–—]-)$/;
     function dashLine(el, bid) {
       const pg = state.pages[state.currentId], i = pg.blocks.findIndex(b => b.id === bid), blk = pg.blocks[i], r = caretRange(el);
-      if (!blk || blk.type !== 'text' || !r) return false;
-      const head = document.createRange();
-      head.selectNodeContents(el); head.setEnd(r.startContainer, r.startOffset);
-      if (!/^(---|[–—]-)$/.test(head.toString())) return false;
-      head.deleteContents();
-      blk.html = noText(el) ? '' : el.innerHTML;
-      pg.blocks.splice(i, 0, inCol(blk, { id: uid('b'), type: 'divider' }));
-      scheduleSavePage(pg.id); render(); caretAt(bid, 0);
+      if (!blk || blk.type === 'callout' || !r) return false;
+      const head = document.createRange(), tail = document.createRange(), up = document.createElement('div'), down = document.createElement('div');
+      head.selectNodeContents(el); head.setEnd(r.startContainer, r.startOffset); up.appendChild(head.cloneContents());
+      const br = [...up.querySelectorAll('br')].pop(), line = document.createRange();
+      line.selectNodeContents(up); if (br) line.setStartAfter(br);
+      if (!DASH.test(line.toString().replace(/\u200B/g, '').trim())) return false;
+      tail.selectNodeContents(el); tail.setStart(r.endContainer, r.endOffset); down.appendChild(tail.cloneContents());
+      const nl = down.querySelector('br');                                // 선이 된 줄의 끝 줄바꿈 하나는 없앤다
+      if (nl) { const a = document.createRange(); a.selectNodeContents(down); a.setEndBefore(nl); if (!a.toString().trim()) nl.remove(); }
+      const rest = noText(down) ? '' : down.innerHTML, hr = inCol(blk, { id: uid('b'), type: 'divider' });
+      let to = blk;
+      if (br) {
+        line.setStartBefore(br); line.deleteContents();
+        blk.html = noText(up) ? '' : up.innerHTML;
+        to = inCol(blk, { id: uid('b'), type: 'text', html: rest });
+        pg.blocks.splice(i + 1, 0, hr, to);
+      } else {
+        blk.type = 'text'; blk.style = ''; blk.html = rest; delete blk.checked; delete blk.start; delete blk.ind;
+        pg.blocks.splice(i, 0, hr);
+      }
+      scheduleSavePage(pg.id); render(); caretAt(to.id, 0);
       return true;
     }
     // 줄 맨 앞에서 '- ' '1. ' '> ' '[] ' '# ' 을 치면 그 모양으로 바뀐다
     function autoFormat(e, el, bid) {
-      if (!e.isComposing && e.data === '-' && dashLine(el, bid)) return true;
+      if (!e.isComposing && /^insert/.test(e.inputType || '') && dashLine(el, bid)) return true;
       if (e.isComposing || !/[ \u00A0]$/.test(e.data || '')) return false;
       const pg = state.pages[state.currentId], blk = pg.blocks.find(b => b.id === bid), r = caretRange(el);
       if (!blk || blk.type !== 'text' || !r) return false;
@@ -2664,6 +2679,7 @@
           tryColonInEditable(el, bid);
           slashUpdate(el, bid);
         });
+        el.addEventListener('compositionend', () => setTimeout(() => { if (el.isConnected) dashLine(el, bid); }, 0));   // 한글 자판으로 친 '-'
         el.addEventListener('keydown', slashKey);
         el.addEventListener('keydown', e => arrowMove(e, el));
         el.addEventListener('keydown', e => tabKey(e, el, bid));
@@ -2671,7 +2687,7 @@
         el.addEventListener('beforeinput', e => {
           if (e.inputType === 'insertParagraph') {
             e.preventDefault();
-            const go = () => (slash ? slashPick(slash.idx) : splitBlock(el, bid));
+            const go = () => (slash ? slashPick(slash.idx) : dashLine(el, bid) || splitBlock(el, bid));
             if (e.isComposing) setTimeout(go, 0); else go();
           } else if (e.inputType === 'deleteContentBackward' && e.cancelable && !e.isComposing) {
             if (joinPrev(el, bid)) e.preventDefault();
