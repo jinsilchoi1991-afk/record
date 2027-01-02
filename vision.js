@@ -150,7 +150,7 @@ function mvAll(){ const k=MV.tab; $$("#mvTab button").forEach(b=>{ b.classList.t
   $("#mvAll").innerHTML=b||s?`<div class="${b&&s?"mv2":""}">${b?`<div data-lane="b"><p class="mvl b">블로그</p>${b}</div>`:""}${s?`<div data-lane="s"><p class="mvl s">소문내기</p>${s}</div>`:""}</div>`:'<p class="hint">이 달에 적은 글이 없습니다.</p>'; }
 
 /* ── 월간 복기 ── 숫자는 자동, 해석과 글만 직접 */
-const MV_L=[["b","실력"],["s","소문내기"],["g","기버마인드"],["v","영향력"]];
+const MV_L={b:[["b","실력"],["g","기버마인드"],["v","영향력"]],s:[["s","실력"],["sg","기버마인드"],["sv","영향력"]]};   // 카드마다 같은 세 칸. 글자는 plan.m 의 그 이름 칸(소문내기는 s·sg·sv)
 /* 블로그 숫자 — 소문내기 몫은 뺀다(2027-01-02 사용자 지시: 월간 복기는 둘을 완전히 나눈다) */
 function mvNums(){ const D0=MV.x.days||[], n=D0.filter(d=>d.net!=null).map(d=>({...d,b:d.net-(d.smn||0)})), sum=(l,f)=>l.reduce((a,d)=>a+(f(d)||0),0), sg=v=>(v<0?"−":"+")+vsNum(Math.abs(v))+"원", out=[], t=vsToday(), prev=vsMon(MV.mon,-1);
   if(n.length){ const tot=sum(n,d=>d.b), hi=n.reduce((a,d)=>d.b>a.b?d:a), lo=n.reduce((a,d)=>d.b<a.b?d:a); let pv=0, pn=0;
@@ -190,7 +190,7 @@ function mvNumsS(){ const sh=vsToday(), v=SNAP.smn||{}, mo=MV.mon, sg=n=>(n<0?"�
 function mvRev(){ const mo=MV.mon, nx=vsMon(mo,1), o="r:"+mo, no="m:"+nx, r=vsObj(o), P=VS.m[mo]||{}, k=+mo.slice(5), nk=+nx.slice(5), ds=(MV.x.days||[]).map(d=>d.iso).filter(d=>d<=vsToday()), sp=mo>=MV_S1, full=mo>=MV_S0;
   const plan=L=>L.filter(([l])=>mvPlanTxt(P[l])).map(([l,n])=>[l,n,mvPlanTxt(P[l]),l==="b"||l==="s"?vsProg((P[l]||[])[0],l,ds):""]), rows=l=>l.length?l.map(([l,n,t,p])=>`<div class="mvc"><div><b>${n}</b> ${esc(t)}<div class="vp">${p}</div></div>${mvPill("ok."+l,["O","△","X"],vsGet(r,"ok."+l))}</div>`).join(""):`<p class="hint">${k}월 목표로 적어 둔 것이 없습니다.</p>`;
   const nums=(l,pre)=>l.map(([id,n,v,s])=>`<div class="mvn"><span>${n}${s?`<small>${esc(s)}</small>`:""}</span><b>${esc(v)}</b>${vsArea(o,pre+id,"→ 해석 한 줄","",n+" 해석")}</div>`).join(""), next=L=>L.map(([l,n])=>`<div class="mva"><b>${n}</b>${vsArea(no,l+".0","결과: 무엇이 되어 있을까")}<span aria-hidden="true">←</span>${vsArea(no,l+".1","행동: 매일 할 것")}</div>`).join("");
-  const head=(t,w,id)=>`<div class="hd"><h2>${t}</h2><div class="acts"><span class="hint" id="${id}" aria-live="polite"></span><button type="button" class="btn pri" data-mcopy="${w}">월부닷컴용 복사</button></div></div><div class="mvfigs" id="mvFig_${w}"><p class="hint">순수익 그림을 그리는 중…</p></div>`, LB=MV_L.filter(([l])=>l!=="s"), LS=MV_L.filter(([l])=>l==="s");
+  const head=(t,w,id)=>`<div class="hd"><h2>${t}</h2><div class="acts"><span class="hint" id="${id}" aria-live="polite"></span><button type="button" class="btn pri" data-mcopy="${w}">월부닷컴용 복사</button></div></div><div class="mvfigs" id="mvFig_${w}"><p class="hint">순수익 그림을 그리는 중…</p></div>`, LB=MV_L.b, LS=MV_L.s;
   const y1=(l,p)=>{ const g=vsGet(VS.v,"y1."+l), c=vsGet(r,p); return `<div class="mvc" style="border:0"><div>${g?`<div><b>${LANE[l]}</b> ${esc(g)}</div>`:'<span class="hint">아직 적은 1년 목표가 없습니다.</span>'}</div>${mvPill(p,VS_CH,c)}</div>${!g||c&&c!=="그대로"?`<div class="vf"><small><i class="${l}"></i>${LANE[l]} 1년 목표 ${g?"고치기":"적기"}</small>${vsArea("v","y1."+l,"눌러서 적기")}</div>`:""}`; };
   const one=mvNumsS()[0];
   $("#mvRev").innerHTML=`<div class="card">${head(`${k}월 월간 복기${sp?" · 블로그":""}`,"b","mvMsg")}
@@ -212,7 +212,7 @@ function mvRev(){ const mo=MV.mon, nx=vsMon(mo,1), o="r:"+mo, no="m:"+nx, r=vsOb
 /* 그림 두 장(일별·월별)과 글을 한 번에. 블로그와 소문내기는 따로 */
 function mvCopy(w){ const mo=MV.mon, r=VS.r[mo]||{}, P=VS.m[mo]||{}, N=VS.m[vsMon(mo,1)]||{}, k=+mo.slice(5), nk=+vsMon(mo,1).slice(5), T=s=>String(s||"").trim(), S=w==="s", sm=r.sm||{};
   const nums=(l,pre)=>l.map(([id,n,v,s])=>`${n} ${v}${s?` (${s})`:""}${T(vsGet(r,pre+id))?`\n→ ${T(vsGet(r,pre+id)).replace(/^→\s*/,"")}`:""}`).join("\n");
-  const pl=(X,ok)=>[...(!S&&T(X.one)?[`원씽: ${T(X.one)}${ok&&vsGet(r,"ok.one")?` (${r.ok.one})`:""}`]:[]),...MV_L.filter(([l])=>(l==="s")===S&&mvPlanTxt(X[l])).map(([l,n])=>`${n}: ${mvPlanTxt(X[l])}${ok&&vsGet(r,"ok."+l)?` (${r.ok[l]})`:""}`)].join("\n");
+  const pl=(X,ok)=>[...(!S&&T(X.one)?[`원씽: ${T(X.one)}${ok&&vsGet(r,"ok.one")?` (${r.ok.one})`:""}`]:[]),...MV_L[w].filter(([l])=>mvPlanTxt(X[l])).map(([l,n])=>`${n}: ${mvPlanTxt(X[l])}${ok&&vsGet(r,"ok."+l)?` (${r.ok[l]})`:""}`)].join("\n");
   const yg=T(vsGet(VS.v,"y1."+w)), yc=S?sm.y1:r.y1, y=yc&&yg?`${yg}\n→ ${yc}`:"";
   const parts=S?[[`${k}월 소문내기 숫자`,nums(mvNumsS(),"sm.n.")],[`${k}월 목표 점검`,pl(P,true)],["잘한 것",T(sm.good)],["부족한 것",T(sm.bad)],["느낀 점",T(sm.feel)],["1년 목표",y],[`${nk}월 계획`,pl(N)]]
     :[[`${k}월 블로그 숫자`,nums(mvNums(),"n.")],[`${k}월 목표 점검`,pl(P,true)],["잘한 것",T(r.good)],["부족한 것",T(r.bad)],["느낀 점",T(r.feel)],["가족과 건강",T(r.care)],["1년 목표",y],[`${nk}월 계획`,pl(N)]];
