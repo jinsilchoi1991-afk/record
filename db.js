@@ -7,7 +7,9 @@
   const T = '__t';                                    // 이름(페이지 제목) 칸
   const TYPES = { text: ['글', '≡'], num: ['숫자', '#'], sel: ['선택', '◉'], multi: ['여러 개 선택', '☰'], date: ['날짜', '▦'], check: ['체크', '☑'], url: ['링크', '↗'] };
   const VIEWS = { table: ['표', '▦'], board: ['보드', '▥'], calendar: ['캘린더', '📅'], gallery: ['갤러리', '▣'], timeline: ['타임라인', '☰'] };
-  const COLORS = { blue: ['#d3e5ef', '#183347'], yellow: ['#fdecc8', '#402c1b'], green: ['#dbeddb', '#1c3829'], orange: ['#fadec9', '#49290e'], pink: ['#f5e0e9', '#4c2337'], purple: ['#e8deee', '#412454'], brown: ['#eee0da', '#442a1e'], red: ['#ffe2dd', '#5d1715'], gray: ['#e3e2e0', '#32302c'] };
+  // 보라·주황·초록·파랑은 노션 사진에서 잰 색, 나머지는 같은 톤으로 맞춘 색(2027-01-02)
+  const COLORS = { blue: ['#d6e3f6', '#2f4a70'], yellow: ['#f4e6c3', '#5a4517'], green: ['#dee6de', '#35523e'], orange: ['#f0ded0', '#644326'], pink: ['#f1dde6', '#6b314c'], purple: ['#e7dff1', '#513d67'], brown: ['#eadfd8', '#5b4237'], red: ['#f6dcd7', '#6f302a'], gray: ['#e9e7e4', '#4b4945'] };
+  const ico = t => `<i class="mn-ti" data-t="${t}"></i>`;
   const CNAME = { blue: '파랑', yellow: '노랑', green: '초록', orange: '주황', pink: '분홍', purple: '보라', brown: '갈색', red: '빨강', gray: '회색' };
   const pad = n => String(n).padStart(2, '0');
   const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -205,7 +207,7 @@
 
     function tableHtml(pg, c, v, rows) {
       const cols = shown(c, v), g = v.group && colOf(c, v.group), u = U(pg.id);
-      const head = `<tr><th data-da="colmenu" data-k="${T}" style="width:${c.tw || 260}px">이름<i class="mn-db-rz" data-rz="${T}"></i></th>${cols.map(x => `<th data-da="colmenu" data-k="${esc(x.k)}" style="width:${x.w || (x.t === 'check' ? 80 : 160)}px"><span class="ic">${TYPES[x.t][1]}</span> ${esc(label(x))}<i class="mn-db-rz" data-rz="${esc(x.k)}"></i></th>`).join('')}<th class="add" data-da="addcol" title="칸 추가">＋</th></tr>`;
+      const head = `<tr><th data-da="colmenu" data-k="${T}" style="width:${c.tw || 260}px">${ico('name')}이름<i class="mn-db-rz" data-rz="${T}"></i></th>${cols.map(x => `<th data-da="colmenu" data-k="${esc(x.k)}" style="width:${x.w || (x.t === 'check' ? 80 : 160)}px">${ico(x.t)}${esc(label(x))}<i class="mn-db-rz" data-rz="${esc(x.k)}"></i></th>`).join('')}<th class="add" data-da="addcol" title="칸 추가">＋</th></tr>`;
       const line = r => `<tr data-row="${esc(r.id)}"><td class="nm" data-r="${esc(r.id)}" data-k="${T}">${openBtn(r)}<span class="mn-db-acts"><button data-da="rename" data-r="${esc(r.id)}" title="이름 고치기">✎</button>${more(r)}</span></td>${cols.map(x => `<td class="t-${x.t}" data-da="cell" data-r="${esc(r.id)}" data-k="${esc(x.k)}">${cell(pg, x, r)}</td>`).join('')}<td></td></tr>`;
       const addRow = gv => `<tr class="new"><td colspan="${cols.length + 2}"><button data-da="addrow" ${gv === undefined ? '' : `data-g="${esc(gv)}"`}>＋ 새로 만들기</button></td></tr>`;
       let body, cut = 0;
@@ -285,8 +287,8 @@
 
     function barHtml(pg, c, v) {
       const n = (v.filter || []).length, s = (v.sort || []).length, b = (da, t, on) => `<button class="mn-db-tool ${on ? 'on' : ''}" data-da="${da}">${t}</button>`;
-      return `<div class="mn-db-tabs">${c.views.map(x => `<button class="${x.id === v.id ? 'on' : ''}" data-da="view" data-v="${esc(x.id)}" ${x.id === v.id ? 'title="한 번 더 누르면 보기 설정"' : ''}>${VIEWS[x.type][1]} ${esc(vname(x))}${x.id === v.id ? ' <small>▾</small>' : ''}</button>`).join('')}<button data-da="addview" title="보기 추가">＋</button></div>
-        <div class="mn-db-tools"><input class="mn-db-q" type="search" placeholder="🔍 찾기" value="${esc(U(pg.id).q)}">${b('filter', `필터${n ? ' ' + n : ''}`, n)}${b('sort', `정렬${s ? ' ' + s : ''}`, s)}${v.type === 'table' || v.type === 'board' ? b('group', '그룹', v.group) : ''}${v.type === 'calendar' || v.type === 'timeline' ? b('datecol', '기준 날짜', v.date) : ''}${b('cols', '속성')}<button class="mn-btn pri" data-da="addrow" data-open="1">새로 만들기</button></div>`;
+      return `<div class="mn-db-tabs">${c.views.map(x => `<button class="${x.id === v.id ? 'on' : ''}" data-da="view" data-v="${esc(x.id)}" ${x.id === v.id ? 'title="한 번 더 누르면 보기 설정"' : ''}>${ico(x.type)}${esc(vname(x))}${x.id === v.id ? ' <small>▾</small>' : ''}</button>`).join('')}<button data-da="addview" title="보기 추가">＋</button></div>
+        <div class="mn-db-tools"><input class="mn-db-q" type="search" placeholder="찾기" value="${esc(U(pg.id).q)}">${b('filter', `필터${n ? ' ' + n : ''}`, n)}${b('sort', `정렬${s ? ' ' + s : ''}`, s)}${v.type === 'table' || v.type === 'board' ? b('group', '그룹', v.group) : ''}${v.type === 'calendar' || v.type === 'timeline' ? b('datecol', '기준 날짜', v.date) : ''}${b('cols', '속성')}<button class="mn-btn pri" data-da="addrow" data-open="1">새로 만들기</button></div>`;
     }
     function bodyHtml(pg, c, v) { optCache.clear(); return DRAW[v.type](pg, c, v, visible(pg, c, v)); }
     function html(id) {
@@ -299,7 +301,7 @@
     function rowHtml(r, parent) {
       const c = cfg(parent);
       optCache.clear();
-      return `<div class="mn-props mn-db-rp" data-db="${esc(parent.id)}" data-props="${esc(r.id)}">${c.cols.map(x => `<div class="mn-prop-row"><label data-da="colmenu" data-k="${esc(x.k)}" title="누르면 속성 설정">${TYPES[x.t][1]} ${esc(label(x))}</label><div class="v t-${x.t}" data-da="cell" data-r="${esc(r.id)}" data-k="${esc(x.k)}">${cell(parent, x, r)}</div></div>`).join('')}<button class="mn-bd-add" data-da="addcol">＋ 속성 추가</button></div>`;
+      return `<div class="mn-props mn-db-rp" data-db="${esc(parent.id)}" data-props="${esc(r.id)}">${c.cols.map(x => `<div class="mn-prop-row"><label data-da="colmenu" data-k="${esc(x.k)}" title="누르면 속성 설정">${ico(x.t)}<span>${esc(label(x))}</span></label><div class="v t-${x.t}" data-da="cell" data-r="${esc(r.id)}" data-k="${esc(x.k)}">${cell(parent, x, r)}</div></div>`).join('')}<button class="mn-bd-add" data-da="addcol">＋ 속성 추가</button></div>`;
     }
     function paint(id, bodyOnly) {
       const pg = api.page(id);

@@ -797,18 +797,32 @@
       const n = head.toString().length;
       if (indent([bid], e.shiftKey ? -1 : 1)) { scheduleSavePage(state.currentId); render(); caretAt(bid, n); }
     }
+    // 줄 맨 앞에서 '---' 를 치면 그 줄 위에 구분선이 생기고 커서는 그대로 남는다(폰 자판은 '--' 를 '—' 로 바꾸기도 한다)
+    function dashLine(el, bid) {
+      const pg = state.pages[state.currentId], i = pg.blocks.findIndex(b => b.id === bid), blk = pg.blocks[i], r = caretRange(el);
+      if (!blk || blk.type !== 'text' || !r) return false;
+      const head = document.createRange();
+      head.selectNodeContents(el); head.setEnd(r.startContainer, r.startOffset);
+      if (!/^(---|[–—]-)$/.test(head.toString())) return false;
+      head.deleteContents();
+      blk.html = noText(el) ? '' : el.innerHTML;
+      pg.blocks.splice(i, 0, inCol(blk, { id: uid('b'), type: 'divider' }));
+      scheduleSavePage(pg.id); render(); caretAt(bid, 0);
+      return true;
+    }
     // 줄 맨 앞에서 '- ' '1. ' '> ' '[] ' '# ' 을 치면 그 모양으로 바뀐다
     function autoFormat(e, el, bid) {
+      if (!e.isComposing && e.data === '-' && dashLine(el, bid)) return true;
       if (e.isComposing || !/[ \u00A0]$/.test(e.data || '')) return false;
       const pg = state.pages[state.currentId], blk = pg.blocks.find(b => b.id === bid), r = caretRange(el);
       if (!blk || blk.type !== 'text' || !r) return false;
       const head = document.createRange();
       head.selectNodeContents(el); head.setEnd(r.startContainer, r.startOffset);
-      const m = /^([-*•]|(\d{1,3})[.)]|>|\[\]|#{1,3})[\s\u00A0]$/.exec(head.toString());
+      const m = /^([-*•]|(\d{1,3})[.)]|>|\[ ?\]|#{1,3})[\s\u00A0]$/.exec(head.toString());
       if (!m) return false;
       head.deleteContents();
       const k = m[1];
-      blk.type = m[2] ? 'ol' : k === '>' ? 'quote' : k === '[]' ? 'todo' : k[0] === '#' ? 'h' + k.length : 'li';
+      blk.type = m[2] ? 'ol' : k === '>' ? 'quote' : k[0] === '[' ? 'todo' : k[0] === '#' ? 'h' + k.length : 'li';
       if (m[2] > 1) blk.start = Number(m[2]);
       if (!LISTS.includes(blk.type)) delete blk.ind;
       if (blk.type === 'todo') blk.checked = false;
@@ -1105,7 +1119,8 @@
       { k: 'h1', label: 'H1 큰 제목', cmd: '/h1', keys: '/h1 /큰제목 /제목1' },
       { k: 'h2', label: 'H2 소제목', cmd: '/h2', keys: '/h2 /제목 /소제목 /제목2' },
       { k: 'h3', label: 'H3 작은 제목', cmd: '/h3', keys: '/h3 /작은제목 /제목3' },
-      { k: 'todo', label: '☑ 체크리스트', cmd: '/할일', keys: '/할일 /todo /체크' },
+      { k: 'todo', label: '☑ 체크리스트', cmd: '[] 띄우기', keys: '/체크 /체크리스트 /할일 /todo /check' },
+      { k: 'divider', label: '― 구분선', cmd: '---', keys: '/구분선 /선 /줄 /divider /hr' },
       { k: 'li', label: '• 글머리 목록', cmd: '- 띄우기', keys: '/목록 /글머리 /list /bullet' },
       { k: 'ol', label: '1. 번호 목록', cmd: '1. 띄우기', keys: '/번호 /숫자 /number' },
       { k: 'quote', label: '❝ 인용', cmd: '> 띄우기', keys: '/인용 /quote' },
@@ -1116,7 +1131,6 @@
       { k: 'toggle', label: '▶ 토글 (접기/펼치기)', cmd: '/토글', keys: '/토글 /toggle' },
       { k: 'table', label: '▦ 표 추가', cmd: '/표', keys: '/표 /table' },
       { k: 'sheet', label: '▤ 시트 (구글시트처럼)', cmd: '/시트', keys: '/시트 /sheet /용어' },
-      { k: 'divider', label: '― 구분선', cmd: '/구분선', keys: '/구분선 /선 /divider' },
       { k: 'db', label: '🗂️ 데이터베이스 (표·보드·캘린더)', cmd: '/db', keys: '/db /데이터베이스 /디비 /보드 /캘린더 /갤러리 /타임라인 /database' }
     ];
     let slash = null;
@@ -1220,7 +1234,11 @@
         put(arr); focusId = arr[0].id;
       } else if (it.k === 'link') { const arr = newBlocks('link'); put(arr); setTimeout(() => container.querySelector(`[data-bmurl="${arr[0].id}"]`)?.focus(), 0); }
       else if (it.k === 'sheet') put([MySheet.create(uid('b'))]);
-      else if (it.k === 'divider') put([{ id: uid('b'), type: 'divider' }]);
+      else if (it.k === 'divider') {   // 선 아래 줄에서 바로 이어 쓴다
+        const hr = inCol(blk, { id: uid('b'), type: 'divider' });
+        if (empty && blk.type === 'text') { pg.blocks.splice(idx, 0, hr); focusId = blk.id; }
+        else { const nb = inCol(blk, newBlocks('text')[0]); pg.blocks.splice(idx + 1, 0, hr, nb); focusId = nb.id; }
+      }
       else if (it.k === 'pat') put(linesToBlocks((it.pat.content || '').split(/\r?\n/)));
       else if (it.k === 'page' || it.k === 'db') {
         state.histHold = true;
@@ -1539,6 +1557,7 @@
           <button data-btype="text" title="일반 본문">본문</button>
           <button data-btype="li" title="글머리 목록">•</button>
           <button data-btype="ol" title="번호 목록">1.</button>
+          <button data-btype="todo" title="체크리스트">☑</button>
           <button data-btype="quote" title="인용">❝</button>
           <button data-btype="callout" title="콜아웃">💡</button>
           <span class="mn-fmt-sep"></span>
@@ -1757,7 +1776,7 @@
       if (typeBtn) {
         const nt = typeBtn.dataset.btype;
         blk.type = nt;
-        if (nt !== 'todo') delete blk.checked;
+        if (nt === 'todo') blk.checked = !!blk.checked; else delete blk.checked;
         if (!['text', ...LISTS].includes(nt)) delete blk.ind;
         if (!['h1', 'h2', 'h3'].includes(nt)) blk.style = '';
         scheduleSavePage(pg.id);
@@ -1956,7 +1975,7 @@
         return `
           <div>
             <div class="mn-tree-item ${on ? 'on' : ''}" style="padding-left:${6 + depth * 16}px" draggable="true" data-pid="${esc(p.id)}">
-              <button class="mn-tree-exp" data-exp="${esc(p.id)}">${sub.length ? (open ? '▾' : '▸') : ''}</button>
+              <button class="mn-tree-exp ${open ? 'open' : ''}" data-exp="${esc(p.id)}">${sub.length ? (open ? '▾' : '▸') : ''}</button>
               <span class="mn-tree-ico">${esc(p.icon || '📄')}</span>
               <span class="mn-tree-title">${esc(p.title)}</span>
               <button class="mn-tree-add mn-tree-side" data-sidepane="${esc(p.id)}" title="옆 창으로 열기 (Ctrl+클릭, 또는 오른쪽으로 끌어다 놓기)">◫</button>
@@ -2009,7 +2028,7 @@
       return withCols(list, b => {
         const handle = `<span class="mn-handle" draggable="true" data-dragblk="${esc(b.id)}" title="잡아서 순서 이동">⋮⋮</span>`;
         const del = `<button class="mn-mini" data-delblk="${esc(b.id)}" title="삭제">✕</button>`;
-        const wrap = (inner, alignCenter = false) => `<div class="mn-blk" data-blkrow="${esc(b.id)}" ${alignCenter ? 'style="align-items:center"' : ''}>${handle}${b.ind ? `<span class="mn-ind" style="width:${b.ind * 24}px"></span>` : ''}${inner}</div>`;
+        const wrap = (inner, alignCenter = false) => `<div class="mn-blk t-${esc(b.type)}" data-blkrow="${esc(b.id)}" ${alignCenter ? 'style="align-items:center"' : ''}>${handle}${b.ind ? `<span class="mn-ind" style="width:${b.ind * 24}px"></span>` : ''}${inner}</div>`;
 
         if (b.type === 'child_page') {
           const t = state.pages[b.targetId];
@@ -2019,7 +2038,7 @@
           return wrap(`<button class="mn-child-btn" data-open="${esc(t.id)}"><span>${esc(t.icon)}</span><b>${esc(t.title)}</b><span class="arrow">하위 페이지 열기 →</span></button><div class="mn-blk-acts">${inl}${del}</div>`, true);
         }
         if (b.type === 'divider') {
-          return wrap(`<hr style="flex:1;border:0;border-top:1px solid var(--mn-soft)"/><div class="mn-blk-acts">${del}</div>`, true);
+          return wrap(`<hr/><div class="mn-blk-acts">${del}</div>`, true);
         }
         if (['text', 'h1', 'h2', 'h3'].includes(b.type)) {
           const html = b.html !== undefined ? b.html : esc(b.text || '');
@@ -2041,7 +2060,7 @@
         if (b.type === 'todo') {
           const html = b.html !== undefined ? b.html : esc(b.text || '');
           return wrap(`
-              <input type="checkbox" ${b.checked ? 'checked' : ''} data-todo="${esc(b.id)}" style="margin-top:4px;cursor:pointer"/>
+              <input type="checkbox" ${b.checked ? 'checked' : ''} data-todo="${esc(b.id)}" aria-label="완료 표시"/>
               <div class="mn-blk-body ${b.checked ? 'done' : ''}" contenteditable="true" data-mn-bid="${esc(b.id)}" data-mn-btype="todo" data-ph="할 일">${html}</div>
               <div class="mn-blk-acts">${del}</div>`);
         }
@@ -2119,7 +2138,7 @@
       // 1) 데이터베이스 페이지 → db.js
       if (pg.page_type === 'database') {
         return `
-          <div class="mn-page mn-wide">
+          <div class="mn-page mn-wide mn-pg-db">
             ${topCrumbs}
             <div class="mn-title-row">
               <button id="mnIconBtn" class="mn-icon-btn" title="아이콘 변경">${esc(pg.icon)}</button>
@@ -2357,6 +2376,8 @@
           <div class="mn-quick">
             <span class="mn-hint">+</span>
             <input id="mnQuickIn" placeholder="글을 입력하세요. 명령은 '/' · 파일은 끌어다 놓기"/>
+            <button class="mn-mini" data-slash="todo" title="체크리스트 넣기 ([] 띄우기)">☑ 체크</button>
+            <button class="mn-mini" data-slash="divider" title="구분선 넣기 (---)">― 구분선</button>
             <button id="mnSlashBtn" class="mn-mini" title="슬래시 블록 메뉴">/</button>
             <button id="mnPatBtn" class="mn-mini" title="나만의 패턴 관리">🧩</button>
             <button id="mnQuickEmoji" class="mn-mini" title="이모지 (Alt+E)">😊</button>
@@ -2367,7 +2388,8 @@
             <button class="mn-slash-item" data-slash="h1"><span><b>H1 큰 제목</b></span><span class="cmd">/h1</span></button>
             <button class="mn-slash-item" data-slash="h2"><span><b>H2 소제목</b></span><span class="cmd">/h2</span></button>
             <button class="mn-slash-item" data-slash="h3"><span><b>H3 작은 제목</b></span><span class="cmd">/h3</span></button>
-            <button class="mn-slash-item" data-slash="todo"><span>☑ 체크리스트</span><span class="cmd">/할일</span></button>
+            <button class="mn-slash-item" data-slash="todo"><span>☑ 체크리스트</span><span class="cmd">[] 띄우기</span></button>
+            <button class="mn-slash-item" data-slash="divider"><span>― 구분선</span><span class="cmd">---</span></button>
             <button class="mn-slash-item" data-slash="li"><span>• 글머리 목록</span><span class="cmd">- 띄우기</span></button>
             <button class="mn-slash-item" data-slash="ol"><span>1. 번호 목록</span><span class="cmd">1. 띄우기</span></button>
             <button class="mn-slash-item" data-slash="quote"><span>❝ 인용</span><span class="cmd">&gt; 띄우기</span></button>
@@ -2379,7 +2401,6 @@
             <button class="mn-slash-item" data-slash="table"><span>▦ 표 추가</span><span class="cmd">/표</span></button>
             <button class="mn-slash-item" data-slash="sheet"><span>▤ 시트 (구글시트처럼)</span><span class="cmd">/시트</span></button>
             <button class="mn-slash-item" data-slash="db"><span>🗂️ 데이터베이스 (표·보드·캘린더)</span><span class="cmd">/db</span></button>
-            <button class="mn-slash-item" data-slash="divider"><span>― 구분선</span><span class="cmd">/구분선</span></button>
             ${state.patterns.length ? `<div class="mn-hint" style="padding:6px 10px 2px;font-weight:700;border-top:1px solid var(--mn-soft);margin-top:4px">🧩 내 패턴</div>` + state.patterns.map(p => `<button class="mn-slash-item" data-pat="${esc(p.trigger)}"><span><b>${esc(p.trigger)}</b> ${esc(p.label)}</span><span class="cmd">패턴</span></button>`).join('') : ''}
           </div>
           </div>
@@ -2422,7 +2443,7 @@
                       <span class="sb">메타 · 벤치마킹</span>
                     </button>
                   </div>
-                  <input id="mnSideSearch" class="mn-search" type="search" value="${esc(state.search)}" placeholder="🔍 제목·내용·시트 검색…"/>
+                  <input id="mnSideSearch" class="mn-search" type="search" value="${esc(state.search)}" placeholder="제목·내용·시트 검색"/>
                   <div id="mnHits" ${state.search.trim() ? '' : 'hidden'}>${hitsHtml(state.search)}</div>
                   <div id="mnTreeBox" ${state.search.trim() ? 'hidden' : ''}>
                   ${favs.length ? `<div class="mn-sec-hd"><span>즐겨찾기</span></div>` + favs.map(p => `<div class="mn-tree-item ${state.currentId === p.id ? 'on' : ''}" data-open="${esc(p.id)}" style="padding-left:28px"><span class="mn-tree-ico">${esc(p.icon)}</span><span class="mn-tree-title">${esc(p.title)}</span></div>`).join('') : ''}
@@ -2704,10 +2725,11 @@
           state.dragBlkId = bid;
           e.dataTransfer.setData('text/plain', bid);
           e.dataTransfer.effectAllowed = 'move';
-          h.closest('.mn-blk')?.classList.add('dragging');
+          h.closest('.mn-blk')?.classList.add('dragging'); container.classList.add('mn-dragging');
         });
         h.addEventListener('dragend', () => {
           state.dragBlkId = null;
+          container.classList.remove('mn-dragging');
           container.querySelectorAll('.mn-blk').forEach(el => el.classList.remove('dragging', 'drag-over-top', 'drag-over-bot', 'drag-over-right'));
         });
       });
@@ -2730,6 +2752,7 @@
           const rect = row.getBoundingClientRect();
           const after = (e.clientY - rect.top) > rect.height / 2;
           const fromId = state.dragBlkId;
+          container.classList.remove('mn-dragging');
           state.dragBlkId = null;
           row.classList.remove('drag-over-top', 'drag-over-bot', 'drag-over-right');
           if (beside(e, rect)) placeBeside(pg, fromId, tid); else moveBlockOrder(pg, fromId, tid, after);
@@ -2759,17 +2782,21 @@
         if (k === 'h1') pg.blocks.push({ id: uid('b'), type: 'h1', html: '새 큰 제목' });
         if (k === 'h2') pg.blocks.push({ id: uid('b'), type: 'h2', html: '새 소제목' });
         if (k === 'h3') pg.blocks.push({ id: uid('b'), type: 'h3', html: '새 작은 제목' });
-        if (k === 'todo') pg.blocks.push({ id: uid('b'), type: 'todo', checked: false, html: '새 체크리스트' });
         if (k === 'toggle') pg.blocks.push({ id: uid('b'), type: 'toggle', open: true, title: '새 토글', body: '내용 입력' });
         if (k === 'table') pg.blocks.push({ id: uid('b'), type: 'table', caption: '표', headers: ['항목', '내용', '비고'], rows: [['', '', '']] });
-        if (['li', 'ol', 'quote', 'callout', 'cols2', 'cols3', 'link'].includes(k)) {
+        if (['todo', 'li', 'ol', 'quote', 'callout', 'cols2', 'cols3', 'link'].includes(k)) {
           const arr = newBlocks(k);
+          if (k === 'todo') arr[0].checked = false;
           pg.blocks.push(...arr); scheduleSavePage(pg.id); render();
           if (k === 'link') container.querySelector(`[data-bmurl="${arr[0].id}"]`)?.focus(); else focusBlock(arr[0].id, true);
           return;
         }
         if (k === 'sheet') pg.blocks.push(MySheet.create(uid('b')));
-        if (k === 'divider') pg.blocks.push({ id: uid('b'), type: 'divider' });
+        if (k === 'divider') {
+          const nb = newBlocks('text')[0];
+          pg.blocks.push({ id: uid('b'), type: 'divider' }, nb); scheduleSavePage(pg.id); render(); focusBlock(nb.id, true);
+          return;
+        }
         scheduleSavePage(pg.id); render();
       }
       // 입력줄을 누르면 맨 아래에 진짜 본문 줄이 생긴다(서식 막대·'/'·붙여넣기가 똑같이 된다)
