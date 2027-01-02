@@ -129,6 +129,10 @@ td a:hover{text-decoration:underline}
 .shq figure{position:relative;margin:0;width:132px}.shq img{display:block;width:132px;height:92px;object-fit:cover;object-position:top;border:2px solid var(--line);border-radius:8px;background:#fff}.shq figcaption{font-size:12px;line-height:1.35;margin-top:4px;color:var(--sub);overflow-wrap:anywhere}
 .shq .read img{border-color:var(--blue)}.shq .read figcaption{color:var(--blue);font-weight:600}.shq .done img{border-color:var(--ok)}.shq .done figcaption{color:var(--ok);font-weight:600}.shq .ask img,.shq .miss img{border-color:var(--bad)}.shq .ask figcaption,.shq .miss figcaption{color:var(--bad);font-weight:600}
 .shq figure>button{position:absolute;top:5px;right:5px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(9,18,39,.72);color:#fff;font-size:15px;line-height:1;cursor:pointer;padding:0}
+.rvph{margin-left:auto;color:var(--sub);font-size:12.5px;font-weight:400;padding:2px 4px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}.rvph:hover{color:var(--ink)}.rvmv+.rvph{margin-left:0}
+.rved{box-sizing:border-box;flex:1 0 auto;width:100%;min-height:80px;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}.rved:focus{outline:2px solid var(--blue);outline-offset:-1px}.rved.empty::before{content:attr(data-ph);color:var(--mute);float:left;height:0;pointer-events:none}
+.rved figure{position:relative;display:block;margin:6px 0;max-width:100%;white-space:normal;user-select:none}.rved img{display:block;box-sizing:border-box;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:zoom-in}.rved .up img{opacity:.55}.rved .bad img{border:2px solid var(--bad)}.rved figcaption{font-size:12.5px;line-height:1.4;color:var(--sub)}.rved .bad figcaption{color:var(--bad)}
+.rved figure>button{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(9,18,39,.72);color:#fff;font-size:16px;line-height:1;cursor:pointer;padding:0}
 #shToast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#091227;color:#fff;border-radius:999px;padding:11px 20px;font-size:14.5px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:90;max-width:calc(100vw - 32px);text-align:center}#shToast.on{opacity:1;transform:translate(-50%,0)}
 .rvpaste{display:flex;gap:8px;align-items:stretch}.rvpaste textarea{flex:1;min-width:0;min-height:44px;margin:0;border-style:dashed;resize:none}.rvpaste .btn{flex:none}
 #login{max-width:340px;margin:12vh auto;background:#fff;border:1px solid var(--soft);border-radius:18px;padding:26px}
@@ -531,7 +535,8 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <script src="./notes.js?v=1231g"></script>
 <script src="./pic.js?v=1231e"></script>
 <script src="./cards.js?v=0101l"></script>
-<script src="./smn.js?v=0101i"></script>
+<script src="./smn.js?v=0102a"></script>
+<script src="./rvpic.js?v=0102b"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -901,16 +906,16 @@ function ttFill(raw){ if(!ttSel.size) return;
   ttKeep(); saveDay("time",all,0); if(learned) saveSet("activities",map,0); ttSel=new Set(); ttLast=null; renderTime(); }
 function ttClear(){ const all={...timeOf()}, early=SLOTS.slice(0,14); ttSel.forEach(s=>{ if(early.includes(s)) all[s]={a:"",c:""}; else delete all[s]; });
   ttKeep(); saveDay("time",all,0); ttSel=new Set(); ttLast=null; renderTime(); }
-const ttInField=ev=>/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||"");
+const ttInField=ev=>/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||"")||!!(ev.target||{}).isContentEditable;
 /* 고른 칸 복사(Ctrl+C)·잘라내기(Ctrl+X): 줄마다 "활동(탭)분류" */
 const ttText=()=>{ const t=timeOf(); return SLOTS.filter(s=>ttSel.has(s)).map(s=>{ const v=t[s]||{}; return (v.a||"")+"\t"+(v.c||""); }).join("\n"); };
 const ttCopy=ev=>{ if(!ttSel.size||ttInField(ev)) return false; ev.clipboardData.setData("text/plain",ttText()); ev.preventDefault(); return true; };
 document.addEventListener("copy",ev=>{ if(ttCopy(ev)) $("#ttSelMsg").textContent=`${ttSel.size}칸 복사했습니다 · 붙일 칸을 고르고 Ctrl+V`; });
 document.addEventListener("cut",ev=>{ if(ttCopy(ev)) ttClear(); });
-document.addEventListener("paste",ev=>{ if(!ttSel.size||/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||"")) return; ev.preventDefault(); ttFill((ev.clipboardData||window.clipboardData).getData("text")); });
+document.addEventListener("paste",ev=>{ if(!ttSel.size||ttInField(ev)) return; ev.preventDefault(); ttFill((ev.clipboardData||window.clipboardData).getData("text")); });
 document.addEventListener("keydown",ev=>{ if(!ttSel.size) return;
   if(ev.key==="Escape"){ ttSel=new Set(); ttLast=null; renderTime(); return; }
-  if(ev.key!=="Delete"&&ev.key!=="Backspace") return; if(/^(INPUT|TEXTAREA|SELECT)$/.test((ev.target||{}).tagName||"")) return; ev.preventDefault();
+  if(ev.key!=="Delete"&&ev.key!=="Backspace") return; if(ttInField(ev)) return; ev.preventDefault();
   ttClear(); });
 document.addEventListener("keydown",ev=>{ if(!(ev.ctrlKey||ev.metaKey)||ev.key.toLowerCase()!=="z"||ev.shiftKey) return;
   const el=ev.target||{}; if(el.isContentEditable||(el.closest&&el.closest("#note"))) return;   // 노트 안에서는 노트의 되돌리기
@@ -968,9 +973,9 @@ function renderTb(){ const box=$("#tbk"), l=tbRows(), [,m,d]=shift(day,-1).split
   box.innerHTML=`<summary>${+m}/${+d} 시금부</summary>`+(l.length?`<div class="hint">${sum?sum+"<br>":""}+ 를 누르면 '오늘의 실행'에 들어갑니다</div>`+l.map((x,i)=>{ const k=tbKey(x.c), on=k&&tbHas(k,x.a), tag=k?"button":"div";
     return `<${tag} class="tbr ${k?"":"off"} ${on?"on":""}" ${k?`type="button" data-i="${i}" title="${k==="sm.exec"?"소문내기":"블로그"} 1번 칸에 넣기"`:""} style="border-left-color:${CATCOLOR[x.c]||"var(--line)"}"><i>${x.s}</i><span>${esc(x.a)}</span><i>${x.h}h</i><b>${k?(on?"✓":"+"):""}</b></${tag}>`; }).join(""):`<div class="hint">이날은 시금부 기록이 없습니다.</div>`); }
 $("#tbk").addEventListener("click",e=>{ const q=e.target.closest("button.tbr"); if(!q) return; const x=tbRows()[q.dataset.i], k=tbKey(x.c); if(tbHas(k,x.a)) return;
-  const cur=String(D[k]||"").replace(/\s+$/,""); saveDay(k,(cur?cur+"\n":"")+x.a,0); $(`[data-k="${k}"]`).value=D[k]; renderTb(); });
+  const cur=String(D[k]||"").replace(/\s+$/,""); saveDay(k,(cur?cur+"\n":"")+x.a,0); $(`[data-k="${k}"]`).value=D[k]; rvpDraw(); renderTb(); });
 /* 복사용: 어제 할 일(O·X) 다음에 직접 적은 글. 같은 말이 글에도 있으면 한 번만 */
-const oxExec=w=>{ const l=oxList(w), has=new Set(l.map(x=>x.t)); return [...l.map(x=>x.t+(x.v?` (${x.v})`:"")),String(D[w+".exec"]||"").split("\n").filter(s=>!has.has(s.trim().replace(/^[-•]\s*/,""))).join("\n")].filter(s=>s.trim()).join("\n"); };
+const oxExec=(w,txt=String(D[w+".exec"]||""))=>{ const l=oxList(w), has=new Set(l.map(x=>x.t)); return [...l.map(x=>x.t+(x.v?` (${x.v})`:"")),txt.split("\n").filter(s=>!has.has(s.trim().replace(/^[-•]\s*/,""))).join("\n")].filter(s=>s.trim()).join("\n"); };
 const oxNote=w=>{ const n=oxList(w).filter(x=>!x.v).length; return n?`O·X를 안 매긴 할 일 ${n}개는 표시 없이 담았습니다.`:""; };
 let rvLast=null;   // 마지막으로 커서를 둔 칸(줄 옮기기용)
 function renderReview(){
@@ -980,7 +985,7 @@ function renderReview(){
   $("#affirm").placeholder=Y["review.affirm"]||"";
   $("#blogTitle").textContent=rvTitle(); $("#smTitle").textContent=rvTitle(1);
   WEOLBU.forEach(([id,u])=>{ const a=$(id), on=useProf(); a.href=on?"recordopen://open?p="+encodeURIComponent(WEOLBU_PROF)+"&u="+encodeURIComponent(u):u; on?a.removeAttribute("target"):a.target="_blank"; });
-  smNote(); renderOx(); renderTb();
+  smNote(); renderOx(); renderTb(); rvpDraw();
 }
 const say=(sel,t,ms=6000)=>{ const e=$(sel); e.textContent=t; clearTimeout(e._t); e._t=setTimeout(()=>e.textContent="",ms); };
 /* 커서가 있는 줄(여러 줄을 골랐으면 그 줄들)을 반대쪽 복기의 같은 칸으로 보낸다 */
@@ -988,7 +993,7 @@ $$("[data-mv]").forEach(b=>b.onclick=()=>{ const [from,to]=b.dataset.mv.split(">
   if(rvLast!==ta||!ta.value.trim()){ say(msg,"옮길 줄에 커서를 두고 다시 눌러 주세요."); return; }
   const v=ta.value, a=v.lastIndexOf("\n",ta.selectionStart-1)+1, z0=v.indexOf("\n",Math.max(ta.selectionEnd-(ta.selectionEnd>ta.selectionStart&&v[ta.selectionEnd-1]==="\n"?1:0),a)), z=z0<0?v.length:z0, part=v.slice(a,z).trim();
   if(!part){ say(msg,"빈 줄입니다. 옮길 줄에 커서를 두고 눌러 주세요."); return; }
-  const cur=String(D[to]||"").replace(/\s+$/,"");
+  const cur=String(D[to]||"").replace(/\s+$/,""); rvpCut(from,v.slice(0,a).split("\n").length-1,v.slice(a,z).split("\n").length);
   saveDay(to,(cur?cur+"\n":"")+part,0); saveDay(from,(v.slice(0,a)+v.slice(z+1)).replace(/\n+$/,""),0); renderReview(); renderCarry();
   rvLast=null; say(msg,`"${part.length>24?part.slice(0,24)+"…":part}" 옮겼습니다.`); });
 
@@ -1013,9 +1018,9 @@ const fileUrl=b=>new Promise((ok,no)=>{ const r=new FileReader(); r.onload=()=>o
 $("#rvSm").addEventListener("paste",async e=>{ const c=e.clipboardData, t=c.getData("text/plain"), h=c.getData("text/html"), file=[...c.files].find(x=>/^image\//.test(x.type));
   if(e.target.id!=="smPaste"&&smParse(t).n<2) return;   // 다른 칸에 붙이는 보통 글은 그대로 둔다
   e.preventDefault(); const pic=htmlPic(h)||(file?await fileUrl(file):""); smTake(t,pic); });
-/* 복기 화면에서 글 없이 사진만 붙이면(칸을 고르지 않아도) 텐핑 매출이나 애드포스트 화면으로 읽는다. 워크북 칸에 붙인 사진만 예외(2027-01-01) */
+/* 복기 화면에서 글 없이 사진만 붙이면(칸을 고르지 않아도) 텐핑 매출이나 애드포스트 화면으로 읽는다. 글 칸에 커서를 두고 붙이면 그 항목의 사진이 된다(2027-01-02, rvpic.js). 워크북 칸에 붙인 사진은 예외 */
 document.addEventListener("paste",e=>{ if($("#review").hidden||$("#app").hidden||e.target.id==="smPaste") return; const fs=[...e.clipboardData.files].filter(x=>/^image\//.test(x.type)), f=fs[0];
-  if(f&&!e.clipboardData.getData("text/plain")){ e.preventDefault(); shotTake(fs,$("#adIn").contains(e.target)?"ad":$("#smIn").contains(e.target)?"ten":""); } });
+  if(f&&!e.clipboardData.getData("text/plain")){ e.preventDefault(); const rk=rvpKey(e.target); if(rk) rvpTake(fs,rk); else shotTake(fs,$("#adIn").contains(e.target)?"ad":$("#smIn").contains(e.target)?"ten":""); } });
 $("#smPasteBtn").onclick=async()=>{ try{ let t="",pic=""; for(const it of await navigator.clipboard.read()){
       if(it.types.includes("text/plain")) t=await (await it.getType("text/plain")).text();
       if(it.types.includes("text/html")) pic=htmlPic(await (await it.getType("text/html")).text())||pic;
@@ -1024,33 +1029,33 @@ $("#smPasteBtn").onclick=async()=>{ try{ let t="",pic=""; for(const it of await 
 
 /* 월부닷컴용 복사: 사진과 글을 한 번에(사진을 글 안에 담는다). 소문내기는 텐핑 매출 대표 이미지 + 순수익 그림(2027-01-01, 워크북 사진 대신) */
 let SHOTS=[], SHOTDAY="";   // 블로그 사진 3장(파란 창·애드센스 실적·순수익). 화면에는 순수익만 보인다
-$("#copyBtn").onclick=()=>{
-  const parts=[["1. 오늘의 실행","review.exec"],["2. 잘한 점","review.good"],["3. 아쉬운 점","review.bad"],["4. 내일 해볼 것","review.next"],["5. 동료들에게 공유할 꿀팁","review.tip"],["6. 확언","review.affirm"]]
-    .map(([h,k])=>[h,(k==="review.exec"?postLine()+"\n"+oxExec("review"):String(D[k]||"")).trim()]).filter(([,v])=>v);
+$("#copyBtn").onclick=async()=>{
+  const P=[["1. 오늘의 실행","review.exec"],["2. 잘한 점","review.good"],["3. 아쉬운 점","review.bad"],["4. 내일 해볼 것","review.next"],["5. 동료들에게 공유할 꿀팁","review.tip"],["6. 확언","review.affirm"]], rp=await rvpCopy(P.map(x=>x[1]));
+  const parts=P.map(([h,k])=>[h,(k==="review.exec"?postLine()+"\n"+oxExec("review",rp.t(k)):rp.t(k)).trim()]).filter(([,v])=>v);
   /* 사진은 가장 최근 것뿐이라, 지난 날짜 복기에는 다른 날 사진이 붙지 않게 뺀다(복기는 전날 것을 적는다) */
-  const fit=SHOTS.length&&SHOTDAY===shift(day,-1), why=SHOTS.length?`사진은 ${SHOTDAY} 것이라 뺐습니다.`:"사진이 아직 준비되지 않아 글만 담았습니다.";
-  copyRich(parts,"#copyMsg",fit?SHOTS.map(c=>c.toDataURL("image/jpeg",.92)):[],[fit?"":why,oxNote("review")].filter(Boolean).join(" "));
+  const fit=SHOTS.length&&SHOTDAY===shift(day,-1), why=SHOTS.length?`순수익 그림은 ${SHOTDAY} 것이라 뺐습니다.`:"순수익 그림은 아직 준비되지 않아 뺐습니다.";
+  copyRich(parts,"#copyMsg",fit?SHOTS.map(c=>c.toDataURL("image/jpeg",.92)):[],[fit?"":why,rp.note,oxNote("review")].filter(Boolean).join(" "),rp);
 };
-$("#smCopy").onclick=()=>{ const dash=v=>lines(v).map(l=>/^[-•]/.test(l)?l:"- "+l).join("\n");
-  const parts=[["오늘의 실행",[smLine(),oxExec("sm")].filter(Boolean).join("\n")],["오늘의 광고 숫자",D["sm.money"]],["잘한 점",D["sm.good"]],["아쉬운 점",D["sm.bad"]],["내일 해볼 것",D["sm.next"]],["배운 점",D["sm.learn"]],["앞으로 적용할 점",D["sm.apply"]]]
+$("#smCopy").onclick=async()=>{ const rp=await rvpCopy(["sm.exec","sm.money","sm.good","sm.bad","sm.next","sm.learn","sm.apply"]), dash=v=>lines(v).map(l=>/^[-•]/.test(l)||l[0]===RVM?l:"- "+l).join("\n");
+  const parts=[["오늘의 실행",[smLine(),oxExec("sm",rp.t("sm.exec"))].filter(Boolean).join("\n")],...[["오늘의 광고 숫자","sm.money"],["잘한 점","sm.good"],["아쉬운 점","sm.bad"],["내일 해볼 것","sm.next"],["배운 점","sm.learn"],["앞으로 적용할 점","sm.apply"]].map(([h,k])=>[h,rp.t(k)])]
     .map(([h,v])=>[h,dash(v)]).filter(([,v])=>v).map(([h,v],i)=>[`${i+1}. ${h}`,v]);
-  copyRich(parts,"#smMsg",smShots().map(c=>c.toDataURL("image/jpeg",.92)),[smShots().length?"":SMWHY,oxNote("sm")].filter(Boolean).join(" ")); };
-/* 굵은 제목 + 줄글을 서식 그대로 복사(월부닷컴 게시판에 붙여 넣는 용도) — 복기·독서가 같이 쓴다. pics 는 글 맨 위에 차례로 들어간다 */
-async function copyRich(parts,msg,pics=[],note=""){
+  copyRich(parts,"#smMsg",smShots().map(c=>c.toDataURL("image/jpeg",.92)),[smShots().length?"":SMWHY,rp.note,oxNote("sm")].filter(Boolean).join(" "),rp); };
+/* 굵은 제목 + 줄글을 서식 그대로 복사(월부닷컴 게시판에 붙여 넣는 용도) — 복기·독서가 같이 쓴다. pics 는 글 맨 위에 차례로, 글 사이 사진(rp.pic)은 표시 줄(RVM+번호) 자리에 들어간다 */
+async function copyRich(parts,msg,pics=[],note="",rp={pic:[]}){ const isP=l=>l[0]===RVM; let n=pics.length+rp.pic.length;
   if(!parts.length){ $(msg).textContent="적은 내용이 없습니다."; return; }
-  if(pics.length&&MOBILE){ pics=[]; note=("휴대폰에서는 글만 복사됩니다. 사진은 따로 올려 주세요. "+note).trim(); }
-  const text=parts.map(([h,v])=>h+"\n"+v).join("\n\n");
-  const html=pics.map(u=>`<p><img src="${u}" width="630"></p>`).join("")+(pics.length?"<p><br></p>":"")+parts.map(([h,v])=>`<p><strong style="font-weight:bold">${esc(h)}</strong></p>`+v.split("\n").map(l=>`<p>${esc(l)||"<br>"}</p>`).join("")).join("<p><br></p>");
+  if((n||rp.left)&&MOBILE){ pics=[]; n=0; note=("휴대폰에서는 글만 복사됩니다. 사진은 따로 올려 주세요. "+note).trim(); }
+  const text=parts.map(([h,v])=>[h,...v.split("\n").filter(l=>!isP(l))].join("\n")).join("\n\n");
+  const html=pics.map(u=>`<p><img src="${u}" width="630"></p>`).join("")+(pics.length?"<p><br></p>":"")+parts.map(([h,v])=>`<p><strong style="font-weight:bold">${esc(h)}</strong></p>`+v.split("\n").map(l=>{ const i=isP(l)&&rp.pic[l.slice(1)]; return i?`<p><img src="${i.u}" width="${i.w}"></p>`:`<p>${esc(l)||"<br>"}</p>`; }).join("")).join("<p><br></p>");
   const write=()=>navigator.clipboard.write([new ClipboardItem({"text/plain":new Blob([text],{type:"text/plain"}),"text/html":new Blob([html],{type:"text/html"})})]);
   /* 폰에서는 서식 있는 클립보드 쓰기가 글자만 남기는 일이 있어, 화면 밖에 그려 놓고 '선택해서 복사'를 먼저 한다(굵기·빈 줄이 같이 간다). 사진이 있으면 워크북처럼 클립보드에 바로 쓴다 */
   let ok=false;
-  if(pics.length) try{ await write(); ok=true; }catch(e){ console.warn(e); }
+  if(n) try{ await write(); ok=true; }catch(e){ console.warn(e); }
   if(!ok) try{ const box=document.createElement("div"); box.contentEditable="true"; box.innerHTML=html;
     box.style.cssText="position:fixed;left:-9999px;top:0;width:600px;background:#fff;color:#000;font-size:16px;white-space:normal";
     document.body.appendChild(box); const r=document.createRange(); r.selectNodeContents(box);
     const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); ok=document.execCommand("copy"); sel.removeAllRanges(); box.remove(); }catch(e){}
-  if(!ok){ try{ await write(); }catch(e){ await navigator.clipboard.writeText(text); if(pics.length){ pics=[]; note="사진은 담지 못했습니다. 위 순수익 칸의 단추로 하나씩 복사해 주세요."; } } }
-  say(msg,(pics.length?`사진 ${pics.length}장과 글을 복사했습니다. 월부닷컴에 한 번만 붙여넣으세요.`:"복사했습니다.")+(note?" "+note:""),note?9000:4000);
+  if(!ok){ try{ await write(); }catch(e){ await navigator.clipboard.writeText(text); if(n){ n=0; note="사진은 담지 못했습니다. 위 순수익 칸의 단추로 하나씩 복사해 주세요."; } } }
+  say(msg,(n?`사진 ${n}장과 글을 복사했습니다. 월부닷컴에 한 번만 붙여넣으세요.`:"복사했습니다.")+(note?" "+note:""),note?9000:4000);
 }
 
 /* ── 독서: 책 목록은 설정 'books' 한 칸(배열)에 저장한다 ── */
