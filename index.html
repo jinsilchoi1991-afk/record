@@ -1827,11 +1827,12 @@ function renderIdeas(){
 let mon=null;   // "YYYY-MM"
 const GCOL={"네이버":"#7BB661","카페":"#F2A65A","기타":"#6C9BE0"};
 async function loadMonth(){
-  if(!mon) mon=day.slice(0,7);
+  if(!mon) mon=day.slice(0,7); const mon0=mon;   // 읽는 사이 다른 달로 넘기면 먼저 부른 쪽은 그리지 않는다(달이 섞이지 않게)
   const [y,m]=mon.split("-").map(Number), last=new Date(y,m,0).getDate();
   $("#mTitle").textContent=`${y}년 ${m}월`;
   const {data,error}=await sb.from("day_fields").select("day,key,value").gte("day",`${mon}-01`).lte("day",`${mon}-${pad(last)}`).in("key",["posts","time","routine"]);
   let smv=null, adb={}, inc={}; try{ await loadSmi(); await loadAdi(); smv=await getSnap("smn"); adb=(await getSnap("net_adp"))||{}; inc=(await getSnap("incidents"))||{}; }catch(e){ console.error(e); }
+  if(mon!==mon0) return;
   if(error){ fail(error); return; }
   const ch=channels(), grp=Object.fromEntries(ch.map(c=>[c.n,c.g])), goal=ch.reduce((a,c)=>a+(+c.goal||0),0);
   const days=[...Array(last)].map((_,i)=>({d:i+1,iso:`${mon}-${pad(i+1)}`,g:{"네이버":0,"카페":0,"기타":0},posts:0,side:0,book:false,yoga:false}));
@@ -1842,6 +1843,7 @@ async function loadMonth(){
     else Object.values(r.value||{}).forEach(v=>{ hab(x,String(v.a||"")); if(String(v.c||"").startsWith("부업")) x.side+=0.5; }); });
   let net={}; try{ net=(await getSnap("net_daily"))||{}; }catch(e){}
   let smn={}; try{ smn=(await getSnap("net_smn"))||{}; }catch(e){}   // 날짜별 소문내기 몫 {net: 텐핑 수익 − 광고비, in: 텐핑 수익}
+  if(mon!==mon0) return;
   /* 달력과 합계의 순수익 = 블로그 + 소문내기. 복기 탭에 방금 적은 텐핑 매출과 애드포스트 수익은 아침 갱신 전이라도 여기서 더한다(2027-01-01) */
   days.forEach(x=>{ const q=dayNet(x.iso,{net,smn,smv,adb}); if(!q) return; const o=smn[x.iso]||{in:0}, r=smRev(smv,x.iso); x.net=q.net; if(q.smn!=null) x.smn=q.smn; x.miss=x.smn!=null&&r==null&&!(+o.in); });
   const tp=days.reduce((a,x)=>a+x.posts,0), ts=days.reduce((a,x)=>a+x.side,0), tn=days.reduce((a,x)=>a+(x.net||0),0);
