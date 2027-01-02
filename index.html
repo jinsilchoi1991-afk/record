@@ -571,7 +571,7 @@ tr.now td{background:var(--blue-soft);font-weight:700}
 <script src="./cards.js?v=0102a"></script>
 <script src="./smn.js?v=0102b"></script>
 <script src="./rvpic.js?v=0102b"></script>
-<script src="./vision.js?v=0102g"></script>
+<script src="./vision.js?v=0102h"></script>
 
 <script>
 const SB_URL="https://bldfhpfjoqpuvvyugnyk.supabase.co";
@@ -591,8 +591,8 @@ const DEFAULT_CHANNELS=[
  {g:"네이버",n:"네블5",prof:"Profile 14",t:"이슈2",goal:5,url:"https://blog.naver.com/dkdtodn_"},
  {g:"카페",n:"트로트 카페",prof:"Default",goal:5,url:"https://cafe.naver.com/hotstarissue"},
  {g:"카페",n:"복지나라 카페",prof:"Default",goal:5,url:"https://cafe.naver.com/welfarenara24"},
- {g:"기타",n:"클립",prof:"Profile 13",goal:5,url:"https://blog.naver.com/bokji24guide"},{g:"기타",n:"이지데이",goal:0,url:""},
- {g:"기타",n:"당근",goal:5,url:""},{g:"기타",n:"티스토리",goal:0,url:""},
+ {g:"기타",n:"클립",prof:"Profile 13",goal:0,url:"https://blog.naver.com/bokji24guide"},{g:"기타",n:"이지데이",goal:0,url:""},
+ {g:"기타",n:"당근",goal:0,url:""},{g:"기타",n:"티스토리",goal:0,url:""},
  {g:"기타",n:"스레드",goal:0,url:"https://www.threads.com/"}];
 const STATUS=["","완료","일부","연기","못함"];
 
@@ -621,6 +621,8 @@ async function loadAll(){
     const [d,y,s]=await Promise.all([loadDay(day),loadDay(shift(day,-1)),sb.from("settings").select("key,value")]);
     if(s.error) throw s.error;
     D=d; Y=y; S=Object.fromEntries((s.data||[]).map(r=>[r.key,r.value]));
+    /* 당근·클립 목표 0(2027-01-02 사용자 지시, 합계 20개). 저장해 둔 채널 목록에도 한 번만 적용하고, 그 뒤에 직접 고친 값은 건드리지 않는다 */
+    if(S["channels.v"]!==2){ if(S["channels"]) saveSet("channels",S["channels"].map(c=>c.n==="당근"||c.n==="클립"?{...c,goal:0}:c),0); saveSet("channels.v",2,0); }
     try{ await vsEnsure(); }catch(e){ console.error(e); }   // 하루 글 목표를 여기서 읽는다
     render(); $("#save").textContent="";
   }catch(e){ fail(e); $("#save").textContent="불러오기 실패"; }
