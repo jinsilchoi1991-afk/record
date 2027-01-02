@@ -135,7 +135,7 @@
   // ---------- 사진·파일 ----------
   // 저장소는 로그인한 본인만 읽는다. 블록에는 'mnfile:경로'만 적어 두고, 볼 때 몇 시간짜리 임시 주소를 받아 채운다.
   const FILE_PREFIX = 'mnfile:';
-  const PANE_VER = '0102n2';   // pane.html 을 고치면 같이 올린다
+  const PANE_VER = '0102n4';   // pane.html 을 고치면 같이 올린다
   const SIGN_SEC = 6 * 3600;
   const signedUrls = {};                       // 경로 → { url, until }
   const filePath = u => String(u || '').startsWith(FILE_PREFIX) ? u.slice(FILE_PREFIX.length) : '';
@@ -266,7 +266,6 @@
       patterns: [],
       ideas: [],
       ideaView: 'board',
-      ideaOpen: null,
       books: [],
       bookMonth: new Date().toISOString().slice(0, 7),
       bookOpen: null,
@@ -484,6 +483,124 @@
       if (state.useLocalFallback || !sb || !user) { saveLocal(); setTimeout(() => setSaveStatus('● 로컬 저장됨'), 200); return; }
       const { error } = await sb.from('day_fields').upsert({ user_id: user.id, day: '2000-01-01', key: 'ideas', value: state.ideas, updated_at: new Date().toISOString() }, { onConflict: 'user_id,day,key' });
       setSaveStatus(error ? '⚠ 저장 오류' : '● 자동 저장됨');
+    }
+
+    // ---------- 아이디어 보드: 카드 하나 = 하위 페이지 하나 ----------
+    // 카드(분야·구분·기한·수익화·순서)는 state.ideas, 자세한 내용은 카드의 pageId 가 가리키는 보통 노트 페이지에 둔다.
+    // 옆 창이 같은 배열을 쓰므로 state.ideas 는 새 배열로 바꾸지 않고 제자리에서 고친다.
+    const IGROUPS = [['due', '기한 있음'], ['later', '나중에, 시간 날 때'], ['drop', '버림']];
+    const ICATS = { '본업': '#F5CE3E', '애드센스': '#F8C3D3', '방문요양': '#8FCB7E', '소문내기': '#E94F8A', '': '#D5D5DB' };
+    const icat = x => (x.cat in ICATS ? x.cat : '');
+    const ideaGroup = x => (IGROUPS.some(g => g[0] === x.group) ? x.group : 'later');
+    const ideaPage = x => (x.pageId && state.pages[x.pageId]) || null;
+    const ideaOfPage = id => state.ideas.find(x => x.pageId === id);
+    const ideaTitle = x => (ideaPage(x) ? ideaPage(x).title : String(x.title || '').replace(/^\d+\.\s*/, '')) || '제목 없음';
+    function ideaGist(x) {   // 카드에 보일 한두 줄: 하위 페이지의 첫 글
+      const p = ideaPage(x);
+      if (!p) return x.now || x.money || '';
+      const b = (p.blocks || []).find(k => ['text', 'li', 'ol', 'todo', 'quote', 'callout'].includes(k.type) && blockText(k).trim());
+      return b ? blockText(b).trim() : '';
+    }
+    function ideasChanged() { saveIdeasRemote(); hub.changed('p_ideas', me); }
+    function ideaBlocks(x) {   // 카드에 담아 둔 블록(draft)이 있으면 그대로, 없으면 옛 칸에 적혀 있던 글을 하위 페이지 블록으로
+      if (Array.isArray(x.draft) && x.draft.length) return x.draft.map(b => ({ ...b, id: uid('b') }));
+      const out = [], add = (type, html) => out.push({ id: uid('b'), type, html });
+      [['지금 상황', x.now], ['나의 생각', x.me], ['가게 · 손님 · 단골', x.funnel], ['다음에 확인할 것', x.next], ['AI 종합 판단', x.verdict]].forEach(([h, v]) => {
+        const lines = String(v || '').split('\n').map(s => s.trim()).filter(Boolean);
+        if (!lines.length) return;
+        add('h3', h);
+        lines.forEach(s => add('text', esc(s)));
+      });
+      const ai = Array.isArray(x.ai) ? x.ai.filter(a => a && a.text) : [];
+      if (ai.length) out.push({ id: uid('b'), type: 'toggle', title: 'AI 의견', body: ai.map(a => `${a.who || 'AI'}: ${a.text}`).join('\n'), open: false });
+      if (!out.length) add('text', '');
+      return out;
+    }
+    function openIdea(i) {   // 자세히 보기: 하위 페이지로 들어간다(처음 여는 카드는 그때 만든다)
+      const x = state.ideas[i];
+      if (!x) return;
+      if (!ideaPage(x)) {
+        const id = uid('p');
+        state.pages[id] = {
+          id, user_id: user ? user.id : 'local', parent_id: 'p_ideas', title: ideaTitle(x), icon: '💡', page_type: 'page',
+          is_fav: false, sort_order: getChildren('p_ideas').length + 1, props: {}, blocks: ideaBlocks(x), is_shared: false, share_token: null
+        };
+        x.pageId = id;
+        delete x.draft;
+        scheduleSavePage(id);
+        ideasChanged();
+      }
+      openPage(x.pageId);
+    }
+    function cardForPage(pid) {   // 보드 아래에 새로 생기거나 옮겨 온 페이지에도 카드를 붙인다
+      if (ideaOfPage(pid)) return;
+      state.ideas.unshift({ title: state.pages[pid].title, cat: '', group: 'later', due: '', money: '', pageId: pid });
+      ideasChanged();
+    }
+    // 카드 끌어 옮기기(마우스는 카드 아무 데나, 손가락은 ⠿ 를 잡는다)
+    function ideaDragStart(ev) {
+      const card = ev.currentTarget.closest('.mn-icard');
+      if (ev.button || (ev.pointerType === 'mouse' ? ev.target.closest('button') : !ev.target.closest('.mn-igrip'))) return;
+      const sx = ev.clientX, sy = ev.clientY, box = card.getBoundingClientRect();
+      let ghost = null, mx = sx, my = sy, raf = 0;
+      const place = () => {
+        ghost.style.transform = `translate(${mx - sx}px, ${my - sy}px) rotate(1.5deg)`;
+        const el = document.elementFromPoint(mx, my);
+        const over = el && el.closest('.mn-icard'), grid = el && el.closest('.mn-igrid');
+        if (!grid || !container.contains(grid) || over === card) return;
+        if (!over) { if (grid !== card.parentNode) grid.appendChild(card); return; }
+        const r = over.getBoundingClientRect(), sib = [...grid.children];
+        const after = grid === card.parentNode ? sib.indexOf(over) > sib.indexOf(card) : mx > r.left + r.width / 2;
+        grid.insertBefore(card, after ? over.nextSibling : over);
+      };
+      const edge = () => {   // 화면 위아래 끝에 대고 있으면 따라 내려간다
+        const d = my < 90 ? my - 90 : my > innerHeight - 70 ? my - innerHeight + 70 : 0;
+        if (d) { window.scrollBy(0, d / 5); place(); }
+        raf = requestAnimationFrame(edge);
+      };
+      const move = e => {
+        if (e.pointerId !== ev.pointerId) return;
+        mx = e.clientX; my = e.clientY;
+        if (!ghost) {
+          if (Math.hypot(mx - sx, my - sy) < 6) return;
+          ghost = card.cloneNode(true);
+          ghost.classList.add('mn-ighost');
+          Object.assign(ghost.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
+          container.querySelector('.mn-root').appendChild(ghost);
+          card.classList.add('moving');
+          document.body.classList.add('mn-idragging');
+          raf = requestAnimationFrame(edge);
+        }
+        e.preventDefault();
+        place();
+      };
+      const end = save => {
+        ['pointermove', 'pointerup', 'pointercancel', 'keydown'].forEach((n, k) => window.removeEventListener(n, [move, up, cancel, key][k], true));
+        cancelAnimationFrame(raf);
+        if (!ghost) return;
+        ghost.remove();
+        document.body.classList.remove('mn-idragging');
+        window.addEventListener('click', swallow, true);   // 놓는 순간의 누름으로 페이지가 열리지 않게
+        setTimeout(() => window.removeEventListener('click', swallow, true), 0);
+        if (save) {
+          const old = state.ideas.slice(), next = [];
+          container.querySelectorAll('.mn-igrid').forEach(g => g.querySelectorAll('.mn-icard').forEach(c => {
+            const x = old[Number(c.dataset.icard)];
+            if (x) next.push([x, g.dataset.g]);
+          }));
+          if (next.length === old.length && next.some(([x, g], i) => x !== old[i] || g !== ideaGroup(x))) {
+            next.forEach(([x, g]) => { x.group = g; });
+            state.ideas.splice(0, old.length, ...next.map(n => n[0]));
+            ideasChanged();
+          }
+        }
+        render();
+      };
+      const swallow = e => { e.stopPropagation(); e.preventDefault(); };
+      const up = e => { if (e.pointerId === ev.pointerId) end(true); };
+      const cancel = e => { if (e.pointerId === ev.pointerId) end(false); };
+      const key = e => { if (e.key === 'Escape' && ghost) { e.preventDefault(); end(false); } };
+      ['pointermove', 'pointerup', 'pointercancel', 'keydown'].forEach((n, k) => window.addEventListener(n, [move, up, cancel, key][k], true));
     }
 
     async function saveBooksRemote() {
@@ -1396,6 +1513,7 @@
         parent.blocks.push({ id: uid('b'), type: 'child_page', targetId: id });
         scheduleSavePage(parent.id);
       }
+      if (parent && parent.page_type === 'ideas') cardForPage(id);
       if (parentId) state.expanded[parentId] = true;
       render();
       return id;
@@ -1431,6 +1549,7 @@
           }
           scheduleSavePage(np.id);
         }
+        if (np.page_type === 'ideas') cardForPage(sourceId);
         state.expanded[targetParentId] = true;
       }
       scheduleSavePage(sourceId);
@@ -2219,54 +2338,26 @@
           </div>`;
       }
 
-      // 2-b) 아이디어 보드 (기존 대시보드 day_fields 실시간 연동)
+      // 2-b) 아이디어 보드 (카드는 day_fields 의 ideas, 자세한 내용은 하위 페이지)
       if (pg.page_type === 'ideas') {
-        const IGROUPS = [['due', '기한 있음'], ['later', '나중에, 시간 날 때'], ['drop', '버림']];
-        const ICATS = { '본업': '#F5CE3E', '애드센스': '#F8C3D3', '방문요양': '#8FCB7E', '소문내기': '#E94F8A', '': '#D5D5DB' };
-        const icat = x => (x.cat in ICATS ? x.cat : '');
         const itag = x => `<span class="mn-itag" style="background:${ICATS[icat(x)]}">${esc(icat(x) || '분야 미정')}</span>`;
-        const grpOf = x => (IGROUPS.some(g => g[0] === x.group) ? x.group : 'later');
-
-        if (state.ideaOpen !== null && state.ideas[state.ideaOpen]) {
-          const x = state.ideas[state.ideaOpen];
-          return `
-            ${topCrumbs}
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-              <button id="mnIdeaBack" class="mn-btn">← 아이디어 목록</button>
-              <button id="mnIdeaDel" class="mn-btn" style="color:var(--mn-bad)">삭제</button>
-            </div>
-            <div class="mn-card-box" style="padding:18px;display:flex;flex-direction:column;gap:10px">
-              <input id="mnIdeaTitle" class="mn-title-in" style="font-size:20px" value="${esc(x.title || '')}" placeholder="아이디어 제목"/>
-              <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:13px">
-                <label>분야 <select data-ik="cat" style="border:1px solid var(--mn-line);border-radius:7px;padding:4px 8px">${Object.keys(ICATS).map(k => `<option value="${k}" ${icat(x) === k ? 'selected' : ''}>${k || '분야 미정'}</option>`).join('')}</select></label>
-                <label>구분 <select data-ik="group" style="border:1px solid var(--mn-line);border-radius:7px;padding:4px 8px">${IGROUPS.map(([g, n]) => `<option value="${g}" ${grpOf(x) === g ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-                <label>기한 <input data-ik="due" value="${esc(x.due || '')}" placeholder="없음" style="border:1px solid var(--mn-line);border-radius:7px;padding:4px 8px;width:110px"/></label>
-              </div>
-              <div><b>지금 상황</b><textarea class="mn-bkarea" data-ik="now">${esc(x.now || '')}</textarea></div>
-              <div><b>나의 생각</b><textarea class="mn-bkarea" data-ik="me">${esc(x.me || '')}</textarea></div>
-              <div><b>가게 · 손님 · 단골</b><textarea class="mn-bkarea" style="min-height:70px" data-ik="funnel">${esc(x.funnel || '')}</textarea></div>
-              <div><b>수익화 가능성</b><textarea class="mn-bkarea" style="min-height:70px" data-ik="money">${esc(x.money || '')}</textarea></div>
-              <div><b>다음에 확인할 것</b><textarea class="mn-bkarea" style="min-height:70px" data-ik="next">${esc(x.next || '')}</textarea></div>
-              ${x.verdict ? `<div class="mn-pop-card"><b>AI 종합 판단:</b> ${esc(x.verdict)}</div>` : ''}
-            </div>`;
-        }
-
         const boardBody = state.ideaView === 'table'
-          ? `<div class="mn-card-box"><div style="overflow-x:auto"><table class="mn-tbl"><thead><tr><th>#</th><th>아이디어</th><th>분야</th><th>구분</th><th>기한</th><th>수익화</th></tr></thead><tbody>${state.ideas.map((x, i) => `<tr class="clickable" data-iopen="${i}"><td>${i + 1}</td><td><b>${esc((x.title || '').replace(/^\d+\.\s*/, ''))}</b></td><td>${itag(x)}</td><td>${esc((IGROUPS.find(g => g[0] === grpOf(x)) || [])[1])}</td><td>${esc(x.due || '')}</td><td class="mn-hint">${esc(x.money || '')}</td></tr>`).join('') || `<tr><td colspan="6" class="mn-hint" style="text-align:center;padding:24px">등록된 아이디어가 없습니다.</td></tr>`}</tbody></table></div></div>`
-          : IGROUPS.map(([gk, gname]) => {
-              const items = state.ideas.map((x, i) => [x, i]).filter(([x]) => grpOf(x) === gk);
+          ? `<div class="mn-card-box"><div style="overflow-x:auto"><table class="mn-tbl"><thead><tr><th>#</th><th>아이디어</th><th>분야</th><th>구분</th><th>기한</th><th>수익화</th></tr></thead><tbody>${state.ideas.map((x, i) => `<tr class="clickable" data-iopen="${i}"><td>${i + 1}</td><td><b>${esc(ideaTitle(x))}</b></td><td>${itag(x)}</td><td>${esc(IGROUPS.find(g => g[0] === ideaGroup(x))[1])}</td><td>${esc(x.due || '')}</td><td class="mn-hint">${esc(x.money || '')}</td></tr>`).join('') || `<tr><td colspan="6" class="mn-hint" style="text-align:center;padding:24px">등록된 아이디어가 없습니다.</td></tr>`}</tbody></table></div></div>`
+          : `<p class="mn-hint" style="margin:0 0 4px">카드를 끌면 순서와 묶음이 바뀝니다(폰은 ⠿ 를 잡고). 앞에 있을수록 우선입니다.</p>` + IGROUPS.map(([gk, gname]) => {
+              const items = state.ideas.map((x, i) => [x, i]).filter(([x]) => ideaGroup(x) === gk);
               return `<div style="font-weight:700;margin:12px 0 6px;font-size:14px">${gname} <span class="mn-hint">${items.length}</span></div>
-                <div class="mn-igrid">${items.map(([x, i]) => `
-                  <div class="mn-icard" data-iopen="${i}" style="border-top:5px solid ${ICATS[icat(x)]}">
-                    <div style="display:flex;justify-content:space-between;align-items:center">${itag(x)}${x.due ? `<span class="mn-ichip d">기한 ${esc(x.due)}</span>` : ''}</div>
-                    <b style="font-size:14.5px">${esc((x.title || '').replace(/^\d+\.\s*/, ''))}</b>
-                    <div class="mn-hint" style="overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(x.money || x.now || '')}</div>
-                  </div>`).join('') || `<div class="mn-hint">항목 없음</div>`}</div>`;
+                <div class="mn-igrid" data-g="${gk}">${items.map(([x, i]) => `
+                  <div class="mn-icard" data-icard="${i}" data-iopen="${i}" style="border-top:5px solid ${ICATS[icat(x)]}">
+                    <div class="mn-itop">${itag(x)}${x.due ? `<span class="mn-ichip d">기한 ${esc(x.due)}</span>` : ''}<span class="mn-igrip" title="끌어서 옮기기">⠿</span></div>
+                    <b style="font-size:14.5px">${esc(ideaTitle(x))}</b>
+                    <div class="mn-hint mn-igist">${esc(ideaGist(x))}</div>
+                    <button type="button" class="mn-btn soft mn-imore" data-iopen="${i}">자세히 보기</button>
+                  </div>`).join('')}</div>`;
             }).join('');
 
-        return `
+        return `<div class="mn-page mn-wide">
           ${topCrumbs}
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+          <div class="mn-ihead">
             <div class="mn-title-row" style="margin:0;flex:1"><button id="mnIconBtn" class="mn-icon-btn">${esc(pg.icon)}</button><input id="mnTitleIn" class="mn-title-in" value="${esc(pg.title)}"/></div>
             <div style="display:flex;gap:6px">
               <button id="mnIdeaBoardBtn" class="mn-btn ${state.ideaView === 'board' ? 'pri' : ''}">보드</button>
@@ -2274,7 +2365,7 @@
               <button id="mnIdeaAdd" class="mn-btn soft">+ 새 아이디어</button>
             </div>
           </div>
-          ${boardBody}`;
+          ${boardBody}</div>`;
       }
 
       // 2-c) 독서 · 책장 (기존 대시보드 settings.books 실시간 연동)
@@ -2368,6 +2459,14 @@
       // 3) 일반 노션 페이지
       const propKeys = Object.keys(pg.props || {}).filter(k => !k.startsWith('_'));   // _ 로 시작하면 화면 설정값
       const hasSheet = (pg.blocks || []).some(bigSheet), split = isSplit(pg);
+      const idea = ideaOfPage(pg.id);
+      const ideaBar = !idea ? '' : `
+          <div class="mn-ibar">
+            <label>분야 <select data-ik="cat">${Object.keys(ICATS).map(k => `<option value="${k}" ${icat(idea) === k ? 'selected' : ''}>${k || '분야 미정'}</option>`).join('')}</select></label>
+            <label>구분 <select data-ik="group">${IGROUPS.map(([g, n]) => `<option value="${g}" ${ideaGroup(idea) === g ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+            <label>기한 <input data-ik="due" value="${esc(idea.due || '')}" placeholder="없음" style="width:96px"/></label>
+            <label class="w">수익화 <input data-ik="money" value="${esc(idea.money || '')}" placeholder="없음"/></label>
+          </div>`;
       return `
         <div id="mnDropZone" class="mn-page ${hasSheet ? 'mn-wide' : ''}" style="transition:background .15s">
           ${topCrumbs}
@@ -2375,6 +2474,7 @@
             <button id="mnIconBtn" class="mn-icon-btn" title="아이콘 변경">${esc(pg.icon)}</button>
             <input id="mnTitleIn" class="mn-title-in" value="${esc(pg.title)}" placeholder="제목 없음"/>
           </div>
+          ${ideaBar}
           ${state.pages[pg.parent_id]?.page_type === 'database' ? db.rowHtml(pg, state.pages[pg.parent_id]) : propKeys.length ? `
             <div class="mn-props">
               ${propKeys.map(k => `<div class="mn-prop-row"><label>${esc(k)}</label><input data-prop="${esc(k)}" value="${esc(pg.props[k])}"/></div>`).join('')}
@@ -2547,6 +2647,8 @@
         if (!pg) return;
         pg.title = e.target.value;
         scheduleSavePage(pg.id);
+        const x = ideaOfPage(pg.id);
+        if (x) { x.title = pg.title; clearTimeout(state.ideaTimer); state.ideaTimer = setTimeout(ideasChanged, 600); }
       });
 
       // 제목에서 엔터 → 본문 맨 위 새 줄로 (한글 조합 중 엔터는 무시)
@@ -2593,8 +2695,10 @@
       q('#mnExportHtml')?.addEventListener('click', () => pg && exportHtml(pg));
 
       q('#mnDelPageBtn')?.addEventListener('click', async () => {
-        if (!pg || !confirm(`"${pg.title}" 페이지를 삭제할까요?`)) return;
+        const card = pg && ideaOfPage(pg.id);
+        if (!pg || !confirm(`"${pg.title}" 페이지를 삭제할까요?${card ? '\n아이디어 보드의 카드도 함께 지워집니다.' : ''}`)) return;
         const pid = pg.id;
+        if (card) { state.ideas.splice(state.ideas.indexOf(card), 1); ideasChanged(); }
         const parentId = pg.parent_id;
         if (parentId && state.pages[parentId]?.blocks) {
           state.pages[parentId].blocks = state.pages[parentId].blocks.filter(b => !(b.type === 'child_page' && b.targetId === pid));
@@ -2874,24 +2978,17 @@
       q('#mnIdeaBoardBtn')?.addEventListener('click', () => { state.ideaView = 'board'; render(); });
       q('#mnIdeaTblBtn')?.addEventListener('click', () => { state.ideaView = 'table'; render(); });
       q('#mnIdeaAdd')?.addEventListener('click', () => {
-        const t = prompt('새 아이디어 제목을 입력해 주세요');
-        if (!t || !t.trim()) return;
-        state.ideas.unshift({ title: t.trim(), cat: '애드센스', group: 'later', due: '', now: '', me: '', funnel: '', money: '', next: '', verdict: '' });
-        state.ideaOpen = 0;
-        saveIdeasRemote(); render();
+        const title = prompt('새 아이디어 제목을 입력해 주세요');
+        if (!title || !title.trim()) return;
+        state.ideas.unshift({ title: title.trim(), cat: '애드센스', group: 'later', due: '', money: '' });
+        openIdea(0);
       });
-      container.querySelectorAll('[data-iopen]').forEach(el => el.addEventListener('click', () => { state.ideaOpen = Number(el.dataset.iopen); render(); }));
-      q('#mnIdeaBack')?.addEventListener('click', () => { state.ideaOpen = null; render(); });
-      q('#mnIdeaDel')?.addEventListener('click', () => {
-        if (state.ideaOpen === null || !confirm('이 아이디어를 삭제할까요?')) return;
-        state.ideas.splice(state.ideaOpen, 1);
-        state.ideaOpen = null;
-        saveIdeasRemote(); render();
-      });
-      q('#mnIdeaTitle')?.addEventListener('input', e => { if (state.ideaOpen !== null) { state.ideas[state.ideaOpen].title = e.target.value; saveIdeasRemote(); } });
-      container.querySelectorAll('[data-ik]').forEach(el => {
-        el.addEventListener('change', () => { if (state.ideaOpen !== null) { state.ideas[state.ideaOpen][el.dataset.ik] = el.value; saveIdeasRemote(); } });
-      });
+      container.querySelectorAll('[data-iopen]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); openIdea(Number(el.dataset.iopen)); }));
+      container.querySelectorAll('.mn-icard').forEach(el => el.addEventListener('pointerdown', ideaDragStart));
+      container.querySelectorAll('.mn-ibar [data-ik]').forEach(el => el.addEventListener('change', () => {
+        const x = pg && ideaOfPage(pg.id);
+        if (x) { x[el.dataset.ik] = el.value; ideasChanged(); }
+      }));
 
       // 독서 · 책장 이벤트
       q('#mnBkPrev')?.addEventListener('click', () => { const [y, m] = state.bookMonth.split('-').map(Number); const d = new Date(y, m - 2, 1); state.bookMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); });
