@@ -29,7 +29,7 @@ function vsSet(o,p,v,wait){
 function vsOk(d,lane,v){ const cur={...((VS.days[d]||{})["goal.ok"]||{})}; cur[lane]=cur[lane]===v?"":v; (VS.days[d]=VS.days[d]||{})["goal.ok"]=cur;
   queue("vsok:"+d,()=>sb.from("day_fields").upsert({user_id:uid,day:d,key:"goal.ok",value:cur,updated_at:new Date().toISOString()},{onConflict:"user_id,day,key"}),0); }
 
-/* 개수로 세는 이번 달 목표(2027-01-02, 도메인·나눔글). 그날 한 개수를 − + 로 적으면 원씽 카드에 합계와 퍼센트가 나온다. l:"bs" 는 두 카드에 같은 합계로 보인다 */
+/* 개수로 세는 이번 달 목표(2027-01-02, 도메인·나눔글). 그날 한 개수를 − + 로 적으면 원씽 카드에 합계와 퍼센트가 나온다. l:"bs"(공통)는 소문내기 카드에만 보인다(두 카드 높이를 맞추려고, 사용자 결정). 상단에 붙는 작은 줄에는 안 나온다 */
 const vsXD={};   // 아직 저장 중인 날
 const vsX=mo=>{ for(let m=mo,i=0;i<2;m=vsMon(m,-1),i++){ const x=(VS.m[m]||{}).x; if(Array.isArray(x)) return x; } return []; };
 const vsXn=(n,d)=>+(((VS.days[d]||{})["goal.n"]||{})[n])||0, vsXsum=(n,days)=>days.reduce((a,d)=>a+vsXn(n,d),0);
@@ -122,7 +122,8 @@ function vsCards(){ const d=shift(day,-1), mo=d.slice(0,7), end=shift(vsMon(mo,1
 const vsKM=(l,days)=>{ const k=vsKept(l,days), d=days[days.length-1], wait=l==="s"&&d&&!((VS.days[d]||{})["goal.ok"]||{}).s?1:0; return `지킨 날 ${k}일 · 빠진 날 ${days.length-k-wait}일`; };
 const vsPct=q=>Math.max(0,Math.round(q.have/q.goal*100));
 function vsBarDraw(){ const d=shift(day,-1), mo=d.slice(0,7), X=vsX(mo);
-  const sub=c=>{ const q=vsMeter(c.goal,c.l,c.days); return `<div class="vcl">${c.goal?`<small>${c.k}월 목표</small><strong>${esc(c.goal)}</strong>`:""}${q?`<div class="vcb"><i style="width:${Math.min(100,vsPct(q))}%"></i></div><em>${q.none?"아직 기록 없음":`${q.f(q.have)} · ${vsPct(q)}%${q.have>=q.goal?" 달성":""}`}</em>`:""}${vsDay(c.l,d)?`<em>${vsKM(c.l,c.days)}</em>`:""}${X.filter(x=>x.l.includes(c.l)&&x.g>0).map(x=>{ const h=vsXsum(x.n,c.days), p=Math.round(h/x.g*100); return `<div class="vcx"><b>${esc(x.n)}</b><div class="vcb"><i style="width:${Math.min(100,p)}%"></i></div><span>${h} / ${x.g}개 · ${p}%${h>=x.g?" 달성":""}</span></div>`; }).join("")}</div>`; };
+  const xd=vsSpan(mo+"-01",d), xs=l=>X.filter(x=>(x.l==="bs"?"s":x.l)===l&&x.g>0).map(x=>{ const h=vsXsum(x.n,xd), p=Math.round(h/x.g*100); return `<div class="vcx"><b>${esc(x.n)}</b><div class="vcb"><i style="width:${Math.min(100,p)}%"></i></div><span>${h} / ${x.g}개 · ${p}%${h>=x.g?" 달성":""}</span></div>`; }).join("");
+  const sub=c=>{ const q=vsMeter(c.goal,c.l,c.days); return `<div class="vcl">${c.goal?`<small>${c.k}월 목표</small><strong>${esc(c.goal)}</strong>`:""}${q?`<div class="vcb"><i style="width:${Math.min(100,vsPct(q))}%"></i></div><em>${q.none?"아직 기록 없음":`${q.f(q.have)} · ${vsPct(q)}%${q.have>=q.goal?" 달성":""}`}</em>`:""}${vsDay(c.l,d)?`<em>${vsKM(c.l,c.days)}</em>`:""}${xs(c.l)}</div>`; };
   const dl=l=>{ const a=vsDay(l,d); if(!a) return ""; const q=vsMeter(a,l,[d],true); return `<span class="vdl"><i class="${l}"></i>${LANE[l]} <b>${esc(a)}</b> ${q?`<span>${q.none?"기록 없음":q.f(q.have)}</span>`:""}${vsPill(d,l)}</span>`; }, row=dl("b")+dl("s");
   $("#vsBar").innerHTML=`<div class="vcs">${vsCards().map(c=>`<div class="vc ${c.l}"><div class="vch"><b>${c.k}월 ${LANE[c.l]} 원씽</b><span>${c.left}</span></div>${vsArea("m:"+c.mo,VS_ONE[c.l],"딱 하나만 적기","vcone",`${LANE[c.l]} ${c.k}월 원씽`)}${sub(c)}</div>`).join("")}</div><div class="vday"><span>${vsMd(d)} 하루 목표</span>${row||'<button type="button" class="vgo" data-vgo="d|b">목표 적기</button>'}<button type="button" class="vgo" data-vgo>도미노 전체 보기</button></div>${X.length?`<div class="vday vdx"><span>${vsMd(d)}에 한 것</span>${X.map((x,i)=>{ const n=vsXn(x.n,d), a=esc(`${d}|${x.n}`); return `<span class="vdl">${[...x.l].map(l=>`<i class="${l}"></i>`).join("")}<span>${x.l.length>1?"공통":LANE[x.l]}</span> <b>${esc(x.n)}</b><span class="vstep"><button type="button" data-xn="${a}|-1" aria-label="${esc(x.n)} 하나 빼기"${n?"":" disabled"}>−</button><b aria-live="polite">${n}</b><button type="button" data-xn="${a}|1" aria-label="${esc(x.n)} 하나 더하기">+</button></span><label class="vxg">${+mo.slice(5)}월 목표 <input type="text" inputmode="numeric" data-xg="${mo}|${i}" value="${x.g}">개</label></span>`; }).join("")}</div>`:""}`;
   vsPinDraw(); }
@@ -190,7 +191,7 @@ function mvNums(){ const D0=MV.x.days||[], n=D0.filter(d=>d.net!=null).map(d=>({
 const mvPlanTxt=a=>[a&&a[0],a&&a[1]].filter(x=>String(x||"").trim()).join(" ← ");
 function mvPill(id,opts,cur){ return `<span class="vpill">${opts.map(c=>`<button type="button" data-mr="${id}|${c}" class="${cur===c?"on":""}" aria-pressed="${cur===c}">${c}</button>`).join("")}</span>`; }
 /* 월간 복기 그림 네 장: 블로그(일별·월별) + 소문내기(일별·월별). 서로 섞지 않는다. 블로그는 2026년 3월부터 보고 있는 달까지 */
-const MV_C=[["광고 랜딩 – 광고비","#2a78d6"],["푸쉬 수익","#1baf7a"],["오가닉","#eda100"]], MV_CS=[["텐핑 매출","#223168"],["광고비","#b4bcc9"]], MV_S0="2027-01", MV_S1="2026-12";   // 소문내기 월간 복기는 2027년 1월부터(사용자 지시). 시작한 달인 12월은 숫자 한 줄과 1월 계획만
+const MV_C=[["광고 랜딩 – 광고비","#2a78d6"],["푸쉬 수익","#1baf7a"],["오가닉","#eda100"]], MV_CS=[["텐핑 매출","#223168"],["광고비","#b4bcc9"]], MV_S0="2027-01", MV_S1="2026-12";   // 소문내기 월간 복기는 2027년 1월부터(사용자 지시). 시작한 달인 12월은 숫자 한 줄, 잘한 것·부족한 것·느낀 점, 1월 계획만(그래프와 목표 점검은 없음)
 async function mvShots(mo){ const src=await netSrc(), flow=(await getSnap("net_flow"))||{}; await fontReady(); const t=vsToday(), end=shift(vsMon(mo,1)+"-01",-1), sg=n=>(n<0?"–":"+")+vsNum(Math.abs(n))+"원", sum=(l,f)=>l.reduce((a,q)=>a+f(q),0);
   const one=d=>{ const q=dayNet(d,src), f=flow[d]; if(!q&&!f) return null; const n=q?q.net-(q.smn||0):f[0]+f[1]+f[2], a=f?f[0]:0, p=f?f[1]:0; return {net:n,v:[a,p,n-a-p],d}; };
   const sm=d=>{ if(d>=t) return null; const r=smRev(src.smv,d), c=smCost(src.smv,d); return r==null&&!c?null:{net:(r||0)-c,v:[r||0,-c],d,miss:c>0&&r==null}; };
@@ -228,6 +229,7 @@ function mvRev(){ const mo=MV.mon, nx=vsMon(mo,1), o="r:"+mo, no="m:"+nx, r=vsOb
   const head=(t,w,id)=>`<div class="hd"><h2>${t}</h2><div class="acts"><a class="btn" data-mopen="${w}" ${useProf()?"":'target="_blank"'} rel="noopener" href="${esc(mvBoard(w))}">게시판 열기</a><button type="button" class="btn" data-mtitle="${w}">제목 복사</button><button type="button" class="btn pri" data-mcopy="${w}">본문 복사</button></div></div><div class="rvtt"><span>${esc(mvTitle(w))}</span></div><p class="hint" id="${id}" aria-live="polite"></p><div class="mvfigs" id="mvFig_${w}"><p class="hint">순수익 그림을 그리는 중…</p></div>`, LB=MV_L.b, LS=MV_L.s;
   const y1=(l,p)=>{ const g=vsGet(VS.v,"y1."+l), c=vsGet(r,p); return `<div class="mvc" style="border:0"><div>${g?`<div><b>${LANE[l]}</b> ${esc(g)}</div>`:'<span class="hint">아직 적은 1년 목표가 없습니다.</span>'}</div>${mvPill(p,VS_CH,c)}</div>${!g||c&&c!=="그대로"?`<div class="vf"><small><i class="${l}"></i>${LANE[l]} 1년 목표 ${g?"고치기":"적기"}</small>${vsArea("v","y1."+l,"눌러서 적기")}</div>`:""}`; };
   const one=mvNumsS()[0], onx=p=>String(P[p]||"").trim()?[[p,"원씽",P[p],""]]:[], onp=p=>`<div class="mva"><b>원씽</b>${vsArea(no,p,"이것 하나는 반드시","full",(p==="one"?"블로그 ":"소문내기 ")+nk+"월 원씽")}</div>`;
+  const own=(a,b,c)=>`<div class="grid2"><div><h3>${a}잘한 것</h3>${vsArea(o,"sm.good","잘한 것 → 다음 달에도 하려면","tall")}</div><div><h3>${b}부족한 것</h3>${vsArea(o,"sm.bad","부족한 것 → 어떻게 바꿀지","tall")}</div></div><h3>${c}느낀 점</h3>${vsArea(o,"sm.feel","이번 달을 돌아보며","tall")}`;
   $("#mvRev").innerHTML=`<div class="card">${head(`${k}월 월간 복기${sp?" · 블로그":""}`,"b","mvMsg")}
     <h3>1. 숫자</h3>${nums(mvNums(),"n.")}
     <h3>2. 이번 달 목표, 지켰나</h3>${rows([...onx("one"),...plan(LB)])}
@@ -235,12 +237,11 @@ function mvRev(){ const mo=MV.mon, nx=vsMon(mo,1), o="r:"+mo, no="m:"+nx, r=vsOb
     <h3>5. 느낀 점</h3>${vsArea(o,"feel","이번 달을 돌아보며","tall")}<h3>중심잡기</h3><p class="hint">${["care.f","care.h"].map(p=>vsGet(VS.v,p)).filter(Boolean).map(esc).join(" · ")||"가족과 건강을 한 번 돌아봅니다"}</p>${vsArea(o,"care","가족과 건강은 어땠나")}
     <h3>6. 1년 목표, 조정할까</h3>${y1("b","y1")}
     <h3>7. ${nk}월 계획</h3><p class="hint">여기에 적으면 ${nk}월 도미노와 복기 탭에 나옵니다.</p>${onp("one")}${next(LB)}</div>${sp&&!full?`
-    <div class="card">${head(`${k}월 월간 복기 · 소문내기`,"s","mvMsgS")}<p class="hint">소문내기 월간 복기는 1월분부터 씁니다. 12월은 숫자와 1월 계획만 둡니다.</p>${one?nums([["s",one[1],one[2],`${mvDaysS(mo)}일 기록`]],"n."):""}<h3>${nk}월 계획</h3>${onp("sone")}${next(LS)}</div>`:""}${full?`
+    <div class="card">${head(`${k}월 월간 복기 · 소문내기`,"s","mvMsgS")}${one?nums([["s",one[1],one[2],`${mvDaysS(mo)}일 기록`]],"n."):""}${own("","","")}<h3>${nk}월 계획</h3>${onp("sone")}${next(LS)}</div>`:""}${full?`
     <div class="card">${head(`${k}월 월간 복기 · 소문내기`,"s","mvMsgS")}
     <h3>1. 숫자</h3>${nums(mvNumsS(),"sm.n.")||'<p class="hint">이 달 소문내기 기록이 아직 없습니다.</p>'}
     <h3>2. 이번 달 목표, 지켰나</h3>${rows([...onx("sone"),...plan(LS)])}
-    <div class="grid2"><div><h3>3. 잘한 것</h3>${vsArea(o,"sm.good","잘한 것 → 다음 달에도 하려면","tall")}</div><div><h3>4. 부족한 것</h3>${vsArea(o,"sm.bad","부족한 것 → 어떻게 바꿀지","tall")}</div></div>
-    <h3>5. 느낀 점</h3>${vsArea(o,"sm.feel","이번 달을 돌아보며","tall")}
+    ${own("3. ","4. ","5. ")}
     <h3>6. 1년 목표, 조정할까</h3>${y1("s","sm.y1")}
     <h3>7. ${nk}월 계획</h3>${onp("sone")}${next(LS)}</div>`:""}`;
   $$("#mvRev [data-mcopy]").forEach(b=>b.onclick=()=>mvCopy(b.dataset.mcopy));
