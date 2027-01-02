@@ -177,7 +177,7 @@ function mvNums(){ const D0=MV.x.days||[], n=D0.filter(d=>d.net!=null).map(d=>({
 const mvPlanTxt=a=>[a&&a[0],a&&a[1]].filter(x=>String(x||"").trim()).join(" ← ");
 function mvPill(id,opts,cur){ return `<span class="vpill">${opts.map(c=>`<button type="button" data-mr="${id}|${c}" class="${cur===c?"on":""}" aria-pressed="${cur===c}">${c}</button>`).join("")}</span>`; }
 /* 월간 복기 그림 네 장: 블로그(일별·월별) + 소문내기(일별·월별). 서로 섞지 않는다. 블로그는 2026년 3월부터 보고 있는 달까지 */
-const MV_C=[["광고 랜딩 – 광고비","#2a78d6"],["푸쉬 수익","#1baf7a"],["오가닉","#eda100"]], MV_CS=[["텐핑 매출","#e87ba4"],["광고비","#b4bcc9"]], MV_S0="2027-01", MV_S1="2026-12";   // 소문내기 월간 복기는 2027년 1월부터(사용자 지시). 시작한 달인 12월은 숫자 한 줄과 1월 계획만
+const MV_C=[["광고 랜딩 – 광고비","#2a78d6"],["푸쉬 수익","#1baf7a"],["오가닉","#eda100"]], MV_CS=[["텐핑 매출","#223168"],["광고비","#b4bcc9"]], MV_S0="2027-01", MV_S1="2026-12";   // 소문내기 월간 복기는 2027년 1월부터(사용자 지시). 시작한 달인 12월은 숫자 한 줄과 1월 계획만
 async function mvShots(mo){ const src=await netSrc(), flow=(await getSnap("net_flow"))||{}; await fontReady(); const t=vsToday(), end=shift(vsMon(mo,1)+"-01",-1), sg=n=>(n<0?"–":"+")+vsNum(Math.abs(n))+"원", sum=(l,f)=>l.reduce((a,q)=>a+f(q),0);
   const one=d=>{ const q=dayNet(d,src), f=flow[d]; if(!q&&!f) return null; const n=q?q.net-(q.smn||0):f[0]+f[1]+f[2], a=f?f[0]:0, p=f?f[1]:0; return {net:n,v:[a,p,n-a-p],d}; };
   const sm=d=>{ if(d>=t) return null; const r=smRev(src.smv,d), c=smCost(src.smv,d); return r==null&&!c?null:{net:(r||0)-c,v:[r||0,-c],d,miss:c>0&&r==null}; };

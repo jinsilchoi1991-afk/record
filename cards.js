@@ -315,7 +315,7 @@
       ctx.restore();
       fit(ctx, d.goalText, X0 + 6, Y(d.goal) - 22, 400, 26, 22, 600, "#c9372c");
     }
-    const INK = "#20252b";
+    const INK = d.smn ? "#e0690c" : "#20252b";   // 소문내기는 막대가 남색이라 순수익 선을 주황으로
     if (d.daily) {
       ctx.strokeStyle = INK;
       ctx.lineWidth = 4;
